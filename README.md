@@ -163,3 +163,7 @@ Qastをスマホで試すと、「質問する」「メモを書く」の入口�
 技術面で最初に試すのは、スマホで撮った設備写真をチーム内だけで表示できることと、AIの応答が遅れたり失敗したりしても手元の一言が消えないことです。
 
 Railsは、各マイナーバージョンの初回リリースから原則1年間は不具合修正、2年間はセキュリティ修正を提供します。実装開始時にRailsと依存ライブラリのサポート状況を確かめてバージョンを選びます。[Railsの保守方針](https://guides.rubyonrails.org/maintenance_policy.html)・[Active Storageガイド](https://guides.rubyonrails.org/active_storage_overview.html)
+
+## 画面遷移図
+
+[ナレハブの画面遷移図をFigmaで見る（全8面）](https://www.figma.com/design/L1j79s79RLWD4nGCu7xf3G/%E3%83%8A%E3%83%AC%E3%83%8F%E3%83%96%EF%BD%9CRUNTEQ%E6%8F%90%E5%87%BA%E7%94%A8-%E7%94%BB%E9%9D%A2%E9%81%B7%E7%A7%BB%E5%9B%B3?node-id=1-4)
