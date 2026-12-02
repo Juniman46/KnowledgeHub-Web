@@ -166,4 +166,4 @@ Railsは、各マイナーバージョンの初回リリースから原則1年�
 
 ## 画面遷移図
 
-[ナレハブの画面遷移図をFigmaで見る（全8面）](https://www.figma.com/design/L1j79s79RLWD4nGCu7xf3G/%E3%83%8A%E3%83%AC%E3%83%8F%E3%83%96%EF%BD%9CRUNTEQ%E6%8F%90%E5%87%BA%E7%94%A8-%E7%94%BB%E9%9D%A2%E9%81%B7%E7%A7%BB%E5%9B%B3?node-id=1-4)
+[ナレハブの画面遷移図をFigmaで見る（再提出版・全体図）](https://www.figma.com/design/7HEp4iotF9RZ9buk0kutnz/?node-id=28-3)
