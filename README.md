@@ -167,3 +167,7 @@ Railsは、各マイナーバージョンの初回リリースから原則1年�
 ## 画面遷移図
 
 [ナレハブの画面遷移図をFigmaで見る（再提出版・全体図）](https://www.figma.com/design/7HEp4iotF9RZ9buk0kutnz/?node-id=28-3)
+
+## ER図
+
+[ナレハブのMVP全体ER図を見る（PNG）](docs/er-diagram.png)
