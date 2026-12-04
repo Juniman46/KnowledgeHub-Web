@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: knowledgehub
+      POSTGRES_PASSWORD: local_development
+      POSTGRES_DB: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "knowledgehub", "-d", "postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: knowledgehub
+      PGPASSWORD: local_development
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    volumes:
+      - .:/app
+    command: >-
+      sh -c 'bin/rails db:prepare &&
+      exec bin/rails server -b 0.0.0.0 -p 3000 -P /tmp/knowledgehub-server.pid'
+
+volumes:
+  postgres_data:

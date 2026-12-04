@@ -171,3 +171,23 @@ Railsは、各マイナーバージョンの初回リリースから原則1年�
 ## ER図
 
 [ナレハブのMVP全体ER図を見る（PNG）](docs/er-diagram.png)
+
+## ローカル開発環境の起動
+
+MacまたはWindowsでDocker Desktopを起動し、クローンしたリポジトリのルートで実行します。
+
+```sh
+docker compose up --build -d
+docker compose logs -f web
+```
+
+PostgreSQLが起動すると、Railsがデータベースの作成・マイグレーションを行います。ログに `Listening on` が表示されたら `Ctrl+C` でログ表示を終了し、ブラウザで [Railsの起動確認画面](http://localhost:3000/up) を開きます。
+
+テスト用データベースを準備して、起動確認の自動テストを実行します。
+
+```sh
+docker compose exec -e RAILS_ENV=test web bin/rails db:prepare
+docker compose exec web bundle exec rspec
+```
+
+作業を終えるときは `docker compose down` で停止します。データベースはDockerのボリュームに保存され、次回の `docker compose up -d` で再利用できます。
