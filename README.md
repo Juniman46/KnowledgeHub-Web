@@ -181,7 +181,7 @@ docker compose up --build -d
 docker compose logs -f web
 ```
 
-PostgreSQLが起動すると、Railsがデータベースの作成・マイグレーションを行います。ログに `Listening on` が表示されたら `Ctrl+C` でログ表示を終了し、ブラウザで [Railsの起動確認画面](http://localhost:3000/up) を開きます。
+PostgreSQLが起動すると、Railsがデータベースの作成・マイグレーションを行います。ログに `Listening on` が表示されたら `Ctrl+C` でログ表示を終了し、ブラウザで [ナレハブの仮TOP](http://localhost:3000/) を開きます。[起動確認用のURL](http://localhost:3000/up) ではRailsの応答を確認できます。
 
 テスト用データベースを準備して、起動確認の自動テストを実行します。
 
