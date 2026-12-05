@@ -23,6 +23,9 @@ module KnowledgeHub
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
 
+    # Action Mailer debug logs include the full email body and its private links.
+    config.action_mailer.logger = nil
+
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.

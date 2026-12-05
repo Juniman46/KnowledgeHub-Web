@@ -15,3 +15,6 @@ ja:
               blank: パスワードを入力してください。
               too_short: パスワードは%{count}文字以上で入力してください。
               password_too_long: パスワードは72バイト以内で入力してください。
+            password_confirmation:
+              blank: 確認用のパスワードを入力してください。
+              confirmation: 新しいパスワードと確認用のパスワードが一致しません。

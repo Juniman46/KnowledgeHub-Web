@@ -2,6 +2,7 @@ class User < ApplicationRecord
   MINIMUM_PASSWORD_LENGTH = 15
 
   has_secure_password reset_token: false
+  has_many :auth_tokens, dependent: :delete_all
   has_many :memberships
   has_many :login_sessions, dependent: :delete_all
 
@@ -12,4 +13,30 @@ class User < ApplicationRecord
   validates :email, format: { with: URI::MailTo::EMAIL_REGEXP }, length: { maximum: 254 },
                     uniqueness: true, allow_blank: true
   validates :password, length: { minimum: MINIMUM_PASSWORD_LENGTH }, allow_nil: true
+
+  def self.password_reset_delivery(email)
+    return unless email.is_a?(String)
+
+    address = normalize_value_for(:email, email)
+    user = find_by(email: address)
+    user&.with_lock do
+      AuthToken.issue!(user, :password_reset) if user.email == address
+    end
+  end
+
+  def confirmation_delivery
+    with_lock { AuthToken.issue!(self, :email_confirmation) unless email_verified_at? }
+  end
+
+  def correct_unverified_email(address)
+    with_lock do
+      next if email_verified_at?
+
+      self.email = address
+      next unless save
+
+      auth_tokens.active.where(purpose: :password_reset).update_all(used_at: Time.current) if saved_change_to_email?
+      AuthToken.issue!(self, :email_confirmation)
+    end
+  end
 end

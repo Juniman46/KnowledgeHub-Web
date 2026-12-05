@@ -13,6 +13,11 @@ services:
       timeout: 5s
       retries: 30
 
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+
   web:
     build:
       context: .
@@ -20,10 +25,14 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_healthy
     environment:
       PGHOST: db
       PGUSER: knowledgehub
       PGPASSWORD: local_development
+      MAILPIT_HOST: mailpit
+      WEB_PORT: "${WEB_PORT:-3000}"
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:3000"
     volumes:

@@ -1,0 +1,27 @@
+<% content_for :title, "新しいパスワードの設定｜ナレハブ" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<main class="signup-page">
+  <h1>新しいパスワードの設定</h1>
+  <%= form_with url: password_reset_path, method: :patch do |form| %>
+    <%= form.hidden_field :token, value: @token %>
+    <% if @user&.errors&.any? %>
+      <ul class="signup-errors" role="alert" aria-label="入力内容を確認してください">
+        <% @user.errors.each do |error| %>
+          <li><%= link_to error.message, "##{form.field_id(error.attribute)}" %></li>
+        <% end %>
+      </ul>
+    <% end %>
+    <div class="signup-field">
+      <%= form.label :password, "新しいパスワード" %>
+      <%= form.password_field :password, autocomplete: "new-password", required: true,
+            minlength: User::MINIMUM_PASSWORD_LENGTH, aria: { describedby: "reset-password-hint" } %>
+      <small id="reset-password-hint"><%= User::MINIMUM_PASSWORD_LENGTH %>文字以上で入力してください。</small>
+    </div>
+    <div class="signup-field">
+      <%= form.label :password_confirmation, "新しいパスワード（確認）" %>
+      <%= form.password_field :password_confirmation, autocomplete: "new-password", required: true %>
+    </div>
+    <%= form.submit "新しいパスワードを設定する", class: "signup-action" %>
+  <% end %>
+</main>

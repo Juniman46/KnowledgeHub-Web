@@ -1,0 +1,18 @@
+<% content_for :title, "パスワード再設定｜ナレハブ" %>
+
+<main class="signup-page">
+  <h1>パスワード再設定</h1>
+  <% if flash[:alert].present? %>
+    <p class="signup-errors" role="alert"><%= flash[:alert] %></p>
+  <% end %>
+  <p>登録したメールアドレスに再設定用のリンクを送ります。</p>
+
+  <%= form_with url: password_reset_path do |form| %>
+    <div class="signup-field">
+      <%= form.label :email, "メールアドレス" %>
+      <%= form.email_field :email, autocomplete: "email", autocapitalize: "none", spellcheck: false, required: true %>
+    </div>
+    <%= form.submit "再設定メールを送る", class: "signup-action" %>
+  <% end %>
+  <%= link_to "ログインに戻る", new_session_path %>
+</main>
