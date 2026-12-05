@@ -21,9 +21,9 @@ RSpec.describe "新規登録", type: :request do
 
   it "未認証の利用者を保存し、登録したブラウザにメールアドレスを案内する" do
     submitted = attributes.merge(email: "  Yui@Example.COM ", email_verified_at: Time.current.iso8601)
-    expect {
+    expect do
       post registration_path, params: { user: submitted }
-    }.to change(User, :count).by(1)
+    end.to change(User, :count).by(1)
 
     expect(response).to have_http_status(:see_other)
     expect(response).to redirect_to(pending_registration_path)
@@ -44,9 +44,9 @@ RSpec.describe "新規登録", type: :request do
   end
 
   it "表示名が空ならフォームに戻り、入力したメールアドレスは保持する" do
-    expect {
+    expect do
       post registration_path, params: { user: attributes.merge(display_name: "  ") }
-    }.not_to change(User, :count)
+    end.not_to change(User, :count)
 
     expect(response.status).to eq(422)
     form = Nokogiri::HTML(response.body)
@@ -56,9 +56,9 @@ RSpec.describe "新規登録", type: :request do
   end
 
   it "形式の違うメールアドレスと短いパスワードに日本語で修正を求める" do
-    expect {
+    expect do
       post registration_path, params: { user: attributes.merge(email: "invalid", password: "short") }
-    }.not_to change(User, :count)
+    end.not_to change(User, :count)
 
     expect(response.status).to eq(422)
     errors = Nokogiri::HTML(response.body).at_css("[role='alert']").text
@@ -69,18 +69,18 @@ RSpec.describe "新規登録", type: :request do
     original = User.create!(attributes)
     duplicate = attributes.merge(display_name: "ミキ", email: "  YUI@example.com ")
 
-    expect {
+    expect do
       post registration_path, params: { user: duplicate }
-    }.not_to change(User, :count)
+    end.not_to change(User, :count)
 
     expect(response.status).to eq(422)
     expect(original.reload.display_name).to eq("ユイ")
   end
 
   it "文字数が短くてもbcryptの上限72バイトを超えるパスワードは受け付けない" do
-    expect {
+    expect do
       post registration_path, params: { user: attributes.merge(password: "あ" * 25) }
-    }.not_to change(User, :count)
+    end.not_to change(User, :count)
     expect(response.status).to eq(422)
   end
 end

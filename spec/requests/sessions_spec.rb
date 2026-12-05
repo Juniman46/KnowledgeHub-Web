@@ -6,6 +6,18 @@ RSpec.describe "個人アカウントでのログイン", type: :request do
     User.create!(display_name: "ユイ", email: "yui@example.com", password: password, email_verified_at: Time.current)
   end
 
+  let(:miki_password) { "miki-sample-passphrase" }
+  let(:miki) do
+    User.create!(display_name: "ミキ", email: "miki@example.com", password: miki_password,
+                 email_verified_at: Time.current)
+  end
+  let(:shared_team) do
+    team = Team.create!(name: "北浜スタジオ")
+    team.memberships.create!(user: yui, role: "representative", joined_at: Time.current)
+    team.memberships.create!(user: miki, role: "member", joined_at: Time.current)
+    team
+  end
+
   it "トップからメールアドレスとパスワードを入力するログイン画面へ進める" do
     get root_path
     link = Nokogiri::HTML(response.body).at_css("a[href='#{new_session_path}']")
@@ -20,12 +32,7 @@ RSpec.describe "個人アカウントでのログイン", type: :request do
   end
 
   it "同じチームの認証済みの2人が個別にログインし、一方のログアウト後も他方を識別できる" do
-    miki_password = "miki-sample-passphrase"
-    miki = User.create!(display_name: "ミキ", email: "miki@example.com", password: miki_password,
-                        email_verified_at: Time.current)
-    team = Team.create!(name: "北浜スタジオ")
-    team.memberships.create!(user: yui, role: "representative", joined_at: Time.current)
-    team.memberships.create!(user: miki, role: "member", joined_at: Time.current)
+    team = shared_team
 
     post session_path, params: { email: " #{yui.email.upcase} ", password: password }
     expect(response).to have_http_status(:see_other)

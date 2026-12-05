@@ -1,26 +1,20 @@
 class SessionsController < ApplicationController
   before_action :no_store
   before_action :redirect_if_signed_in, only: %i[new create]
-  rate_limit to: 10, within: 3.minutes, only: :create, with: -> {
+  rate_limit to: 10, within: 3.minutes, only: :create, with: lambda {
     flash.now[:alert] = "しばらく待ってから、もう一度ログインしてください。"
     render :new, status: :too_many_requests
   }
 
-  def new
-  end
+  def new; end
 
   def create
     credentials = params.permit(:email, :password)
     @email = credentials[:email].to_s
-    password = credentials[:password].to_s
-    if password.bytesize <= ActiveModel::SecurePassword::MAX_PASSWORD_LENGTH_ALLOWED
-      user = User.authenticate_by(email: @email, password: password)
-    end
+    user = authenticate_user(credentials[:password].to_s)
 
     if user&.email_verified_at?
-      reset_session
-      session[:login_session_id] = LoginSession.create!(user: user).id
-      redirect_to account_path, status: :see_other
+      sign_in(user)
     else
       flash.now[:alert] = "ログインできませんでした。入力内容とメール認証の状況を確認してください。"
       render :new, status: :unprocessable_content
@@ -34,6 +28,18 @@ class SessionsController < ApplicationController
   end
 
   private
+
+  def authenticate_user(password)
+    return if password.bytesize > ActiveModel::SecurePassword::MAX_PASSWORD_LENGTH_ALLOWED
+
+    User.authenticate_by(email: @email, password: password)
+  end
+
+  def sign_in(user)
+    reset_session
+    session[:login_session_id] = LoginSession.create!(user: user).id
+    redirect_to account_path, status: :see_other
+  end
 
   def redirect_if_signed_in
     redirect_to account_path if current_user
