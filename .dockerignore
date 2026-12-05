@@ -42,3 +42,6 @@
 # Ignore Docker-related files
 /.dockerignore
 /Dockerfile*
+
+# Keep generated test coverage reports out of Docker images.
+/coverage/

@@ -186,8 +186,103 @@ PostgreSQLが起動すると、Railsがデータベースの作成・マイグ�
 テスト用データベースを準備して、起動確認の自動テストを実行します。
 
 ```sh
-docker compose exec -e RAILS_ENV=test web bin/rails db:prepare
-docker compose exec web bundle exec rspec
+docker compose exec -T -e RAILS_ENV=test web bin/rails db:prepare
+docker compose exec -T -e RAILS_ENV=test web bundle exec rspec
 ```
 
 作業を終えるときは `docker compose down` で停止します。データベースはDockerのボリュームに保存され、次回の `docker compose up -d` で再利用できます。
+
+## 自動テスト（RSpec・FactoryBot・SimpleCov）
+
+### gemを追加・変更したとき
+
+リポジトリのルートで、Docker Desktopを起動してから順に実行します。各コマンドが成功してから次へ進みます。
+
+```sh
+docker compose run --rm --no-deps -T web bundle install
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail=50 web
+```
+
+現在の開発環境は `.:/app` を共有しています。最初のコマンドでPC側の `Gemfile.lock` を更新し、その内容で開発イメージを再作成します。ビルド中だけの `bundle install` ではPC側のlockfileは更新されません。`Gemfile.lock` は手書きせず、更新されたファイルも変更内容に含めます。
+
+### テスト実行と再計測
+
+`web` が起動してから、テスト用DBを準備して全テストを実行します。
+
+```sh
+docker compose exec -T -e RAILS_ENV=test web bin/rails db:prepare
+docker compose exec -T -e RAILS_ENV=test web bundle exec rspec
+```
+
+RSpecを実行するたびにSimpleCovが動き、`coverage/index.html` を生成・更新します。機能が増えても全体の再計測には同じコマンドを使います。初回導入時の想定は既存の起動確認2件とFactoryBot確認1件の計3件です。実行結果の件数と失敗数を確認します。
+
+PowerShellでレポートを開く場合：
+
+```powershell
+Get-Item .\coverage\index.html | Select-Object FullName, LastWriteTime, Length
+Start-Process .\coverage\index.html
+```
+
+Macの場合：
+
+```sh
+open coverage/index.html
+```
+
+個別の確認が必要な場合は、次のようにファイルを指定できます。
+
+```sh
+docker compose exec -T -e RAILS_ENV=test web bundle exec rspec spec/factory_bot_spec.rb
+docker compose exec -T -e RAILS_ENV=test web bundle exec rspec spec/requests/health_spec.rb spec/requests/home_spec.rb
+```
+
+個別実行後に全体のカバレッジを確認するときは、最後に引数なしの `bundle exec rspec` を実行します。
+
+### テストデータの置き場所
+
+| 場所 | 役割 |
+| --- | --- |
+| `spec/factories/*.rb` | FactoryBotのテストデータ定義。Rails起動時に自動で読み込みます。 |
+| `spec/support/factory_bot.rb` | RSpecで `build`・`create` などを短く呼び出す共通設定。 |
+| `spec/factory_bot_spec.rb` | モデル不要のHashを生成する導入確認。 |
+| `spec/spec_helper.rb` | Rails読み込み前にSimpleCovを開始。 |
+| `spec/rails_helper.rb` | Rails起動、テストDBスキーマ確認、トランザクション、support読み込み。 |
+
+`sample_payload` は保存不要のテスト用Hashです。`build(:sample_payload)` で生成し、`build(:sample_payload, label: "別のサンプル")` で属性を上書きできます。`sequence` でサンプルのメール文字列が重複しないようにしています。`skip_create` はこのHashに保存処理がないことを示す設定です。このfactoryはUserや所属モデルの代わりには使いません。
+
+翌週、Userモデルの実装時に `spec/factories/users.rb` と `spec/models/user_spec.rb` を追加します。Team・所属を表すモデルのfactoryは、それぞれのモデルとDB構造が実装された週に追加します。共通設定はそのまま使います。`FactoryBot.find_definitions` やfactoryファイルの手動requireは追加しません。
+
+モデルのspecには `type: :model`、HTTP経由の権限テストには `type: :request` を明示します。RSpec Railsの各exampleで作る通常のDBデータは `use_transactional_fixtures = true` によるトランザクションで後片付けします。`before(:all)` でデータを作らず、`let`・`let!`・`before` を使います。
+
+所属・権限テストでは、同じチームの2人と別チームの利用者を明示的に用意し、閲覧・更新の許可と拒否を分けて検証します。既存モデルの関連・必須属性・権限の値を確認してから定義し、未確定のモデルやroleを先に作りません。DB保存が必要な検証は `create` を使い、対象単体のバリデーションなど保存前の検証では `build` を検討します。関連やcallbackによっては `build` 中にもDB操作が起こり得るため、factoryの定義も確認します。
+
+### カバレッジの見方
+
+- レポートで `app/controllers/home_controller.rb` などアプリのRubyファイルが掲載されていることを確認します。`/up` だけでは主にRails側のコードが動くため、既存の仮TOPテストも含めて測定します。
+- 実行回数が1回以上の行は実行済み、0回の行は未実行です。通常は緑／赤で区別されます。コメント・空行など計測対象外の行は割合の分母に入りません。色だけでなく実行回数・凡例も見ます。
+- Rails profileは `app/`・`lib/` の未ロードRubyファイルも対象にし、テストコード・設定・DB管理ファイル等を除外します。未実装のファイルが自動生成されるわけではありません。
+- 行カバレッジに加え、`if` 等の分岐を通ったかを見るbranch coverageも有効です。分岐のない段階ではこの数値に意味を持たせません。
+- この設定はRubyコードの計測です。ERBテンプレートの `cover_views` は有効にしていません。CSSの見た目やブラウザのJavaScript動作の検証も別に行います。
+- 実行済みの行が多くても、仕様どおりの結果を確認した保証にはなりません。権限はRSpecの期待値で許可・拒否を確認します。今は最低カバレッジ率の強制を設けません。
+
+`SimpleCov.start` は、`require_relative "../config/environment"` より前に実行します。`.rspec` の `--require spec_helper` と `rails_helper.rb` からの `require "spec_helper"` が読み込み順を守ります。同じファイルのrequireは重複実行されません。SimpleCovをRails起動後に読み込まれる `spec/support` へ移さないでください。
+
+SimpleCov 1.3系のRails profileには未ロードRubyファイルの追跡と基本の分類が含まれるため、旧APIの `track_files`・`add_filter`・`add_group` を追加する必要はありません。生成物の `coverage/` はGitとDockerのビルド対象から除外します。
+
+### 本番用イメージの確認
+
+本番用 `Dockerfile` では `BUNDLE_WITHOUT="development:test"` とし、テスト用gemを本番イメージへインストールしません。この設定を変更したときは、次のローカルビルドも確認します。開発Composeは `Dockerfile.dev` を使うため、確認対象が異なります。
+
+```sh
+docker build -t knowledgehub:test-tooling-check .
+```
+
+### 参考資料
+
+- [FactoryBot Rails公式](https://github.com/thoughtbot/factory_bot_rails)
+- [FactoryBotのRSpec設定](https://thoughtbot.github.io/factory_bot/setup/summary.html)
+- [SimpleCov 1.3.2公式](https://github.com/simplecov-ruby/simplecov/blob/v1.3.2/README.md)
+- [SimpleCov 1.3.2 Rails profile](https://github.com/simplecov-ruby/simplecov/blob/v1.3.2/lib/simplecov/profiles/rails.rb)
+- [RSpec Rails 8.1.0設定テンプレート](https://github.com/rspec/rspec-rails/blob/v8.1.0/lib/generators/rspec/install/templates/spec/rails_helper.rb)
