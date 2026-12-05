@@ -4,4 +4,17 @@ class ApplicationController < ActionController::Base
 
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
+
+  private
+
+  def current_user
+    return unless session[:login_session_id]
+
+    @current_user ||= User.joins(:login_sessions).where.not(email_verified_at: nil)
+                          .find_by(login_sessions: { id: session[:login_session_id] })
+  end
+
+  def require_login
+    redirect_to new_session_path unless current_user
+  end
 end

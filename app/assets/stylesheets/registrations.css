@@ -1,0 +1,61 @@
+.signup-page {
+  box-sizing: border-box;
+  max-width: 32rem;
+  margin: clamp(2rem, 8vh, 5rem) auto;
+  padding: 0 clamp(1rem, 5vw, 2.5rem);
+  color: #173c33;
+  font: 1rem/1.5 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.signup-page h1 {
+  margin: 0 0 1.5rem;
+  font-size: clamp(1.75rem, 6vw, 2.25rem);
+}
+
+.signup-page form { margin-bottom: 1.5rem; }
+.signup-page a { color: #185748; }
+.signup-page dd { margin: 0.25rem 0 0; }
+.signup-page dt, .signup-field label { font-weight: 600; }
+
+.signup-field {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.signup-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #70847c;
+  border-radius: 0.35rem;
+  font: inherit;
+}
+
+.signup-field input[aria-invalid="true"] { border-color: #963b32; }
+.signup-errors, .signup-errors a { color: #963b32; }
+
+.signup-action {
+  display: inline-block;
+  box-sizing: border-box;
+  padding: 0.75rem 1.25rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: #173c33;
+  color: white;
+  font: 600 1rem/1.5 system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.home-account-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.home-account-links a:not(.signup-action) { color: #185748; }
+.signup-page .signup-action { width: 100%; }

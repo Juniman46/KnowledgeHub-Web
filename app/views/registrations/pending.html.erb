@@ -1,0 +1,12 @@
+<% content_for :title, "確認メールのご案内｜ナレハブ" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<main class="signup-page">
+  <h1>確認メールのご案内</h1>
+  <dl>
+    <dt>登録したメールアドレス</dt>
+    <dd><%= @pending_email %></dd>
+  </dl>
+  <p>アカウントはメールアドレスの確認待ちです。確認メールの配信は準備中です。</p>
+  <%= link_to "トップに戻る", root_path %>
+</main>

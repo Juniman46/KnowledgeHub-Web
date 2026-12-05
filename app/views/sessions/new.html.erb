@@ -1,0 +1,24 @@
+<% content_for :title, "ログイン｜ナレハブ" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<main class="signup-page">
+  <h1>ログイン</h1>
+  <%= form_with url: session_path do |form| %>
+    <% if flash[:alert].present? %>
+      <p class="signup-errors" role="alert"><%= flash[:alert] %></p>
+    <% end %>
+
+    <div class="signup-field">
+      <%= form.label :email, "メールアドレス" %>
+      <%= form.email_field :email, value: @email, autocomplete: "username",
+            autocapitalize: "none", spellcheck: false, required: true %>
+    </div>
+    <div class="signup-field">
+      <%= form.label :password, "パスワード" %>
+      <%= form.password_field :password, autocomplete: "current-password", required: true %>
+    </div>
+
+    <%= form.submit "ログイン", class: "signup-action" %>
+  <% end %>
+  <%= link_to "アカウントを作成", new_registration_path %>
+</main>

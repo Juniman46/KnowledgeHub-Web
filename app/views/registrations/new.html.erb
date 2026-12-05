@@ -1,0 +1,37 @@
+<% content_for :title, "新規登録｜ナレハブ" %>
+
+<main class="signup-page">
+  <h1>新規登録</h1>
+  <%= form_with model: @user, url: registration_path do |form| %>
+    <% if @user.errors.any? %>
+      <ul class="signup-errors" role="alert" aria-label="入力内容を確認してください">
+        <% @user.errors.each do |error| %>
+          <li><%= link_to error.message, "##{form.field_id(error.attribute)}" %></li>
+        <% end %>
+      </ul>
+    <% end %>
+
+    <div class="signup-field">
+      <%= form.label :display_name, "表示名" %>
+      <%= form.text_field :display_name, autocomplete: "nickname", required: true,
+            aria: { describedby: "display-name-hint", invalid: @user.errors.include?(:display_name) } %>
+      <small id="display-name-hint">表示名はチーム内の投稿と返信に表示されます。</small>
+    </div>
+
+    <div class="signup-field">
+      <%= form.label :email, "メールアドレス" %>
+      <%= form.email_field :email, autocomplete: "email", autocapitalize: "none", spellcheck: false, maxlength: 254,
+            required: true, aria: { invalid: @user.errors.include?(:email) } %>
+    </div>
+
+    <div class="signup-field">
+      <%= form.label :password, "パスワード" %>
+      <%= form.password_field :password, autocomplete: "new-password", required: true, minlength: User::MINIMUM_PASSWORD_LENGTH,
+            aria: { describedby: "password-hint", invalid: @user.errors.include?(:password) } %>
+      <small id="password-hint"><%= User::MINIMUM_PASSWORD_LENGTH %>文字以上で入力してください。</small>
+    </div>
+
+    <%= form.submit "新規登録", class: "signup-action" %>
+  <% end %>
+  <%= link_to "トップに戻る", root_path %>
+</main>
