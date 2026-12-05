@@ -5,7 +5,7 @@ class User < ApplicationRecord
   has_many :memberships
   has_many :login_sessions, dependent: :delete_all
 
-  normalizes :display_name, with: ->(name) { name.strip }
+  normalizes :display_name, with: lambda(&:strip)
   normalizes :email, with: ->(address) { address.strip.downcase }
 
   validates :display_name, :email, presence: true
