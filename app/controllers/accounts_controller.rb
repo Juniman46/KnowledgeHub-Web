@@ -4,6 +4,6 @@ class AccountsController < ApplicationController
 
   def show
     @user = current_user
-    @team_names = @user.memberships.active.joins(:team).order("teams.name").pluck("teams.name")
+    @teams = @user.active_teams.order(:name).load
   end
 end
