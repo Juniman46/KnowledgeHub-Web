@@ -32,3 +32,6 @@
 
 # Ignore key files for decrypting credentials and more.
 /config/*.key
+
+# Ignore generated test coverage reports.
+/coverage/
