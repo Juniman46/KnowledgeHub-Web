@@ -1,0 +1,17 @@
+ja:
+  activerecord:
+    errors:
+      models:
+        user:
+          attributes:
+            display_name:
+              blank: チーム内で表示する名前を入力してください。
+            email:
+              blank: メールアドレスを入力してください。
+              invalid: メールアドレスの形式を確認してください。
+              taken: このメールアドレスでは登録できません。入力内容を確認してください。
+              too_long: メールアドレスは%{count}文字以内で入力してください。
+            password:
+              blank: パスワードを入力してください。
+              too_short: パスワードは%{count}文字以上で入力してください。
+              password_too_long: パスワードは72バイト以内で入力してください。

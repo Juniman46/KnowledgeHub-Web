@@ -1,5 +1,8 @@
 Rails.application.routes.draw do
   root "home#index"
+  resource :registration, only: %i[new create] do
+    get :pending, on: :member
+  end
 
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
