@@ -49,5 +49,13 @@
   cursor: pointer;
 }
 
-.narehub-home .signup-action { margin-top: 1.5rem; }
+.home-account-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.home-account-links a:not(.signup-action) { color: #185748; }
 .signup-page .signup-action { width: 100%; }

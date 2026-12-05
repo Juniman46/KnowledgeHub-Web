@@ -2,6 +2,8 @@ class User < ApplicationRecord
   MINIMUM_PASSWORD_LENGTH = 15
 
   has_secure_password reset_token: false
+  has_many :memberships
+  has_many :login_sessions, dependent: :delete_all
 
   normalizes :display_name, with: ->(name) { name.strip }
   normalizes :email, with: ->(address) { address.strip.downcase }

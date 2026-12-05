@@ -3,6 +3,8 @@ Rails.application.routes.draw do
   resource :registration, only: %i[new create] do
     get :pending, on: :member
   end
+  resource :session, only: %i[new create destroy]
+  resource :account, only: :show
 
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
