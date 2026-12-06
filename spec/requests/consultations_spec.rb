@@ -127,6 +127,41 @@ RSpec.describe "相談投稿", type: :request do
     expect(response.body).not_to include("秘密の原文")
   end
 
+  { "title" => "表題順", "updated" => "更新順" }.each do |sort, label|
+    [ false, true ].each do |edit|
+      it "#{label}の一覧から入り、#{edit ? '確認と修正を経て' : '直接'}戻るリンクで元の並び順に戻る" do
+        first = sorted_record("あの相談", 2.days.ago)
+        second = sorted_record("いの相談", 1.day.ago)
+        get team_records_path(team), params: { sort: sort }
+        get html.css("a").find { |link| link.text == "みんなに聞く" }["href"]
+
+        if edit
+          input = draft
+          post html.at_css("form")["action"], params: { consultation: input }
+          form = html.css("form").find { |element| element.at_css("button[name='edit']") }
+          fields = form.css("input[type='hidden']").to_h { |field| [ field["name"], field["value"] ] }
+          post form["action"], params: Rack::Utils.parse_nested_query(fields.to_query).merge("edit" => "1")
+          expect(html.at_css("input[name='consultation[title]']")["value"]).to eq(input[:title])
+          expect(html.at_css("textarea").text.delete_prefix("\n")).to eq(input[:body])
+          expect(html.at_css("option[selected]")["value"]).to eq(input[:category_id].to_s)
+        end
+
+        get html.css("a").find { |link| link.text == "チームの記録に戻る" }["href"]
+        expect(response).to have_http_status(:ok)
+        expect(html.at_css("[aria-current='true']").text).to eq(label)
+        expected = sort == "title" ? [ first.title, second.title ] : [ second.title, first.title ]
+        expect(html.css(".record-card h2").map { |title| title.text.strip }).to eq(expected)
+      end
+    end
+  end
+
+  def sorted_record(title, updated_at)
+    record = ConsultationForm.new(category_id: category.id, title: title, body: "原文",
+                                  submission_key: title).save!(membership)
+    record.update!(updated_at: updated_at)
+    record
+  end
+
   def html
     Nokogiri::HTML(response.body)
   end

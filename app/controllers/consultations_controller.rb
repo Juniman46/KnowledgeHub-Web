@@ -1,4 +1,5 @@
 class ConsultationsController < TeamAccessController
+  before_action :load_sort
   before_action :require_welcome_seen
   before_action :load_form, only: :confirm
 
@@ -25,6 +26,10 @@ class ConsultationsController < TeamAccessController
   end
 
   private
+
+  def load_sort
+    @sort = params[:sort] == "title" ? "title" : nil
+  end
 
   def require_welcome_seen
     redirect_to team_welcome_path(@team) unless @membership.welcome_seen_at?

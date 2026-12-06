@@ -6,7 +6,7 @@
   <% if @form.errors.any? %>
     <div role="alert"><p>入力内容を確認してください。</p><ul><% @form.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul></div>
   <% end %>
-  <%= form_with scope: :consultation, url: confirm_team_records_path(@team), data: { turbo: false } do |f| %>
+  <%= form_with scope: :consultation, url: confirm_team_records_path(@team, sort: @sort), data: { turbo: false } do |f| %>
     <%= f.hidden_field :submission_key, value: @form.submission_key %>
     <%= f.label :category_id, "カテゴリ" %>
     <%= f.collection_select :category_id, Category.order(:id), :id, :name, { selected: @form.category_id, prompt: "選んでください" }, required: true %>
@@ -19,5 +19,5 @@
     <p>投稿した相談は、同じチームのメンバー全員に共有されます。</p>
     <%= f.submit "投稿内容を確認" %>
   <% end %>
-  <%= link_to "チームの記録に戻る", team_records_path(@team), class: "records-back" %>
+  <%= link_to "チームの記録に戻る", team_records_path(@team, sort: @sort), class: "records-back" %>
 </main>
