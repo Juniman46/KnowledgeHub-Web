@@ -7,7 +7,7 @@
       <%= record.completed? ? "完結済み" : "相談中" %>
     </span>
   </div>
-  <h2><%= record.title %></h2>
+  <h2><%= link_to record.title, team_record_path(@team, record) %></h2>
   <% if (summary = record.summary_entry&.latest_version&.body).present? %>
     <p class="record-summary"><%= summary %></p>
   <% end %>

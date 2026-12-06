@@ -10,8 +10,10 @@ Rails.application.routes.draw do
   resource :password_reset, only: %i[new create edit update]
   resources :teams, only: [] do
     resource :welcome, only: %i[show create], controller: "team_welcomes"
-    resources :records, only: :index do
-      get :ask, on: :collection
+    resources :records, only: %i[index show] do
+      get :ask, on: :collection, to: "consultations#new"
+      post :confirm, on: :collection, to: "consultations#confirm"
+      post :consult, on: :collection, to: "consultations#create"
       get :share, on: :collection
     end
   end
