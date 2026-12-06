@@ -9,7 +9,10 @@ Rails.application.routes.draw do
   resource :email_confirmation, only: :show
   resource :password_reset, only: %i[new create edit update]
   resources :teams, only: [] do
-    resources :records, only: :index
+    resources :records, only: :index do
+      get :ask, on: :collection
+      get :share, on: :collection
+    end
   end
 
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html

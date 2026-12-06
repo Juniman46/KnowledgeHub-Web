@@ -1,6 +1,23 @@
 class Record < ApplicationRecord
   belongs_to :team
   belongs_to :opened_by_membership, class_name: "Membership"
+  has_many :record_categories
+  has_many :categories, through: :record_categories
+  has_one :primary_record_category, -> { where(is_primary: true) }, class_name: "RecordCategory"
+  has_one :primary_category, through: :primary_record_category, source: :category
+
+  has_many :record_entries
+  has_one :original_entry, -> { where(kind: "original") }, class_name: "RecordEntry"
+  has_one :outcome_entry, -> { where(kind: "outcome") }, class_name: "RecordEntry"
+  has_many :addenda, -> { where(kind: "addendum").order(published_at: :desc, id: :desc) }, class_name: "RecordEntry"
 
   validates :title, :origin, :status, presence: true
+
+  def completed?
+    status == "completed"
+  end
+
+  def summary_entry
+    completed? ? outcome_entry : original_entry
+  end
 end

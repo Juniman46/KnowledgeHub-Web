@@ -210,6 +210,20 @@ docker compose -p narehub-issue8 up --build -d
 
 止める場合は `docker compose -p narehub-issue8 down` を実行します。
 
+### チームの記録一覧を試す
+
+開発環境に架空のチームと記録を入れ、ログイン後の一覧を確認できます。Windowsで別のworktreeと並行して起動する場合は、Docker Desktopの起動後、PowerShellで次を実行します。
+
+```powershell
+$env:WEB_PORT = "3010"
+$env:MAILPIT_PORT = "8030"
+docker compose -p narehub-issue10 up --build -d
+docker compose -p narehub-issue10 exec -T web bin/rails db:prepare
+docker compose -p narehub-issue10 exec -T -e ISSUE_10_DEMO=1 web bin/rails db:seed
+```
+
+Edgeで `http://localhost:3010/` を開き、`issue10-member@example.test` / `LocalDemoIssue10-Only!` でログインします。アカウント画面から「みなとピラティス（検証用）」を開き、「すべて」の更新順と表題順、各投稿の入口を確認できます。「フットバーの交換窓口」には開閉できる追記が1件あります。架空の記録4件には写真がなく、サムネイルの確認は写真を扱うIssue #13で行います。
+
 ## 自動テスト（RSpec・FactoryBot・SimpleCov）
 
 ### gemを追加・変更したとき
