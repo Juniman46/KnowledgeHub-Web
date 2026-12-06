@@ -3,6 +3,7 @@ class User < ApplicationRecord
 
   has_secure_password reset_token: false
   has_many :memberships
+  has_many :active_teams, -> { merge(Membership.active) }, through: :memberships, source: :team
   has_many :login_sessions, dependent: :delete_all
 
   normalizes :display_name, with: lambda(&:strip)

@@ -5,6 +5,9 @@ Rails.application.routes.draw do
   end
   resource :session, only: %i[new create destroy]
   resource :account, only: :show
+  resources :teams, only: [] do
+    resources :records, only: :index
+  end
 
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
