@@ -1,4 +1,4 @@
-<% heading = @team_names.empty? ? "チームへの参加待ち" : "アカウント" %>
+<% heading = @teams.empty? ? "チームへの参加待ち" : "アカウント" %>
 <% content_for :title, "#{heading}｜ナレハブ" %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 
@@ -7,10 +7,10 @@
   <dl>
     <dt>ログイン中の利用者</dt>
     <dd><%= @user.display_name %></dd>
-    <% if @team_names.any? %>
+    <% if @teams.any? %>
       <dt>所属チーム</dt>
-      <% @team_names.each do |name| %>
-        <dd><%= name %></dd>
+      <% @teams.each do |team| %>
+        <dd><%= link_to team.name, team_records_path(team) %></dd>
       <% end %>
     <% end %>
   </dl>

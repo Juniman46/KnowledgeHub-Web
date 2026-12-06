@@ -50,6 +50,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_070000) do
     t.check_constraint "role = ANY (ARRAY['member'::text, 'representative'::text])", name: "memberships_valid_role"
   end
 
+  create_table "records", force: :cascade do |t|
+    t.bigint "team_id", null: false
+    t.bigint "opened_by_membership_id", null: false
+    t.text "title", null: false
+    t.text "origin", null: false
+    t.text "status", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["opened_by_membership_id"], name: "index_records_on_opened_by_membership_id"
+    t.index ["team_id"], name: "index_records_on_team_id"
+  end
+
   create_table "teams", force: :cascade do |t|
     t.text "name", null: false
     t.datetime "created_at", null: false
@@ -70,4 +82,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_070000) do
   add_foreign_key "login_sessions", "users", on_delete: :cascade
   add_foreign_key "memberships", "teams"
   add_foreign_key "memberships", "users"
+  add_foreign_key "records", "memberships", column: "opened_by_membership_id"
+  add_foreign_key "records", "teams"
 end
