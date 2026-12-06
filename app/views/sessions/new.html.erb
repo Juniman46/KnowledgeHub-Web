@@ -3,6 +3,9 @@
 
 <main class="signup-page">
   <h1>ログイン</h1>
+  <% if flash[:notice].present? %>
+    <p role="status"><%= flash[:notice] %></p>
+  <% end %>
   <%= form_with url: session_path do |form| %>
     <% if flash[:alert].present? %>
       <p class="signup-errors" role="alert"><%= flash[:alert] %></p>
@@ -20,5 +23,6 @@
 
     <%= form.submit "ログイン", class: "signup-action" %>
   <% end %>
+  <p><%= link_to "パスワードを忘れた方", new_password_reset_path %></p>
   <%= link_to "アカウントを作成", new_registration_path %>
 </main>

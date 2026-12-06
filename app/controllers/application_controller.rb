@@ -7,6 +7,11 @@ class ApplicationController < ActionController::Base
 
   private
 
+  def protect_account_link
+    no_store
+    response.set_header("Referrer-Policy", "no-referrer")
+  end
+
   def current_user
     return unless session[:login_session_id]
 

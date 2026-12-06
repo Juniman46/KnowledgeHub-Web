@@ -192,6 +192,24 @@ docker compose exec -T -e RAILS_ENV=test web bundle exec rspec
 
 作業を終えるときは `docker compose down` で停止します。データベースはDockerのボリュームに保存され、次回の `docker compose up -d` で再利用できます。
 
+### 確認メールとパスワード再設定を試す
+
+開発環境では、送信したメールを [Mailpit](http://localhost:8025/) で確認できます。Windowsで別のworktreeと並行して起動するときは、このworktreeでPowerShellから専用のComposeプロジェクトとポートを指定します。
+
+```powershell
+$env:WEB_PORT = "3008"
+$env:MAILPIT_PORT = "8028"
+docker compose -p narehub-issue8 up --build -d
+```
+
+1. [ナレハブ](http://localhost:3008/) で `typo@example.test` などの架空アドレスを使って登録します。確認待ち画面で `corrected@example.test` に訂正して再送します。
+2. [Mailpit](http://localhost:8028/) で訂正後のアドレス宛のメールを開き、確認リンクからログイン画面に進んでログインします。
+3. ログアウトし、ログイン画面のパスワード再設定リンクから訂正後のアドレスで申請します。Mailpitに届いた再設定リンクを開いて新しいパスワードを保存し、ログイン画面で新しいパスワードを使います。
+
+本番でメールを送信する場合は、配信サービスの `SMTP_ADDRESS`、`SMTP_PORT`（既定587）、`SMTP_USERNAME`、`SMTP_PASSWORD`、送信元の `MAILER_FROM`、公開URLのホスト名 `APP_HOST` を実行環境に設定します。`SMTP_ADDRESS` が未設定の本番環境ではメール送信を無効にします。
+
+止める場合は `docker compose -p narehub-issue8 down` を実行します。
+
 ## 自動テスト（RSpec・FactoryBot・SimpleCov）
 
 ### gemを追加・変更したとき

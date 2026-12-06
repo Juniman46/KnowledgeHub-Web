@@ -10,9 +10,22 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_070000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "auth_tokens", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.text "purpose", null: false
+    t.text "token_digest", null: false
+    t.timestamptz "expires_at", null: false
+    t.timestamptz "used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["token_digest"], name: "index_auth_tokens_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_auth_tokens_on_user_id"
+    t.check_constraint "purpose = ANY (ARRAY['email_confirmation'::text, 'password_reset'::text])", name: "auth_tokens_valid_purpose"
+  end
 
   create_table "login_sessions", force: :cascade do |t|
     t.bigint "user_id", null: false
@@ -65,6 +78,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_000000) do
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 
+  add_foreign_key "auth_tokens", "users", on_delete: :cascade
   add_foreign_key "login_sessions", "users", on_delete: :cascade
   add_foreign_key "memberships", "teams"
   add_foreign_key "memberships", "users"

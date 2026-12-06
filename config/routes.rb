@@ -2,9 +2,12 @@ Rails.application.routes.draw do
   root "home#index"
   resource :registration, only: %i[new create] do
     get :pending, on: :member
+    patch :correct_email, on: :member
   end
   resource :session, only: %i[new create destroy]
   resource :account, only: :show
+  resource :email_confirmation, only: :show
+  resource :password_reset, only: %i[new create edit update]
   resources :teams, only: [] do
     resources :records, only: :index
   end

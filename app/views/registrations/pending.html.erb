@@ -7,6 +7,26 @@
     <dt>登録したメールアドレス</dt>
     <dd><%= @pending_email %></dd>
   </dl>
-  <p>アカウントはメールアドレスの確認待ちです。確認メールの配信は準備中です。</p>
+  <% if flash[:notice].present? %>
+    <p role="status"><%= flash[:notice] %></p>
+  <% end %>
+  <p>確認メールのリンクを開くと、ログインできるようになります。</p>
+  <p>メールが届かない場合は、アドレスを確認して再送してください。</p>
+
+  <%= form_with model: @user, url: correct_email_registration_path, method: :patch do |form| %>
+    <% if @user.errors.any? %>
+      <ul class="signup-errors" role="alert" aria-label="入力内容を確認してください">
+        <% @user.errors.each do |error| %>
+          <li><%= link_to error.message, "##{form.field_id(error.attribute)}" %></li>
+        <% end %>
+      </ul>
+    <% end %>
+    <div class="signup-field">
+      <%= form.label :email, "メールアドレス" %>
+      <%= form.email_field :email, autocomplete: "email", autocapitalize: "none", spellcheck: false, maxlength: 254,
+            required: true, aria: { invalid: @user.errors.include?(:email) } %>
+    </div>
+    <%= form.submit "確認メールを再送する", class: "signup-action" %>
+  <% end %>
   <%= link_to "トップに戻る", root_path %>
 </main>
