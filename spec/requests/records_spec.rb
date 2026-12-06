@@ -64,8 +64,8 @@ RSpec.describe "チームの記録一覧", type: :request do
 
     before do
       team.memberships.create!(user: user, role: "member", joined_at: 1.day.ago)
-      consultation.record_categories.create!(category: Category.create!(name: "設備・備品"), is_primary: true)
-      completed.record_categories.create!(category: Category.create!(name: "お客様対応"), is_primary: true)
+      consultation.record_categories.create!(category: Category.find_or_create_by!(name: "設備・備品"), is_primary: true)
+      completed.record_categories.create!(category: Category.find_or_create_by!(name: "お客様対応"), is_primary: true)
       add_entry(consultation, "original", "ふたが浮いて中身が漏れます。")
       add_entry(completed, "original", "時間変更の希望が届きました。")
       add_entry(completed, "outcome", "空き枠を確認し、振替先を案内した。")
