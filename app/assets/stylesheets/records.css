@@ -1,0 +1,160 @@
+.records-page {
+  --records-ink: #173c33;
+  --records-muted: #49645c;
+  --records-border: #cbdad3;
+  box-sizing: border-box;
+  max-width: 40rem;
+  margin: clamp(1rem, 5vw, 3rem) auto 2rem;
+  padding: 0 clamp(1rem, 5vw, 2rem);
+  color: var(--records-ink);
+  font: 1rem/1.55 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.records-header { margin-bottom: 1.25rem; }
+
+.records-header h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 6vw, 2.25rem);
+  line-height: 1.25;
+}
+
+.records-team {
+  margin: 0 0 0.3rem;
+  color: var(--records-muted);
+  font-size: 0.875rem;
+}
+
+.records-toolbar,
+.records-sort,
+.record-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.records-toolbar {
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.records-category,
+.record-status {
+  padding: 0.2rem 0.65rem;
+  border-radius: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.records-category {
+  background: #e1efe7;
+  color: var(--records-ink);
+}
+
+.records-sort a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+  color: var(--records-ink);
+  text-underline-offset: 0.2em;
+}
+
+.records-sort a[aria-current="true"] {
+  font-weight: 700;
+  text-decoration-thickness: 0.16em;
+}
+
+.records-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.record-card {
+  padding: clamp(0.85rem, 4vw, 1.25rem);
+  border: 1px solid var(--records-border);
+  border-radius: 0.65rem;
+  background: #fff;
+}
+
+.record-card-meta,
+.record-updated {
+  color: var(--records-muted);
+  font-size: 0.875rem;
+}
+
+.record-card-meta { justify-content: space-between; }
+
+.record-status {
+  margin-inline-start: auto;
+  background: #fff0d6;
+  color: #694006;
+}
+
+.record-status-completed {
+  background: #e1efe7;
+  color: #194d3a;
+}
+
+.record-card h2 {
+  margin: 0.55rem 0 0;
+  font-size: 1.125rem;
+}
+
+.record-card p { margin: 0.45rem 0 0; }
+.record-summary, .record-addendum p:last-child { white-space: pre-line; }
+
+.record-pending {
+  color: #694006;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.record-addenda {
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--records-border);
+}
+
+.record-addenda summary {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding-top: 0.6rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.record-addenda-hide,
+.record-addenda[open] .record-addenda-show { display: none; }
+
+.record-addenda[open] .record-addenda-hide { display: inline; }
+
+.records-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.records-action {
+  flex: 1 1 8.75rem;
+  padding: 0.7rem 0.5rem;
+  border-radius: 0.4rem;
+  background: var(--records-ink);
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.records-action:hover { text-decoration: underline; }
+
+.records-back {
+  display: inline-block;
+  margin-top: 0.75rem;
+  padding: 0.5rem 0;
+  color: var(--records-ink);
+}

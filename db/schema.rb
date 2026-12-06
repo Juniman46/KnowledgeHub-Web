@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_070000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -25,6 +25,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_070000) do
     t.index ["token_digest"], name: "index_auth_tokens_on_token_digest", unique: true
     t.index ["user_id"], name: "index_auth_tokens_on_user_id"
     t.check_constraint "purpose = ANY (ARRAY['email_confirmation'::text, 'password_reset'::text])", name: "auth_tokens_valid_purpose"
+  end
+
+  create_table "categories", force: :cascade do |t|
+    t.text "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_categories_on_name", unique: true
+  end
+
+  create_table "entry_versions", force: :cascade do |t|
+    t.bigint "entry_id", null: false
+    t.integer "version_no", null: false
+    t.text "body", null: false
+    t.bigint "editor_membership_id", null: false
+    t.text "edit_reason"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["editor_membership_id"], name: "index_entry_versions_on_editor_membership_id"
+    t.index ["entry_id", "version_no"], name: "index_entry_versions_on_entry_id_and_version_no", unique: true
   end
 
   create_table "login_sessions", force: :cascade do |t|
@@ -48,6 +67,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_070000) do
     t.index ["user_id"], name: "index_memberships_on_user_id"
     t.check_constraint "left_at IS NULL OR left_at >= joined_at", name: "memberships_valid_period"
     t.check_constraint "role = ANY (ARRAY['member'::text, 'representative'::text])", name: "memberships_valid_role"
+  end
+
+  create_table "record_categories", force: :cascade do |t|
+    t.bigint "record_id", null: false
+    t.bigint "category_id", null: false
+    t.boolean "is_primary", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["category_id"], name: "index_record_categories_on_category_id"
+    t.index ["record_id", "category_id"], name: "index_record_categories_on_record_id_and_category_id", unique: true
+    t.index ["record_id"], name: "index_record_categories_on_primary_record", unique: true, where: "is_primary"
+  end
+
+  create_table "record_entries", force: :cascade do |t|
+    t.bigint "record_id", null: false
+    t.bigint "author_membership_id", null: false
+    t.text "author_name", null: false
+    t.text "kind", null: false
+    t.timestamptz "published_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_membership_id"], name: "index_record_entries_on_author_membership_id"
+    t.index ["record_id", "kind"], name: "index_record_entries_on_singleton_kind", unique: true, where: "(kind = ANY (ARRAY['original'::text, 'outcome'::text]))"
+    t.index ["record_id"], name: "index_record_entries_on_record_id"
   end
 
   create_table "records", force: :cascade do |t|
@@ -79,9 +122,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_070000) do
   end
 
   add_foreign_key "auth_tokens", "users", on_delete: :cascade
+  add_foreign_key "entry_versions", "memberships", column: "editor_membership_id"
+  add_foreign_key "entry_versions", "record_entries", column: "entry_id"
   add_foreign_key "login_sessions", "users", on_delete: :cascade
   add_foreign_key "memberships", "teams"
   add_foreign_key "memberships", "users"
+  add_foreign_key "record_categories", "categories"
+  add_foreign_key "record_categories", "records"
+  add_foreign_key "record_entries", "memberships", column: "author_membership_id"
+  add_foreign_key "record_entries", "records"
   add_foreign_key "records", "memberships", column: "opened_by_membership_id"
   add_foreign_key "records", "teams"
 end

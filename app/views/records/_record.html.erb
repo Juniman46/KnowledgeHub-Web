@@ -1,0 +1,36 @@
+<li class="record-card">
+  <div class="record-card-meta">
+    <% if record.primary_category %>
+      <span><%= record.primary_category.name %></span>
+    <% end %>
+    <span class="record-status <%= "record-status-completed" if record.completed? %>">
+      <%= record.completed? ? "完結済み" : "相談中" %>
+    </span>
+  </div>
+  <h2><%= record.title %></h2>
+  <% if (summary = record.summary_entry&.latest_version&.body).present? %>
+    <p class="record-summary"><%= summary %></p>
+  <% end %>
+  <% unless record.completed? %>
+    <p class="record-pending">結果の記録待ち</p>
+  <% end %>
+  <p class="record-updated">更新 <%= tag.time l(record.updated_at.to_date), datetime: record.updated_at.iso8601 %></p>
+
+  <% if record.addenda.any? %>
+    <details class="record-addenda">
+      <summary>
+        <span class="record-addenda-show">追記<%= record.addenda.size %>件を見る</span>
+        <span class="record-addenda-hide">追記<%= record.addenda.size %>件を閉じる</span>
+      </summary>
+      <% record.addenda.each do |addendum| %>
+        <div class="record-addendum">
+          <p class="record-updated">
+            <%= tag.time l(addendum.published_at.to_date), datetime: addendum.published_at.iso8601 %>
+            <%= addendum.author_name %>
+          </p>
+          <p><%= addendum.latest_version&.body %></p>
+        </div>
+      <% end %>
+    </details>
+  <% end %>
+</li>

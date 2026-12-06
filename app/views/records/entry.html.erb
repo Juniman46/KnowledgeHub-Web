@@ -1,0 +1,11 @@
+<% content_for :title, "#{@heading}｜ナレハブ" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<main class="records-page">
+  <header class="records-header">
+    <p class="records-team"><%= @team.name %></p>
+    <h1><%= @heading %></h1>
+  </header>
+  <p><%= @availability %></p>
+  <%= link_to "チームの記録に戻る", team_records_path(@team, sort: (@sort == "title" ? "title" : nil)), class: "records-back" %>
+</main>

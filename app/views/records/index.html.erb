@@ -1,21 +1,33 @@
 <% content_for :title, "チームの記録｜ナレハブ" %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 
-<main class="signup-page">
-  <h1>チームの記録</h1>
-  <p><%= @team.name %></p>
-  <% if @records.any? %>
-    <ul>
-      <% @records.each do |record| %>
-        <li>
-          <%= record.title %>
-          <% date = record.created_at.to_date.iso8601 %>
-          <%= tag.time date, datetime: date %>
-        </li>
-      <% end %>
+<main class="records-page">
+  <header class="records-header">
+    <p class="records-team"><%= @team.name %></p>
+    <h1>チームの記録</h1>
+  </header>
+
+  <div class="records-toolbar">
+    <span class="records-category">すべて</span>
+    <nav class="records-sort" aria-label="記録の並び順">
+      <%= link_to "更新順", team_records_path(@team), aria: { current: (@sort == "updated" ? "true" : nil) } %>
+      <%= link_to "表題順", team_records_path(@team, sort: "title"), aria: { current: (@sort == "title" ? "true" : nil) } %>
+    </nav>
+  </div>
+
+  <% entrance_sort = @sort == "title" ? "title" : nil %>
+  <nav class="records-actions" aria-label="新しい記録">
+    <%= link_to "みんなに聞く", ask_team_records_path(@team, sort: entrance_sort), class: "records-action" %>
+    <%= link_to "みんなに共有する", share_team_records_path(@team, sort: entrance_sort), class: "records-action" %>
+  </nav>
+
+  <% if @records.present? %>
+    <ul class="records-list" role="list">
+      <%= render partial: "record", collection: @records %>
     </ul>
   <% else %>
     <p>チームの記録はまだありません。</p>
   <% end %>
-  <p><%= link_to "アカウントに戻る", account_path %></p>
+
+  <%= link_to "アカウントに戻る", account_path, class: "records-back" %>
 </main>

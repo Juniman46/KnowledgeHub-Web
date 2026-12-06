@@ -58,14 +58,139 @@ RSpec.describe "チームの記録一覧", type: :request do
     expect(response.body).not_to include(record.title)
   end
 
+  context "所属メンバーがすべての記録を開くとき" do
+    let(:consultation) { create_record(team, "アロマ容器のふたが閉まらない", created_at: 6.days.ago) }
+    let(:completed) { create_record(team, "カウンセリング予約の振替案内", status: "completed", created_at: 7.days.ago) }
+
+    before do
+      team.memberships.create!(user: user, role: "member", joined_at: 1.day.ago)
+      consultation.record_categories.create!(category: Category.find_or_create_by!(name: "設備・備品"), is_primary: true)
+      completed.record_categories.create!(category: Category.find_or_create_by!(name: "お客様対応"), is_primary: true)
+      add_entry(consultation, "original", "ふたが浮いて中身が漏れます。")
+      add_entry(completed, "original", "時間変更の希望が届きました。")
+      add_entry(completed, "outcome", "空き枠を確認し、振替先を案内した。")
+      record.update!(updated_at: 3.days.ago)
+      consultation.update!(updated_at: 2.days.ago)
+      completed.update!(updated_at: 1.day.ago)
+      sign_in
+    end
+
+    it "すべての記録を更新順で表示し、相談と完結の状態や一言を読み分けられる" do
+      get team_records_path(team)
+
+      expect(page_html.at_css(".records-category").text.strip).to eq("すべて")
+      expect(page_html.at_css("[aria-current='true']").text.strip).to eq("更新順")
+      expect(card_titles).to eq([ completed.title, consultation.title, record.title ])
+
+      completed_card, consultation_card = page_html.css(".record-card").first(2)
+      expect(completed_card.text).to include("お客様対応", "完結済み", "空き枠を確認し、振替先を案内した。")
+      expect(completed_card.text).not_to include("結果の記録待ち")
+      expect(consultation_card.text).to include("設備・備品", "相談中", "結果の記録待ち", "ふたが浮いて中身が漏れます。")
+    end
+
+    it "表題順に切り替え、更新順に戻せる" do
+      get team_records_path(team)
+      title_order_path = team_records_path(team, sort: "title")
+      title_order_link = page_html.at_css("a[href='#{title_order_path}']")
+      expect(title_order_link.text.strip).to eq("表題順")
+
+      get title_order_link["href"]
+      expect(page_html.at_css("[aria-current='true']").text.strip).to eq("表題順")
+      expect(card_titles).to eq([ consultation.title, completed.title, record.title ])
+
+      updated_order_link = page_html.css("a").find { |link| link.text.strip == "更新順" }
+      get updated_order_link["href"]
+      expect(card_titles).to eq([ completed.title, consultation.title, record.title ])
+    end
+
+    it "未対応の並び順は更新順で表示する" do
+      get team_records_path(team, sort: "unknown")
+
+      expect(page_html.at_css("[aria-current='true']").text.strip).to eq("更新順")
+      expect(card_titles).to eq([ completed.title, consultation.title, record.title ])
+    end
+
+    it "保存済みの追記だけを一覧の開閉欄に表示する" do
+      add_entry(completed, "addendum", "翌月からは予約台帳でも確認できる。")
+
+      get team_records_path(team)
+
+      completed_card, consultation_card = page_html.css(".record-card").first(2)
+      addenda = completed_card.at_css("details")
+      expect(addenda.at_css("summary").text).to include("追記1件を見る", "追記1件を閉じる")
+      expect(addenda.text).to include("翌月からは予約台帳でも確認できる。")
+      expect(addenda["open"]).to be_nil
+      expect(consultation_card.at_css("details")).to be_nil
+    end
+  end
+
+  context "相談と共有の入口" do
+    let(:entrances) do
+      { "みんなに聞く" => ask_team_records_path(team), "みんなに共有する" => share_team_records_path(team) }
+    end
+
+    it "一覧から両方の入口を開いて、一覧に戻れる" do
+      team.memberships.create!(user: user, role: "member", joined_at: 1.day.ago)
+      sign_in
+      get team_records_path(team)
+      list = page_html
+
+      entrances.each do |label, path|
+        link = list.at_css("a[href='#{path}']")
+        expect(link.text.strip).to eq(label)
+        get link["href"]
+
+        expect(response).to have_http_status(:ok)
+        expect(response.headers["Cache-Control"]).to include("no-store")
+        expect(page_html.at_css("h1").text.strip).to eq(label)
+        expect(page_html.at_css("a[href='#{team_records_path(team)}']")).to be_present
+      end
+    end
+
+    it "未ログインでは両方の入口からログイン画面へ移動する" do
+      entrances.each_value do |path|
+        get path
+
+        expect(response).to redirect_to(new_session_path)
+      end
+    end
+
+    it "別チーム所属で対象チームを退会済みの利用者はどちらの入口も開けない" do
+      other_team.memberships.create!(user: user, role: "member", joined_at: 1.day.ago)
+      team.memberships.create!(user: user, role: "member", joined_at: 2.days.ago, left_at: 1.day.ago)
+      sign_in
+
+      entrances.each_value do |path|
+        get path
+
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+
   def sign_in
     post session_path, params: { email: user.email, password: user.password }
     expect(response).to redirect_to(account_path)
   end
 
-  def create_record(team, title)
+  def create_record(team, title, **attributes)
     author = team.memberships.create!(user: create(:user), role: "member", joined_at: 2.weeks.ago)
     team.records.create!(opened_by_membership: author, title: title, origin: "consultation", status: "open",
-                         created_at: 1.week.ago)
+                         created_at: 1.week.ago, **attributes)
+  end
+
+  def add_entry(record, kind, body)
+    author = record.opened_by_membership
+    entry = record.record_entries.create!(kind: kind, author_membership: author, author_name: author.user.display_name,
+                                          published_at: record.created_at)
+    entry.entry_versions.create!(version_no: 1, body: body, editor_membership: author)
+  end
+
+  def page_html
+    Nokogiri::HTML(response.body)
+  end
+
+  def card_titles
+    page_html.css(".record-card h2").map { |heading| heading.text.strip }
   end
 end
