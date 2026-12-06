@@ -318,3 +318,23 @@ docker build -t knowledgehub:test-tooling-check .
 - [SimpleCov 1.3.2公式](https://github.com/simplecov-ruby/simplecov/blob/v1.3.2/README.md)
 - [SimpleCov 1.3.2 Rails profile](https://github.com/simplecov-ruby/simplecov/blob/v1.3.2/lib/simplecov/profiles/rails.rb)
 - [RSpec Rails 8.1.0設定テンプレート](https://github.com/rspec/rspec-rails/blob/v8.1.0/lib/generators/rspec/install/templates/spec/rails_helper.rb)
+
+
+### Issue #12 のWindows検証
+
+専用worktreeのPowerShellでDocker Desktopの desktop-linux を使用します。
+
+```powershell
+$env:WEB_PORT = '3012'
+$env:MAILPIT_PORT = '8032'
+docker --context desktop-linux compose -p narehub-issue12 up --build -d
+docker --context desktop-linux compose -p narehub-issue12 exec -T web bin/rails db:prepare
+docker --context desktop-linux compose -p narehub-issue12 exec -T web bin/rails runner db/seeds/issue_12_demo.rb
+./script/verify_issue12.ps1
+```
+
+Edgeで http://localhost:3012/session/new を開きます。架空アカウントは投稿者 `issue12-author@example.test` と閲覧者 `issue12-reader@example.test`、共通パスワードは `LocalDemoIssue12-Only!` です。アカウント画面の「相談投稿の検証チーム（架空）」から、初回の歓迎画面を経て一覧を開きます。Mailpitは http://localhost:8032/ です。
+
+投稿者で「みんなに聞く」→カテゴリ・表題・相談文→「投稿内容を確認」→「戻って修正」→再確認→「この内容で投稿する」を操作します。確認・修正では保存せず、確定で相談中の記録が一件できます。投稿者をログアウトし、閲覧者で同じチームの一覧の表題を開き、修正後の「相談の原文」を確認します。
+
+検証ログは専用worktree内の `tmp/issue12-logs/` に保存します。写真は #13、返信・対応結果・一覧位置復元は #14、カテゴリ絞り込みは #20 の範囲です。
