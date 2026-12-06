@@ -27,7 +27,8 @@ gem "bootsnap", require: false
 # Add HTTP asset caching/compression and X-Sendfile acceleration to Puma [https://github.com/basecamp/thruster/]
 gem "thruster", require: false
 
-# Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
+# Use S3 for production storage and image processing for Active Storage variants.
+gem "aws-sdk-s3", "~> 1.48", require: false
 gem "image_processing", "~> 1.2"
 
 group :development, :test do
