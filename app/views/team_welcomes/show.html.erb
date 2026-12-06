@@ -1,0 +1,9 @@
+<% content_for :title, "ようこそ！｜ナレハブ" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<main class="signup-page">
+  <h1>ようこそ！</h1>
+  <p><%= @team.name %>に参加しました。</p>
+  <%= button_to "チームの記録を見る", team_welcome_path(@team), class: "signup-action" %>
+  <p><%= link_to "アカウントに戻る", account_path %></p>
+</main>

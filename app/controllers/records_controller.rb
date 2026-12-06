@@ -1,7 +1,5 @@
-class RecordsController < ApplicationController
-  before_action :no_store
-  before_action :require_login
-  before_action :require_active_team
+class RecordsController < TeamAccessController
+  before_action :require_welcome_seen
   before_action :set_sort
 
   def index
@@ -28,9 +26,8 @@ class RecordsController < ApplicationController
 
   private
 
-  def require_active_team
-    @team = current_user.active_teams.find_by(id: params[:team_id])
-    head :not_found unless @team
+  def require_welcome_seen
+    redirect_to team_welcome_path(@team) unless @membership.welcome_seen_at?
   end
 
   def set_sort

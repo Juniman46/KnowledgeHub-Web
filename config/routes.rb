@@ -9,6 +9,7 @@ Rails.application.routes.draw do
   resource :email_confirmation, only: :show
   resource :password_reset, only: %i[new create edit update]
   resources :teams, only: [] do
+    resource :welcome, only: %i[show create], controller: "team_welcomes"
     resources :records, only: :index do
       get :ask, on: :collection
       get :share, on: :collection

@@ -15,6 +15,13 @@ RSpec.describe "チームの記録一覧", type: :request do
     expect(link).to be_present
 
     get link["href"]
+    expect(response).to redirect_to(team_welcome_path(team))
+    follow_redirect!
+    form = Nokogiri::HTML(response.body).at_css("form[action='#{team_welcome_path(team)}'][method='post']")
+    expect(form).to be_present
+    post form["action"]
+    expect(response).to redirect_to(team_records_path(team))
+    follow_redirect!
 
     expect(response).to have_http_status(:ok)
     expect(response.headers["Cache-Control"]).to include("no-store")
@@ -63,7 +70,7 @@ RSpec.describe "チームの記録一覧", type: :request do
     let(:completed) { create_record(team, "カウンセリング予約の振替案内", status: "completed", created_at: 7.days.ago) }
 
     before do
-      team.memberships.create!(user: user, role: "member", joined_at: 1.day.ago)
+      team.memberships.create!(user: user, role: "member", joined_at: 1.day.ago, welcome_seen_at: Time.current)
       consultation.record_categories.create!(category: Category.find_or_create_by!(name: "設備・備品"), is_primary: true)
       completed.record_categories.create!(category: Category.find_or_create_by!(name: "お客様対応"), is_primary: true)
       add_entry(consultation, "original", "ふたが浮いて中身が漏れます。")
@@ -130,7 +137,7 @@ RSpec.describe "チームの記録一覧", type: :request do
     end
 
     it "一覧から両方の入口を開いて、一覧に戻れる" do
-      team.memberships.create!(user: user, role: "member", joined_at: 1.day.ago)
+      team.memberships.create!(user: user, role: "member", joined_at: 1.day.ago, welcome_seen_at: Time.current)
       sign_in
       get team_records_path(team)
       list = page_html
