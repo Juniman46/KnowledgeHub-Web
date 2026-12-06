@@ -28,7 +28,7 @@ class PrivateStorageProbe
   def require_private_service!
     service = ActiveStorage::Blob.service
     return if Rails.env.production? && service.is_a?(ActiveStorage::Service::S3Service) &&
-              service.name == SERVICE && !service.public?
+              service.name.to_s == SERVICE && !service.public?
 
     raise Failure, "The probe requires the private_storage S3 service in production."
   end
