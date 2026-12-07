@@ -9,5 +9,8 @@
     <p><%= entry.author_name %></p>
     <p class="consultation-body"><%= entry.entry_versions.find_by(version_no: 1)&.body %></p>
   <% end %>
-  <%= link_to "チームの記録に戻る", team_records_path(@team), class: "records-back" %>
+  <% if (photo = @record.photo) %>
+    <%= image_tag team_record_photo_path(@team, @record, photo), alt: "相談に添えた写真", class: "record-photo" %>
+  <% end %>
+  <%= link_to "チームの記録に戻る", team_records_path(@team, sort: (@sort if @sort == "title")), class: "records-back" %>
 </main>

@@ -11,6 +11,7 @@ Rails.application.routes.draw do
   resources :teams, only: [] do
     resource :welcome, only: %i[show create], controller: "team_welcomes"
     resources :records, only: %i[index show] do
+      resources :photos, only: :show, controller: "record_photos"
       get :ask, on: :collection, to: "consultations#new"
       post :confirm, on: :collection, to: "consultations#confirm"
       post :consult, on: :collection, to: "consultations#create"

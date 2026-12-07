@@ -1,0 +1,220 @@
+require "rails_helper"
+require "digest"
+require "stringio"
+
+RSpec.describe "相談への写真添付", type: :request do
+  let(:team) { Team.create!(name: "写真テスト") }
+  let(:category) { Category.find_or_create_by!(name: "設備・備品") }
+  let(:user) { create(:user, email_verified_at: Time.current) }
+  let!(:membership) { join_team(user) }
+  let(:portrait) { Rails.root.join("spec/fixtures/files/portrait_equipment.png").binread }
+  let(:draft) do
+    get ask_team_records_path(team)
+    input_fields(Nokogiri::HTML(response.body))
+  end
+
+  before { sign_in(user) }
+  after { team.records.each { |record| record.photo&.image&.purge } }
+
+  it "写真情報と本文をJSONで確認しても、記録・写真・添付・blobを作成しない" do
+    expect { confirm_preview(portrait) }.not_to change { stored_counts }
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body).to include("confirmation" => be_present, "category" => category.name)
+  end
+
+  it "入力不備のJSON確認はエラーを返し、記録を保存しない" do
+    expect { confirm_preview(portrait, body: "") }.not_to change { stored_counts }
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.parsed_body.fetch("errors")).to be_present
+    expect(response.parsed_body).not_to have_key("confirmation")
+  end
+
+  it "最終投稿で写真と原文を保存し、再送でも同じ記録と写真に戻る" do
+    token = confirmed_token(portrait)
+    counts = stored_counts
+    submit_photo(token, upload(portrait))
+    expect(stored_counts).to eq(counts.map(&:succ))
+    record = team.records.sole
+    photo = record.photo
+    expect(response).to redirect_to(team_record_path(team, record))
+    expect(record.original_entry.latest_version.body).to eq(draft.fetch(:body))
+    expect(photo.storage_key).to eq(photo.image.blob.key)
+    expect(photo.image.download).to eq(portrait)
+    expect { submit_photo(token, upload(portrait)) }.not_to change { stored_counts }
+    expect(response).to redirect_to(team_record_path(team, record))
+  end
+
+  it "写真を選ばないmultipartフォームでも本文だけの投稿ができる" do
+    token = confirmed_token
+    photo_counts = stored_counts.last(3)
+    # A browser sends an unselected file input with an empty filename.
+    submit_photo(token, upload("", filename: "", mime: "application/octet-stream"))
+    record = team.records.sole
+    expect(response).to redirect_to(team_record_path(team, record))
+    expect(record.photo).to be_nil
+    expect(stored_counts.last(3)).to eq(photo_counts)
+  end
+
+  it "写真対応前に発行されたテキストだけの確認トークンでも確定できる" do
+    original_fields = draft.stringify_keys.merge("membership_id" => membership.id)
+    old_token = Rails.application.message_verifier(:consultation).generate(original_fields)
+    post consult_team_records_path(team), params: { confirmation: old_token }
+    expect(response).to redirect_to(team_record_path(team, team.records.sole))
+    expect(team.records.sole.photo).to be_nil
+  end
+
+  it "表題順の一覧から写真を投稿した後、詳細から同じ並び順に戻れる" do
+    get ask_team_records_path(team, sort: "title")
+    page = Nokogiri::HTML(response.body)
+    confirm_path = page.at_css("textarea").ancestors("form").first["action"]
+    final_path = page.at_css("form#consultation-post")["action"]
+    fields = input_fields(page).merge(photo_digest: Digest::SHA256.hexdigest(portrait))
+    post confirm_path, params: { consultation: fields }, as: :json
+    token = response.parsed_body.fetch("confirmation")
+    post final_path, params: { confirmation: token, consultation: { photo: upload(portrait) } }
+    expect(response).to redirect_to(team_record_path(team, team.records.sole, sort: "title"))
+    follow_redirect!
+    expect(Nokogiri::HTML(response.body).at_css("a.records-back")["href"]).to eq(team_records_path(team, sort: "title"))
+  end
+
+  it "確認画面の写真を送らなかった場合や別の写真を送った場合は確定しない" do
+    token = confirmed_token(portrait)
+    different_photo = Rails.root.join("script/fixtures/issue_36_equipment.png").binread
+    [ nil, upload(different_photo) ].each do |file|
+      expect { submit_photo(token, file) }.not_to change { stored_counts }
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+  end
+
+  it "写真なしで確認したあとに写真を追加しても確定しない" do
+    token = confirmed_token
+    expect { submit_photo(token, upload(portrait)) }.not_to change { stored_counts }
+    expect(response).to have_http_status(:unprocessable_content)
+  end
+
+  it "PNGと表示された通常のテキストファイルは拒否し、修正用フォームに相談文を残す" do
+    text = "Equipment maintenance notes"
+    token = confirmed_token(text)
+    expect { submit_photo(token, upload(text)) }.not_to change { stored_counts }
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(Nokogiri::HTML(response.body).at_css("textarea").text.delete_prefix("\n")).to eq(draft.fetch(:body))
+  end
+
+  it "5 MiBを超えるファイルは、写真も本文も保存しない" do
+    large = portrait.ljust(5.megabytes + 1, "\x00")
+    token = confirmed_token(large)
+    expect { submit_photo(token, upload(large)) }.not_to change { stored_counts }
+    expect(response).to have_http_status(:unprocessable_content)
+  end
+
+  it "確認後に退会した投稿者は写真や相談を保存できない" do
+    token = confirmed_token(portrait)
+    membership.update!(left_at: Time.current)
+    expect { submit_photo(token, upload(portrait)) }.not_to change { stored_counts }
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it "ストレージが書き込み直後に失敗しても、記録と画像ファイルを一緒に片付ける" do
+    token = confirmed_token(portrait)
+    counts = stored_counts
+    service = ActiveStorage::Blob.service
+    stored_key = nil
+    allow(service).to receive(:upload).and_wrap_original do |upload_method, key, io, **options|
+      upload_method.call(key, io, **options)
+      stored_key = key
+      expect(service.exist?(key)).to be(true)
+      raise IOError, "interrupted after upload"
+    end
+
+    expect { submit_photo(token, upload(portrait)) }.to raise_error(IOError, "interrupted after upload")
+    expect(stored_counts).to eq(counts)
+    expect(stored_key).to be_present
+    expect(service.exist?(stored_key)).to be(false)
+  end
+
+  context "投稿済みの写真" do
+    let(:reader) { create(:user, email_verified_at: Time.current) }
+    let(:record) { team.records.sole }
+    let(:photo_path) { team_record_photo_path(team, record, record.photo) }
+
+    before do
+      submit_photo(confirmed_token(portrait), upload(portrait))
+      delete session_path
+    end
+
+    it "同じチームの閲覧者には、詳細画面の画像URLから元のバイトを非共有・非キャッシュで返す" do
+      join_team(reader)
+      sign_in(reader)
+      get team_record_path(team, record)
+      expect(Nokogiri::HTML(response.body).at_css("img[src='#{photo_path}']")).to be_present
+      get photo_path
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("image/png")
+      expect(response.headers.fetch("Content-Disposition")).to start_with("inline")
+      expect(response.headers.fetch("Cache-Control")).to include("private", "no-store")
+      expect(response.body.b).to eq(portrait)
+    end
+
+    it "未ログイン、別チーム所属、退会済みの閲覧者には写真を返さない" do
+      get photo_path
+      expect(response).to redirect_to(new_session_path)
+      foreign_team = Team.create!(name: "他店舗")
+      join_team(reader, foreign_team)
+      sign_in(reader)
+      get photo_path
+      expect(response).to have_http_status(:not_found)
+
+      former_membership = join_team(reader)
+      former_membership.update!(left_at: Time.current)
+      get photo_path
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "両チームに所属していても、記録が所属するチームの経路だけが写真を返す" do
+      other_team = Team.create!(name: "別の店舗")
+      join_team(reader)
+      join_team(reader, other_team)
+      sign_in(reader)
+      get team_record_photo_path(other_team, record, record.photo)
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  def sign_in(person)
+    post session_path, params: { email: person.email, password: person.password }
+  end
+
+  def join_team(person, target_team = team)
+    target_team.memberships.create!(user: person, role: "member", joined_at: 1.day.ago, welcome_seen_at: Time.current)
+  end
+
+  def stored_counts
+    [ Record, RecordCategory, RecordEntry, EntryVersion,
+      Photo, ActiveStorage::Attachment, ActiveStorage::Blob ].map(&:count)
+  end
+
+  def input_fields(page)
+    key = page.at_css("input[name='consultation[submission_key]']")["value"]
+    { category_id: category.id, submission_key: key, title: "器具の留め具", body: "部品の交換を相談します。\n写真を確認してください。" }
+  end
+
+  def confirm_preview(bytes = nil, **changes)
+    fields = draft.merge(changes)
+    fields[:photo_digest] = Digest::SHA256.hexdigest(bytes) if bytes
+    post confirm_team_records_path(team), params: { consultation: fields }, as: :json
+  end
+
+  def confirmed_token(bytes = nil)
+    confirm_preview(bytes)
+    expect(response).to have_http_status(:ok)
+    response.parsed_body.fetch("confirmation")
+  end
+
+  def submit_photo(token, file)
+    post consult_team_records_path(team), params: { confirmation: token, consultation: { photo: file } }
+  end
+
+  def upload(bytes, filename: "portrait_equipment.png", mime: "image/png")
+    Rack::Test::UploadedFile.new(StringIO.new(bytes), mime, true, original_filename: filename)
+  end
+end

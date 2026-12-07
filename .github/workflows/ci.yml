@@ -32,6 +32,20 @@ jobs:
           bundler-cache: true
       - run: bin/rails db:prepare
       - run: bundle exec rspec
+      - name: Check consultation photos in Chromium
+        run: |
+          python3 -m venv "$RUNNER_TEMP/photo-ui"
+          source "$RUNNER_TEMP/photo-ui/bin/activate"
+          python -m pip install playwright==1.56.0 Pillow==11.3.0
+          python -m playwright install --with-deps --only-shell chromium
+
+          bin/rails assets:precompile
+          bin/rails server -b 127.0.0.1 -p 3000 > "$RUNNER_TEMP/photo-ui-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 25 --retry-delay 1 --retry-connrefused \
+            --output /dev/null http://127.0.0.1:3000/up
+          python spec/ui/consultation_photo.py
   rubocop:
     name: RuboCop
     runs-on: ubuntu-latest
