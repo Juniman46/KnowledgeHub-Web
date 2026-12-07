@@ -45,8 +45,10 @@ bin/rails runner script/verify_private_storage.rb read BLOB_ID SHA256
 
 FreeのDocker Web Serviceでは **Shell** の代わりに、じゅんいちが **Settings → Build & Deploy → Docker Command** を一時的に使えます。既存値を控え、初回は次のコマンドで検証して、**Logs** から結果を記録します。
 
-```sh
-/bin/bash -c 'bin/rails db:prepare || exit; bin/rails runner script/verify_private_storage.rb upload || echo "storage probe failed" >&2; exec ./bin/thrust ./bin/rails server'
+Renderの **Docker Command** 欄には、次の例を1行で入力します。`/bin/sh -c` の後ろに続くコマンド全体を引用符で囲むと、Renderはその全体を1つの実行ファイル名として扱い、起動に失敗します。
+
+```text
+/bin/sh -c bin/rails db:prepare || exit 1; bin/rails runner script/verify_private_storage.rb upload || echo storage-probe-failed >&2; exec ./bin/thrust ./bin/rails server
 ```
 
 続けて `upload` を `read BLOB_ID SHA256` に置き換え、同じコミットをデプロイして **Logs** の結果を照合します。確認後は元の **Docker Command** に戻します。通常の起動コマンドが異なる場合は、末尾の `exec` に現在の起動コマンドを使います。[RenderのDocker起動設定](https://render.com/docs/docker#building-from-a-dockerfile)
