@@ -1,0 +1,13 @@
+<% content_for :title, "#{@record.title}｜ナレハブ" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<main class="records-page consultation-page">
+  <p class="records-team"><%= @team.name %></p>
+  <p><%= @record.primary_category&.name %> · <%= @record.completed? ? "完結済み" : "相談中" %></p>
+  <h1><%= @record.title %></h1>
+  <% if (entry = @record.original_entry) %>
+    <h2>相談の原文</h2>
+    <p><%= entry.author_name %></p>
+    <p class="consultation-body"><%= entry.entry_versions.find_by(version_no: 1)&.body %></p>
+  <% end %>
+  <%= link_to "チームの記録に戻る", team_records_path(@team), class: "records-back" %>
+</main>

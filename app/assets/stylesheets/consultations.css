@@ -1,0 +1,4 @@
+.consultation-page form { display: grid; gap: 12px; margin: 24px 0; }
+.consultation-page input, .consultation-page select, .consultation-page textarea, .consultation-page button { font: inherit; padding: 12px; max-width: 100%; box-sizing: border-box; }
+.consultation-page textarea { width: 100%; }
+.consultation-body { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -12,10 +12,9 @@ class RecordsController < TeamAccessController
     @records = order_records(records)
   end
 
-  def ask
-    @heading = "みんなに聞く"
-    @availability = "相談の投稿フォームは準備中です。"
-    render :entry
+  def show
+    @record = @team.records.find_by(id: params[:id])
+    head :not_found unless @record
   end
 
   def share

@@ -1,0 +1,7 @@
+ja:
+  activemodel:
+    attributes:
+      consultation_form:
+        category_id: カテゴリ
+        title: 表題
+        body: 相談文

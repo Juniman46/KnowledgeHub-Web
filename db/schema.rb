@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_040736) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -129,7 +129,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_040736) do
     t.text "status", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "submission_key"
     t.index ["opened_by_membership_id"], name: "index_records_on_opened_by_membership_id"
+    t.index ["submission_key"], name: "index_records_on_submission_key", unique: true
     t.index ["team_id"], name: "index_records_on_team_id"
   end
 
