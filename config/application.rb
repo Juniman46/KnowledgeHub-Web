@@ -23,6 +23,9 @@ module KnowledgeHub
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
 
+    # Photos must be served only after checking the viewer's team membership.
+    config.active_storage.draw_routes = false
+
     # Action Mailer debug logs include the full email body and its private links.
     config.action_mailer.logger = nil
 
