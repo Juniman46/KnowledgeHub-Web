@@ -2,6 +2,7 @@ class ConsultationsController < TeamAccessController
   before_action :load_sort
   before_action :require_welcome_seen
   before_action :load_form, only: :confirm
+  before_action :load_confirmed_form, only: :create
 
   def new
     @form = ConsultationForm.new(category_id: params[:category_id], submission_key: issue_key)
@@ -19,12 +20,6 @@ class ConsultationsController < TeamAccessController
   end
 
   def create
-    data = verifier.verified(params[:confirmation].to_s)
-    return head :unprocessable_content unless data && data["membership_id"] == @membership.id
-
-    @form = ConsultationForm.new(data.except("membership_id"))
-    return render :new, status: :unprocessable_content unless @form.valid?
-
     record = @form.save!(@membership, photo: params.dig(:consultation, :photo))
     redirect_to team_record_path(@team, record, sort: @sort), status: :see_other
   rescue ActiveModel::ValidationError
@@ -32,6 +27,14 @@ class ConsultationsController < TeamAccessController
   end
 
   private
+
+  def load_confirmed_form
+    data = verifier.verified(params[:confirmation].to_s)
+    return head :unprocessable_content unless data && data["membership_id"] == @membership.id
+
+    @form = ConsultationForm.new(data.except("membership_id"))
+    render :new, status: :unprocessable_content unless @form.valid?
+  end
 
   def invalid_confirmation
     respond_to do |format|

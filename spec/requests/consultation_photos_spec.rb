@@ -17,13 +17,13 @@ RSpec.describe "相談への写真添付", type: :request do
   after { team.records.each { |record| record.photo&.image&.purge } }
 
   it "写真情報と本文をJSONで確認しても、記録・写真・添付・blobを作成しない" do
-    expect { confirm_preview(portrait) }.not_to change { stored_counts }
+    expect { confirm_preview(portrait) }.not_to(change { stored_counts })
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body).to include("confirmation" => be_present, "category" => category.name)
   end
 
   it "入力不備のJSON確認はエラーを返し、記録を保存しない" do
-    expect { confirm_preview(portrait, body: "") }.not_to change { stored_counts }
+    expect { confirm_preview(portrait, body: "") }.not_to(change { stored_counts })
     expect(response).to have_http_status(:unprocessable_content)
     expect(response.parsed_body.fetch("errors")).to be_present
     expect(response.parsed_body).not_to have_key("confirmation")
@@ -40,7 +40,7 @@ RSpec.describe "相談への写真添付", type: :request do
     expect(record.original_entry.latest_version.body).to eq(draft.fetch(:body))
     expect(photo.storage_key).to eq(photo.image.blob.key)
     expect(photo.image.download).to eq(portrait)
-    expect { submit_photo(token, upload(portrait)) }.not_to change { stored_counts }
+    expect { submit_photo(token, upload(portrait)) }.not_to(change { stored_counts })
     expect(response).to redirect_to(team_record_path(team, record))
   end
 
@@ -81,21 +81,21 @@ RSpec.describe "相談への写真添付", type: :request do
     token = confirmed_token(portrait)
     different_photo = Rails.root.join("script/fixtures/issue_36_equipment.png").binread
     [ nil, upload(different_photo) ].each do |file|
-      expect { submit_photo(token, file) }.not_to change { stored_counts }
+      expect { submit_photo(token, file) }.not_to(change { stored_counts })
       expect(response).to have_http_status(:unprocessable_content)
     end
   end
 
   it "写真なしで確認したあとに写真を追加しても確定しない" do
     token = confirmed_token
-    expect { submit_photo(token, upload(portrait)) }.not_to change { stored_counts }
+    expect { submit_photo(token, upload(portrait)) }.not_to(change { stored_counts })
     expect(response).to have_http_status(:unprocessable_content)
   end
 
   it "PNGと表示された通常のテキストファイルは拒否し、修正用フォームに相談文を残す" do
     text = "Equipment maintenance notes"
     token = confirmed_token(text)
-    expect { submit_photo(token, upload(text)) }.not_to change { stored_counts }
+    expect { submit_photo(token, upload(text)) }.not_to(change { stored_counts })
     expect(response).to have_http_status(:unprocessable_content)
     expect(Nokogiri::HTML(response.body).at_css("textarea").text.delete_prefix("\n")).to eq(draft.fetch(:body))
   end
@@ -103,14 +103,14 @@ RSpec.describe "相談への写真添付", type: :request do
   it "5 MiBを超えるファイルは、写真も本文も保存しない" do
     large = portrait.ljust(5.megabytes + 1, "\x00")
     token = confirmed_token(large)
-    expect { submit_photo(token, upload(large)) }.not_to change { stored_counts }
+    expect { submit_photo(token, upload(large)) }.not_to(change { stored_counts })
     expect(response).to have_http_status(:unprocessable_content)
   end
 
   it "確認後に退会した投稿者は写真や相談を保存できない" do
     token = confirmed_token(portrait)
     membership.update!(left_at: Time.current)
-    expect { submit_photo(token, upload(portrait)) }.not_to change { stored_counts }
+    expect { submit_photo(token, upload(portrait)) }.not_to(change { stored_counts })
     expect(response).to have_http_status(:not_found)
   end
 
