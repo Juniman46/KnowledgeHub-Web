@@ -56,9 +56,12 @@ def confirm_photo(page, fixture):
     return image
 
 
-def verify_portrait(image):
+def verify_portrait(image, *, thumbnail=False):
+    image.scroll_into_view_if_needed()
     image.evaluate("(img) => img.decode()")
-    assert image.evaluate("(img) => [img.naturalWidth, img.naturalHeight]") == [300, 600]
+    width, height = image.evaluate("(img) => [img.naturalWidth, img.naturalHeight]")
+    expected_size = (120, 240) if thumbnail else (300, 600)
+    assert (width, height) == expected_size, (width, height)
     box = image.bounding_box()
     assert abs(box["height"] - 2 * box["width"]) <= 2, box
 
@@ -67,7 +70,9 @@ def verify_portrait(image):
         for x, y in [(0.10, 0.03), (0.90, 0.97)]:
             actual = rendered.convert("RGB").getpixel((int(x * rendered.width), int(y * rendered.height)))
             expected = original.getpixel((int(x * original.width), int(y * original.height)))
-            assert actual == expected, (x, y, actual, expected)
+            # Resampling the smaller thumbnail can slightly blend the marker edges.
+            max_delta = 32 if thumbnail else 0
+            assert max(abs(a - b) for a, b in zip(actual, expected)) <= max_delta, (x, y, actual, expected)
 
 
 def submit_and_return(page, title, with_photo):
@@ -83,6 +88,40 @@ def submit_and_return(page, title, with_photo):
         expect(saved_photo).to_have_count(0)
     page.get_by_role("link", name="チームの記録に戻る").click()
     expect(page.get_by_role("link", name="表題順")).to_have_attribute("aria-current", "true")
+
+
+def remove_published_photo(page, title):
+    card = page.get_by_role("listitem").filter(has=page.get_by_role("heading", name=title, exact=True))
+    thumbnail = card.get_by_alt_text("相談写真のサムネイル")
+    verify_portrait(thumbnail, thumbnail=True)
+    thumbnail_url = thumbnail.evaluate("(img) => img.currentSrc")
+    card.get_by_role("link", name=title, exact=True).click()
+    photo = page.get_by_alt_text("相談に添えた写真")
+    verify_portrait(photo)
+    photo_url = photo.evaluate("(img) => img.currentSrc")
+    assert thumbnail_url != photo_url
+
+    remove = page.get_by_role("link", name="写真を外す", exact=True)
+    remove.click()
+    expect(page.get_by_role("heading", name="写真を外しますか？")).to_be_visible()
+    verify_portrait(page.get_by_alt_text("取り外す写真"))
+    page.get_by_role("link", name="キャンセル").click()
+    expect(page.get_by_role("heading", name=title, exact=True)).to_be_visible()
+    verify_portrait(photo)
+
+    remove.click()
+    page.get_by_role("button", name="写真だけ外す").click()
+    expect(page.get_by_role("heading", name=title, exact=True)).to_be_visible()
+    expect(page.get_by_text(BODY, exact=True)).to_be_visible()
+    expect(photo).to_have_count(0)
+    expect(remove).to_have_count(0)
+    for old_url in (photo_url, thumbnail_url):
+        assert page.request.get(old_url).status == 404, old_url
+
+    page.get_by_role("link", name="チームの記録に戻る").click()
+    expect(page.get_by_role("link", name="表題順")).to_have_attribute("aria-current", "true")
+    expect(card.get_by_text(BODY, exact=True)).to_be_visible()
+    expect(thumbnail).to_have_count(0)
 
 
 def check_consultation_photos():
@@ -118,6 +157,7 @@ def check_consultation_photos():
             page.get_by_role("button", name="戻って修正").click()
             verify_portrait(confirm_photo(page, PORTRAIT))
             submit_and_return(page, photo_title, with_photo=True)
+            remove_published_photo(page, photo_title)
         finally:
             browser.close()
 

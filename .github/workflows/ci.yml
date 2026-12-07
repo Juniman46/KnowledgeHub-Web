@@ -30,6 +30,8 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
+      - name: Install the photo thumbnail runtime
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libvips-tools
       - run: bin/rails db:prepare
       - run: bundle exec rspec
       - name: Check consultation photos in Chromium

@@ -168,3 +168,9 @@
   object-fit: contain;
   margin-block: 1rem;
 }
+
+.record-photo-thumbnail {
+  max-width: min(100%, 12rem);
+  max-height: 9rem;
+  margin-block: 0.75rem;
+}

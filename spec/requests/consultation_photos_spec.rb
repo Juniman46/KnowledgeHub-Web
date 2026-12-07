@@ -136,6 +136,8 @@ RSpec.describe "相談への写真添付", type: :request do
     let(:reader) { create(:user, email_verified_at: Time.current) }
     let(:record) { team.records.sole }
     let(:photo_path) { team_record_photo_path(team, record, record.photo) }
+    let(:thumbnail_path) { thumbnail_team_record_photo_path(team, record, record.photo) }
+    let(:removal_path) { removal_team_record_photo_path(team, record, record.photo) }
 
     before do
       submit_photo(confirmed_token(portrait), upload(portrait))
@@ -155,29 +157,144 @@ RSpec.describe "相談への写真添付", type: :request do
       expect(response.body.b).to eq(portrait)
     end
 
-    it "未ログイン、別チーム所属、退会済みの閲覧者には写真を返さない" do
-      get photo_path
-      expect(response).to redirect_to(new_session_path)
-      foreign_team = Team.create!(name: "他店舗")
-      join_team(reader, foreign_team)
+    it "一覧は有効なチームメンバーに縦横比を保った小さい画像を配信する" do
+      join_team(reader)
       sign_in(reader)
-      get photo_path
-      expect(response).to have_http_status(:not_found)
-
-      former_membership = join_team(reader)
-      former_membership.update!(left_at: Time.current)
-      get photo_path
-      expect(response).to have_http_status(:not_found)
+      get team_records_path(team)
+      expect(Nokogiri::HTML(response.body).at_css("img[src='#{thumbnail_path}']")).to be_present
+      get thumbnail_path
+      expect(response).to have_http_status(:ok)
+      expect(response.headers.fetch("Cache-Control")).to include("private", "no-store")
+      expect(response.media_type).to eq("image/png")
+      expect(response.body.b).to start_with("\x89PNG\r\n\x1a\n".b)
+      # A PNG stores its IHDR width and height as two network-order integers.
+      expect(response.body.byteslice(16, 8).unpack("NN")).to eq([ 120, 240 ])
     end
 
-    it "両チームに所属していても、記録が所属するチームの経路だけが写真を返す" do
+    { photo_path: "原寸", thumbnail_path: "一覧用" }.each do |route, size|
+      it "未ログイン、未所属、別チーム所属、退会済みの閲覧者には#{size}画像を返さない" do
+        path = public_send(route)
+        get path
+        expect(response).to redirect_to(new_session_path)
+        sign_in(reader)
+        get path
+        expect(response).to have_http_status(:not_found)
+        join_team(reader, Team.create!(name: "他店舗"))
+        get path
+        expect(response).to have_http_status(:not_found)
+
+        former_membership = join_team(reader)
+        former_membership.update!(left_at: Time.current)
+        get path
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+
+    it "両チームに所属していても、別チームの経路では原寸画像も一覧用画像も取得できない" do
       other_team = Team.create!(name: "別の店舗")
       join_team(reader)
       join_team(reader, other_team)
       sign_in(reader)
-      get team_record_photo_path(other_team, record, record.photo)
-      expect(response).to have_http_status(:not_found)
+      [ team_record_photo_path(other_team, record, record.photo),
+        thumbnail_team_record_photo_path(other_team, record, record.photo) ].each do |path|
+        get path
+        expect(response).to have_http_status(:not_found)
+      end
     end
+
+    context "投稿後の写真の取り外し" do
+      before { sign_in(user) }
+
+      it "取り外し確認をキャンセルすると写真と一覧用画像を引き続き読める" do
+        get removal_path
+        page = Nokogiri::HTML(response.body)
+        get page.css("a").find { |link| link.text == "キャンセル" }["href"]
+        expect(Nokogiri::HTML(response.body).at_css("img[src='#{photo_path}']")).to be_present
+        get thumbnail_path
+        expect(response).to have_http_status(:ok)
+      end
+
+      it "確認なしや不正な確認データでは取り外さない" do
+        token = removal_token
+        [ nil, "#{token}x" ].each do |invalid|
+          delete photo_path, params: { confirmation: invalid }
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(record.reload.photo).to be_present
+        end
+      end
+
+      it "投稿者の確認データを受け取っても他のメンバーは同じ写真を外せない" do
+        token = removal_token
+        delete session_path
+        join_team(reader)
+        sign_in(reader)
+        get team_record_path(team, record)
+        expect(Nokogiri::HTML(response.body).at_css("a[href='#{removal_path}']")).to be_nil
+        get removal_path
+        expect(response).to have_http_status(:not_found)
+        delete photo_path, params: { confirmation: token }
+        expect(response).to have_http_status(:not_found)
+        expect(record.reload.photo).to be_present
+      end
+
+      it "確認後に退会した投稿者は再参加しても以前の所属の確認データで取り外せない" do
+        token = removal_token
+        membership.update!(left_at: Time.current)
+        delete photo_path, params: { confirmation: token }
+        expect(response).to have_http_status(:not_found)
+        join_team(user)
+        delete photo_path, params: { confirmation: token }
+        expect(response).to have_http_status(:not_found)
+        expect(record.reload.photo).to be_present
+      end
+
+      it "同じ投稿者の別の写真には取り外しの確認データを使えない" do
+        token = removal_token
+        get ask_team_records_path(team)
+        fields = input_fields(Nokogiri::HTML(response.body)).merge(title: "別の相談")
+        confirm_preview(portrait, **fields)
+        submit_photo(response.parsed_body.fetch("confirmation"), upload(portrait))
+        different = team.records.where.not(id: record.id).sole
+        delete team_record_photo_path(team, different, different.photo), params: { confirmation: token }
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(different.reload.photo).to be_present
+        expect(record.reload.photo).to be_present
+      end
+
+      it "取り外し後は元のURLが失効し、原文と別メンバーが書いた返信の本文と著者が残る" do
+        original = record.original_entry.latest_version
+        contributor = join_team(reader)
+        reply = add_member_reply(contributor)
+        old_urls = [ photo_path, thumbnail_path ]
+        get thumbnail_path
+        expect(response).to have_http_status(:ok)
+        token = removal_token
+        delete team_record_photo_path(team, record, record.photo, sort: "title"), params: { confirmation: token }
+        expect(response).to redirect_to(team_record_path(team, record, sort: "title"))
+        expect(record.reload.photo).to be_nil
+        expect(record.original_entry.latest_version).to eq(original)
+        expect(original.reload.body).to eq(draft.fetch(:body))
+        saved_reply = record.record_entries.find_by!(kind: "reply")
+        expect(saved_reply).to have_attributes(author_membership: contributor, latest_version: reply)
+        expect(reply.reload.body).to eq("交換部品は棚にあります。")
+        old_urls.each do |path|
+          get path
+          expect(response).to have_http_status(:not_found)
+        end
+      end
+    end
+  end
+
+  def removal_token
+    get removal_path
+    expect(response).to have_http_status(:ok)
+    Nokogiri::HTML(response.body).at_css("input[name='confirmation']")["value"]
+  end
+
+  def add_member_reply(contributor)
+    entry = record.record_entries.create!(kind: "reply", author_membership: contributor,
+                                          author_name: contributor.user.display_name, published_at: Time.current)
+    entry.entry_versions.create!(version_no: 1, body: "交換部品は棚にあります。", editor_membership: contributor)
   end
 
   def sign_in(person)

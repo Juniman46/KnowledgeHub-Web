@@ -4,7 +4,9 @@ class Photo < ApplicationRecord
   MAX_BYTES = 5.megabytes
 
   belongs_to :record
-  has_one_attached :image, dependent: :purge
+  has_one_attached :image, dependent: :purge do |attachment|
+    attachment.variant :thumbnail, resize_to_limit: [ 240, 240 ]
+  end
 
   validates :storage_key, presence: true
   validate :image_matches_storage_key

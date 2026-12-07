@@ -1,6 +1,10 @@
 <% content_for :title, "#{@record.title}｜ナレハブ" %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<% list_sort = @sort if @sort == "title" %>
 <main class="records-page consultation-page">
+  <% if flash[:notice].present? %>
+    <p role="status"><%= flash[:notice] %></p>
+  <% end %>
   <p class="records-team"><%= @team.name %></p>
   <p><%= @record.primary_category&.name %> · <%= @record.completed? ? "完結済み" : "相談中" %></p>
   <h1><%= @record.title %></h1>
@@ -11,6 +15,9 @@
   <% end %>
   <% if (photo = @record.photo) %>
     <%= image_tag team_record_photo_path(@team, @record, photo), alt: "相談に添えた写真", class: "record-photo" %>
+    <% if @record.opened_by_membership_id == @membership.id %>
+      <p><%= link_to "写真を外す", removal_team_record_photo_path(@team, @record, photo, sort: list_sort) %></p>
+    <% end %>
   <% end %>
-  <%= link_to "チームの記録に戻る", team_records_path(@team, sort: (@sort if @sort == "title")), class: "records-back" %>
+  <%= link_to "チームの記録に戻る", team_records_path(@team, sort: list_sort), class: "records-back" %>
 </main>

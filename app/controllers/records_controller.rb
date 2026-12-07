@@ -4,7 +4,7 @@ class RecordsController < TeamAccessController
 
   def index
     records = @team.records.includes(
-      :primary_category,
+      :primary_category, :photo,
       original_entry: :latest_version,
       outcome_entry: :latest_version,
       addenda: :latest_version
