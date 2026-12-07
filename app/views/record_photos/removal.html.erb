@@ -1,0 +1,18 @@
+<% content_for :title, "写真の取り外し｜ナレハブ" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<% list_sort = @sort if @sort == "title" %>
+<main class="records-page consultation-page">
+  <p class="records-team"><%= @team.name %></p>
+  <h1>写真を外しますか？</h1>
+  <% if flash[:alert] %>
+    <p role="alert"><%= flash[:alert] %></p>
+  <% end %>
+  <h2><%= @record.title %></h2>
+  <%= image_tag team_record_photo_path(@team, @record, @photo), alt: "取り外す写真", class: "record-photo" %>
+  <p>相談の本文と仲間の返信は残ります。</p>
+  <%= form_with url: team_record_photo_path(@team, @record, @photo, sort: list_sort), method: :delete do |f| %>
+    <%= hidden_field_tag :confirmation, @confirmation %>
+    <%= f.submit "写真だけ外す" %>
+  <% end %>
+  <%= link_to "キャンセル", team_record_path(@team, @record, sort: list_sort), class: "records-back" %>
+</main>

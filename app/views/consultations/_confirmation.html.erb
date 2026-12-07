@@ -1,0 +1,16 @@
+<h1 tabindex="-1" data-consultation-photo-target="heading">投稿内容を確認</h1>
+<p class="records-team"><%= @team.name %></p>
+<p data-consultation-photo-target="confirmedCategory"><%= category %></p>
+<h2 data-consultation-photo-target="confirmedTitle"><%= title %></h2>
+<p class="consultation-body" data-consultation-photo-target="confirmedBody"><%= body %></p>
+<% if photo %>
+  <figure class="consultation-photo-preview">
+    <img alt="投稿する相談写真のプレビュー" data-consultation-photo-target="image">
+  </figure>
+<% end %>
+<p>投稿した相談は、同じチームのメンバー全員に共有されます。</p>
+<%= form_with url: consult_team_records_path(@team, sort: @sort),
+              id: "consultation-post", multipart: photo, data: { turbo: !photo } do |f| %>
+  <%= f.hidden_field :confirmation, value: confirmation, data: { consultation_photo_target: "token" } %>
+  <%= f.submit "この内容で投稿する" %>
+<% end %>

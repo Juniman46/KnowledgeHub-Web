@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_131000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -97,6 +97,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
     t.check_constraint "role = ANY (ARRAY['member'::text, 'representative'::text])", name: "memberships_valid_role"
   end
 
+  create_table "photos", force: :cascade do |t|
+    t.bigint "record_id", null: false
+    t.text "storage_key", null: false
+    t.timestamptz "created_at", null: false
+    t.timestamptz "updated_at", null: false
+    t.index ["record_id"], name: "index_photos_on_record_id", unique: true
+    t.index ["storage_key"], name: "index_photos_on_storage_key", unique: true
+  end
+
   create_table "record_categories", force: :cascade do |t|
     t.bigint "record_id", null: false
     t.bigint "category_id", null: false
@@ -159,6 +168,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
   add_foreign_key "login_sessions", "users", on_delete: :cascade
   add_foreign_key "memberships", "teams"
   add_foreign_key "memberships", "users"
+  add_foreign_key "photos", "records"
   add_foreign_key "record_categories", "categories"
   add_foreign_key "record_categories", "records"
   add_foreign_key "record_entries", "memberships", column: "author_membership_id"

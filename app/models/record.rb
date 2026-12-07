@@ -1,6 +1,7 @@
 class Record < ApplicationRecord
   belongs_to :team
   belongs_to :opened_by_membership, class_name: "Membership"
+  has_one :photo, dependent: :destroy
   has_many :record_categories
   has_many :categories, through: :record_categories
   has_one :primary_record_category, -> { where(is_primary: true) }, class_name: "RecordCategory"
