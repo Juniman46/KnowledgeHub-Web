@@ -14,7 +14,9 @@ class RecordsController < TeamAccessController
 
   def show
     @record = @team.records.find_by(id: params[:id])
-    head :not_found unless @record
+    return head :not_found unless @record
+
+    @replies = @record.replies.preload(:latest_version).load if @record.consultation?
   end
 
   def share
