@@ -34,6 +34,31 @@
 }
 
 .signup-field input[aria-invalid="true"] { border-color: #963b32; }
+.password-field {
+  display: flex;
+  gap: 0.35rem;
+  align-items: stretch;
+}
+
+.password-field input { min-width: 0; }
+
+.password-toggle {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid #70847c;
+  border-radius: 0.35rem;
+  background: white;
+  color: #185748;
+  font: inherit;
+  cursor: pointer;
+}
+
+.password-toggle:focus-visible {
+  outline: 2px solid #185748;
+  outline-offset: 2px;
+}
+
 .signup-errors, .signup-errors a { color: #963b32; }
 
 .signup-action {

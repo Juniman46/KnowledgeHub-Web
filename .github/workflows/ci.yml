@@ -34,7 +34,7 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libvips-tools
       - run: bin/rails db:prepare
       - run: bundle exec rspec
-      - name: Check consultation photos in Chromium
+      - name: Check consultation photos and account forms in Chromium
         run: |
           python3 -m venv "$RUNNER_TEMP/photo-ui"
           source "$RUNNER_TEMP/photo-ui/bin/activate"
@@ -48,6 +48,7 @@ jobs:
           curl --fail --silent --show-error --retry 25 --retry-delay 1 --retry-connrefused \
             --output /dev/null http://127.0.0.1:3000/up
           python spec/ui/consultation_photo.py
+          python spec/ui/password_visibility.py
   rubocop:
     name: RuboCop
     runs-on: ubuntu-latest

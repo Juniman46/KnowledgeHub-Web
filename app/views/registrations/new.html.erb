@@ -25,9 +25,9 @@
     </div>
 
     <div class="signup-field">
-      <%= form.label :password, "パスワード" %>
-      <%= form.password_field :password, autocomplete: "new-password", required: true, minlength: User::MINIMUM_PASSWORD_LENGTH,
-            aria: { describedby: "password-hint", invalid: @user.errors.include?(:password) } %>
+      <%= render "shared/password_field", form: form, field: :password, label: "パスワード",
+            input_options: { autocomplete: "new-password", minlength: User::MINIMUM_PASSWORD_LENGTH,
+                             aria: { describedby: "password-hint", invalid: @user.errors.include?(:password) } } %>
       <small id="password-hint"><%= User::MINIMUM_PASSWORD_LENGTH %>文字以上で入力してください。</small>
     </div>
 

@@ -1,0 +1,106 @@
+"""Exercise the four password fields against the local Rails test server."""
+
+import json
+import os
+import subprocess
+from uuid import uuid4
+
+from playwright.sync_api import expect, sync_playwright
+
+BASE_URL = "http://127.0.0.1:3000"
+
+
+def account_links(email):
+    # Use the application's token issuer with the disposable CI database.
+    result = subprocess.run(
+        ["bin/rails", "runner", "-"],
+        input="""
+abort "This check requires RAILS_ENV=test" unless Rails.env.test?
+user = User.find_by!(email: ENV.fetch("BROWSER_EMAIL"))
+routes = Rails.application.routes.url_helpers
+puts JSON.generate(
+  confirmation: routes.email_confirmation_path(token: user.confirmation_delivery.last),
+  reset: routes.edit_password_reset_path(token: User.password_reset_delivery(user.email).last)
+)
+""",
+        env=dict(os.environ, BROWSER_EMAIL=email),
+        text=True,
+        stdout=subprocess.PIPE,
+        check=True,
+    )
+    return json.loads(result.stdout.strip().splitlines()[-1])
+
+
+def check_toggle(page, label, value, autocomplete, other_field=None):
+    field = page.get_by_label(label, exact=True)
+    name = field.get_attribute("name")
+    show = page.get_by_role("button", name=f"{label}を表示", exact=True)
+    hide = page.get_by_role("button", name=f"{label}を隠す", exact=True)
+    expect(field).to_have_attribute("type", "password")
+    expect(field).to_have_attribute("autocomplete", autocomplete)
+    expect(show).to_have_attribute("type", "button")
+    expect(show).to_have_attribute("aria-controls", field.get_attribute("id"))
+    expect(show).to_have_text("表示")
+    field_box = field.bounding_box()
+    button_box = show.bounding_box()
+    assert field_box["x"] + field_box["width"] <= button_box["x"]
+    assert button_box["y"] == field_box["y"]
+    assert button_box["x"] + button_box["width"] <= page.viewport_size["width"]
+
+    field.fill(value)
+    field.press("Tab")
+    expect(show).to_be_focused()
+    show.press("Enter")
+    expect(field).to_have_attribute("type", "text")
+    expect(field).to_have_value(value)
+    expect(field).to_have_attribute("autocomplete", autocomplete)
+    expect(hide).to_have_text("隠す")
+    if other_field is not None:
+        expect(other_field).to_have_attribute("type", "password")
+        expect(other_field).to_have_value(value)
+
+    hide.press("Space")
+    expect(show).to_be_visible()
+    expect(field).to_have_attribute("type", "password")
+    expect(field).to_have_value(value)
+    expect(field).to_have_attribute("name", name)
+
+
+def check_account_forms(page):
+    email = f"visibility-{uuid4().hex}@example.test"
+    password = uuid4().hex
+    new_password = uuid4().hex
+
+    page.goto(f"{BASE_URL}/registration/new")
+    page.get_by_label("表示名", exact=True).fill("架空の利用者")
+    page.get_by_label("メールアドレス", exact=True).fill(email)
+    check_toggle(page, "パスワード", password, "new-password")
+    page.get_by_role("button", name="新規登録", exact=True).click()
+    expect(page.get_by_role("heading", name="確認メールのご案内")).to_be_visible()
+
+    links = account_links(email)
+    page.goto(BASE_URL + links["confirmation"])
+    expect(page.get_by_role("heading", name="ログイン")).to_be_visible()
+    page.goto(BASE_URL + links["reset"])
+    new_field = page.get_by_label("新しいパスワード", exact=True)
+    confirmation = page.get_by_label("新しいパスワード（確認）", exact=True)
+    confirmation.fill(new_password)
+    check_toggle(page, "新しいパスワード", new_password, "new-password", other_field=confirmation)
+    check_toggle(page, "新しいパスワード（確認）", new_password, "new-password", other_field=new_field)
+    page.get_by_role("button", name="新しいパスワード（確認）を表示", exact=True).click()
+    page.get_by_role("button", name="新しいパスワードを設定する", exact=True).click()
+
+    expect(page.get_by_role("heading", name="ログイン")).to_be_visible()
+    page.get_by_label("メールアドレス", exact=True).fill(email)
+    check_toggle(page, "パスワード", new_password, "current-password")
+    page.get_by_role("button", name="ログイン", exact=True).click()
+    expect(page.get_by_role("heading", name="チームへの参加待ち")).to_be_visible()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        try:
+            check_account_forms(browser.new_page(viewport={"width": 390, "height": 844}))
+        finally:
+            browser.close()

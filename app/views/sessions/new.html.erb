@@ -17,8 +17,8 @@
             autocapitalize: "none", spellcheck: false, required: true %>
     </div>
     <div class="signup-field">
-      <%= form.label :password, "パスワード" %>
-      <%= form.password_field :password, autocomplete: "current-password", required: true %>
+      <%= render "shared/password_field", form: form, field: :password, label: "パスワード",
+            input_options: { autocomplete: "current-password" } %>
     </div>
 
     <%= form.submit "ログイン", class: "signup-action" %>
