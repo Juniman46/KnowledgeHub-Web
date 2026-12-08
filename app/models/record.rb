@@ -9,10 +9,15 @@ class Record < ApplicationRecord
 
   has_many :record_entries
   has_one :original_entry, -> { where(kind: "original") }, class_name: "RecordEntry"
+  has_many :replies, -> { where(kind: "reply").order(:published_at, :id) }, class_name: "RecordEntry"
   has_one :outcome_entry, -> { where(kind: "outcome") }, class_name: "RecordEntry"
   has_many :addenda, -> { where(kind: "addendum").order(published_at: :desc, id: :desc) }, class_name: "RecordEntry"
 
   validates :title, :origin, :status, presence: true
+
+  def consultation?
+    origin == "consultation"
+  end
 
   def completed?
     status == "completed"
