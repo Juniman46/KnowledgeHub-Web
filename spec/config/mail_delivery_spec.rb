@@ -89,6 +89,8 @@ RSpec.describe MailDelivery do
       it "配信元が未設定なら起動時に不足している設定を知らせる" do
         environment.delete("MAILER_FROM")
         expect { described_class.production(mailer_config) }.to raise_error(KeyError, /MAILER_FROM/)
+        environment["MAILER_FROM"] = " "
+        expect { described_class.production(mailer_config) }.to raise_error(KeyError, /MAILER_FROM/)
       end
     end
   end
