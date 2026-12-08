@@ -206,7 +206,9 @@ docker compose -p narehub-issue8 up --build -d
 2. [Mailpit](http://localhost:8028/) で訂正後のアドレス宛のメールを開き、確認リンクからログイン画面に進んでログインします。
 3. ログアウトし、ログイン画面のパスワード再設定リンクから訂正後のアドレスで申請します。Mailpitに届いた再設定リンクを開いて新しいパスワードを保存し、ログイン画面で新しいパスワードを使います。
 
-本番でメールを送信する場合は、配信サービスの `SMTP_ADDRESS`、`SMTP_PORT`（既定587）、`SMTP_USERNAME`、`SMTP_PASSWORD`、送信元の `MAILER_FROM`、公開URLのホスト名 `APP_HOST` を実行環境に設定します。`SMTP_ADDRESS` が未設定の本番環境ではメール送信を無効にします。
+確認メールとパスワード再設定メールのリンクには、本番の公開ホスト名 `APP_HOST`（例 `knowledgehub-web.onrender.com`）を使います。RenderのWebサービスでは `APP_HOST` を省略すると、Renderが用意する `RENDER_EXTERNAL_HOSTNAME` を使います。どちらもホスト名のみを指定し、リンクはHTTPSで生成します。
+
+SMTPで配信する場合は `SMTP_ADDRESS`、`SMTP_PORT`（既定587）、`SMTP_USERNAME`、`SMTP_PASSWORD`、送信元の `MAILER_FROM` を実行環境に設定します。`SMTP_ADDRESS` が未設定の本番環境ではメール送信を無効にします。
 
 止める場合は `docker compose -p narehub-issue8 down` を実行します。
 

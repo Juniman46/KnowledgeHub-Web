@@ -8,12 +8,16 @@ module MailDelivery
   end
 
   def self.production(mailer)
+    host = ENV["APP_HOST"].presence || ENV["RENDER_EXTERNAL_HOSTNAME"].presence
+    mailer.default_url_options = { host: host, protocol: "https" } if host
+
     unless ENV["SMTP_ADDRESS"].present?
       mailer.perform_deliveries = false
       return
     end
 
-    mailer.default_url_options = { host: ENV.fetch("APP_HOST"), protocol: "https" }
+    raise ArgumentError, "Set APP_HOST to the public hostname for account emails" unless host
+
     mailer.smtp_settings = production_smtp_settings
     mailer.default_options = { from: ENV.fetch("MAILER_FROM") }
   end
