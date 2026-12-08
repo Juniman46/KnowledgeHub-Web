@@ -13,14 +13,14 @@
       </ul>
     <% end %>
     <div class="signup-field">
-      <%= form.label :password, "新しいパスワード" %>
-      <%= form.password_field :password, autocomplete: "new-password", required: true,
-            minlength: User::MINIMUM_PASSWORD_LENGTH, aria: { describedby: "reset-password-hint" } %>
+      <%= render "shared/password_field", form: form, field: :password, label: "新しいパスワード",
+            input_options: { autocomplete: "new-password", minlength: User::MINIMUM_PASSWORD_LENGTH,
+                             aria: { describedby: "reset-password-hint" } } %>
       <small id="reset-password-hint"><%= User::MINIMUM_PASSWORD_LENGTH %>文字以上で入力してください。</small>
     </div>
     <div class="signup-field">
-      <%= form.label :password_confirmation, "新しいパスワード（確認）" %>
-      <%= form.password_field :password_confirmation, autocomplete: "new-password", required: true %>
+      <%= render "shared/password_field", form: form, field: :password_confirmation, label: "新しいパスワード（確認）",
+            input_options: { autocomplete: "new-password" } %>
     </div>
     <%= form.submit "新しいパスワードを設定する", class: "signup-action" %>
   <% end %>
