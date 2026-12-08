@@ -208,7 +208,16 @@ docker compose -p narehub-issue8 up --build -d
 
 確認メールとパスワード再設定メールのリンクには、本番の公開ホスト名 `APP_HOST`（例 `knowledgehub-web.onrender.com`）を使います。RenderのWebサービスでは `APP_HOST` を省略すると、Renderが用意する `RENDER_EXTERNAL_HOSTNAME` を使います。どちらもホスト名のみを指定し、リンクはHTTPSで生成します。
 
-SMTPで配信する場合は `SMTP_ADDRESS`、`SMTP_PORT`（既定587）、`SMTP_USERNAME`、`SMTP_PASSWORD`、送信元の `MAILER_FROM` を実行環境に設定します。`SMTP_ADDRESS` が未設定の本番環境ではメール送信を無効にします。
+RenderのFreeプランではResendのHTTPS APIで配信します。Renderの対象Webサービスの「Environment」に次の2項目を追加し、保存・デプロイします。
+
+| 設定名 | 設定する値 |
+| --- | --- |
+| `RESEND_API_KEY` | Resendの「API Keys」で作成した `Sending access` のキー |
+| `MAILER_FROM` | 本人宛てのテストでは `onboarding@resend.dev`。一般利用時はResendで認証した自分のドメインのアドレス |
+
+`onboarding@resend.dev` で実際に受信できるのは、Resendに登録した本人のアドレスだけです。ナレハブに登録したブラウザで「確認メールのご案内」を開き、「確認メールを再送する」を押します。受信した最新のメールのリンクから認証し、ログインできることを確認します。
+
+SMTPを使う本番環境では `SMTP_ADDRESS`、`SMTP_PORT`（既定587）、`SMTP_USERNAME`、`SMTP_PASSWORD`、`MAILER_FROM` を設定します。両方が設定されていればResendを優先します。配信サービスが未設定の場合は送信を無効にします。
 
 止める場合は `docker compose -p narehub-issue8 down` を実行します。
 

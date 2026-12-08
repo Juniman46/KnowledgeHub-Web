@@ -11,15 +11,24 @@ module MailDelivery
     host = ENV["APP_HOST"].presence || ENV["RENDER_EXTERNAL_HOSTNAME"].presence
     mailer.default_url_options = { host: host, protocol: "https" } if host
 
-    unless ENV["SMTP_ADDRESS"].present?
-      mailer.perform_deliveries = false
-      return
-    end
+    mailer.perform_deliveries = configure_transport(mailer)
+    return unless mailer.perform_deliveries
 
     raise ArgumentError, "Set APP_HOST to the public hostname for account emails" unless host
 
-    mailer.smtp_settings = production_smtp_settings
     mailer.default_options = { from: ENV.fetch("MAILER_FROM") }
+  end
+
+  def self.configure_transport(mailer)
+    if ENV["RESEND_API_KEY"].present?
+      Resend.api_key = ENV.fetch("RESEND_API_KEY")
+      mailer.delivery_method = :resend
+    elsif ENV["SMTP_ADDRESS"].present?
+      mailer.smtp_settings = production_smtp_settings
+    else
+      return false
+    end
+    true
   end
 
   def self.production_smtp_settings
@@ -32,5 +41,5 @@ module MailDelivery
       enable_starttls: true
     }
   end
-  private_class_method :production_smtp_settings
+  private_class_method :configure_transport, :production_smtp_settings
 end
