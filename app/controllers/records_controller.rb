@@ -31,12 +31,6 @@ class RecordsController < TeamAccessController
     end
   end
 
-  def share
-    @heading = "みんなに共有する"
-    @availability = "直接共有の投稿フォームは準備中です。"
-    render :entry
-  end
-
   private
 
   def load_replies
