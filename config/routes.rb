@@ -21,6 +21,7 @@ Rails.application.routes.draw do
       post :consult, on: :collection, to: "consultations#create"
       get :share, on: :collection
       resource :progress_note, only: %i[edit update]
+      resource :outcome, only: %i[new create]
     end
   end
 

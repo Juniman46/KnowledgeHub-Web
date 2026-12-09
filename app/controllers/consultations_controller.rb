@@ -47,10 +47,6 @@ class ConsultationsController < TeamAccessController
     @sort = params[:sort] == "title" ? "title" : nil
   end
 
-  def require_welcome_seen
-    redirect_to team_welcome_path(@team) unless @membership.welcome_seen_at?
-  end
-
   def load_form
     input = params.fetch(:consultation, ActionController::Parameters.new)
     @form = ConsultationForm.new(input.permit(:category_id, :title, :body, :submission_key, :photo_digest))
