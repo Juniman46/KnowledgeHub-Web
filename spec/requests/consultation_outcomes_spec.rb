@@ -50,7 +50,21 @@ RSpec.describe "相談を対応結果で完結する", type: :request do
       get team_records_path(team, sort: "title")
       card = html.at_css(".record-card")
       expect(card.text).to include("完結済み", result_body, owner.user.display_name)
-      expect(card.css("time").map { |time| time.text.strip }).to include(I18n.l(Date.new(2026, 12, 11)))
+      expect(card.at_css(".record-entry-meta time").text).to eq(I18n.l(Date.new(2026, 12, 11)))
+      expect(card.at_css(".record-updated time").text).to eq(I18n.l(Date.new(2026, 12, 13)))
+    end
+
+    it "日本時間の午前2時台に完結した記録では、一覧の記録日と更新日が同じ日付になる" do
+      submit
+      completed_at = Time.utc(2026, 12, 9, 17, 29, 47)
+      record.reload.outcome_entry.update!(published_at: completed_at)
+      record.touch(time: completed_at)
+
+      get team_records_path(team)
+      card = html.at_css(".record-card")
+      expected_date = I18n.l(Date.new(2026, 12, 10))
+      expect(card.at_css(".record-entry-meta time").text).to eq(expected_date)
+      expect(card.at_css(".record-updated time").text).to eq(expected_date)
     end
 
     it "チームの仲間が完結後も原文・返信・共有済み経過を読み返せて、個人の下書きは表示されない" do
