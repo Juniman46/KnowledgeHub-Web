@@ -29,6 +29,10 @@ class Record < ApplicationRecord
       !membership.left_at? && membership.id != opened_by_membership_id
   end
 
+  def accepts_addendum_from?(membership)
+    completed? && membership.team_id == team_id && !membership.left_at?
+  end
+
   def summary_entry
     completed? ? outcome_entry : original_entry
   end

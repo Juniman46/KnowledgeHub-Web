@@ -16,30 +16,47 @@ class RecordsController < TeamAccessController
     @record = @team.records.find_by(id: params[:id])
     return head :not_found unless @record
 
-    load_replies if @record.consultation?
+    load_detail
   end
 
   def create_reply
+    @reply_form = ReplyForm.new(entry_fields(:reply))
+    save_entry(@reply_form, "返信を投稿しました。")
+  end
+
+  def create_addendum
+    @addendum_form = AddendumForm.new(entry_fields(:addendum))
+    save_entry(@addendum_form, "経験を追記しました。")
+  end
+
+  private
+
+  def save_entry(form, notice)
     @record = @team.records.find(params[:record_id])
-    @reply_form = ReplyForm.new(reply_fields)
-    if @reply_form.save(@record, @membership)
+    if form.save(@record, @membership)
       redirect_to team_record_path(@team, @record, sort: ("title" if @sort == "title")),
-                  status: :see_other, notice: "返信を投稿しました。"
+                  status: :see_other, notice: notice
     else
-      load_replies
+      load_detail
       render :show, status: :unprocessable_content
     end
   end
 
-  private
+  def load_detail
+    load_replies if @record.consultation?
+    @addenda = @record.completed? ? @record.addenda.preload(:latest_version).load : []
+    return unless @record.accepts_addendum_from?(@membership)
+
+    @addendum_form ||= AddendumForm.new(submission_key: SecureRandom.uuid)
+  end
 
   def load_replies
     @replies = @record.replies.preload(:latest_version).load
     @reply_form ||= ReplyForm.new(submission_key: SecureRandom.uuid) if @record.accepts_reply_from?(@membership)
   end
 
-  def reply_fields
-    fields = params[:reply]
+  def entry_fields(scope)
+    fields = params[scope]
     fields.is_a?(ActionController::Parameters) ? fields.permit(:body, :submission_key) : {}
   end
 

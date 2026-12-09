@@ -58,5 +58,8 @@
       <%= render "entry_body", entry: outcome, body: outcome.latest_version&.body %>
     </section>
   <% end %>
+  <% if @record.completed? %>
+    <%= render "addenda", entries: @addenda, form: @addendum_form, record: @record, sort: list_sort %>
+  <% end %>
   <%= link_to "チームの記録に戻る", team_records_path(@team, sort: list_sort), class: "records-back" %>
 </main>
