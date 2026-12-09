@@ -49,6 +49,9 @@
   <% if @record.consultation? %>
     <%= render "records/progress_notes", record: @record, membership: @membership, sort: list_sort %>
   <% end %>
+  <% if @record.open_consultation_by?(@membership) %>
+    <p><%= link_to "対応結果を記録する", new_team_record_outcome_path(@team, @record, sort: list_sort) %></p>
+  <% end %>
   <% if outcome %>
     <section class="record-section">
       <h2>対応結果</h2>

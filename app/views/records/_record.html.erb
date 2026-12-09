@@ -15,6 +15,12 @@
   <% if (summary = record.summary_entry&.latest_version&.body).present? %>
     <p class="record-summary"><%= summary %></p>
   <% end %>
+  <% if record.completed? && (outcome = record.outcome_entry) %>
+    <p class="record-entry-meta">
+      記録 <%= tag.time l(outcome.published_at.in_time_zone("Tokyo").to_date), datetime: outcome.published_at.iso8601 %>
+      · <%= outcome.author_name %>
+    </p>
+  <% end %>
   <% unless record.completed? %>
     <p class="record-pending">結果の記録待ち</p>
   <% end %>

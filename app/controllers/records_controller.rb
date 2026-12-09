@@ -49,10 +49,6 @@ class RecordsController < TeamAccessController
     fields.is_a?(ActionController::Parameters) ? fields.permit(:body, :submission_key) : {}
   end
 
-  def require_welcome_seen
-    redirect_to team_welcome_path(@team) unless @membership.welcome_seen_at?
-  end
-
   def set_sort
     @sort = params[:sort] == "title" ? "title" : "updated"
   end

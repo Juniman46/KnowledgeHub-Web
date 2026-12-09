@@ -23,10 +23,6 @@ class ProgressNotesController < TeamAccessController
 
   private
 
-  def require_welcome_seen
-    redirect_to team_welcome_path(@team) unless @membership.welcome_seen_at?
-  end
-
   def load_owner_record
     @record = @team.records.find(params[:record_id])
     @sort = "title" if params[:sort] == "title"
