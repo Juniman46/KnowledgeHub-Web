@@ -9,17 +9,17 @@ class ReplyForm
 
   def save(record, membership)
     membership.with_lock do
-      record.with_lock do
-        raise ActiveRecord::RecordNotFound unless record.accepts_reply_from?(membership)
+      record.lock!
+      raise ActiveRecord::RecordNotFound unless record.accepts_reply_from?(membership)
 
-        if valid?
-          RecordEntry.publish!(record: record, membership: membership, kind: "reply",
-                               body: body, submission_key: submission_key)
-        else
-          self.submission_key = SecureRandom.uuid if errors.include?(:submission_key)
-          false
-        end
-      end
+      next false unless valid?
+
+      RecordEntry.publish!(record: record, membership: membership, kind: "reply",
+                           body: body, submission_key: submission_key)
     end
+  end
+
+  def key_for_form
+    errors.include?(:submission_key) ? SecureRandom.uuid : submission_key
   end
 end

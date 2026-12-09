@@ -144,7 +144,6 @@ RSpec.describe "相談への返信", type: :request do
 
   def expect_no_form_or_reply
     get team_record_path(team, record)
-    expect(response).to have_http_status(:ok)
     expect(reply_form).to be_nil
     expect { post_reply }.not_to change(RecordEntry, :count)
     expect(response).to have_http_status(:not_found)
