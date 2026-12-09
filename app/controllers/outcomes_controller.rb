@@ -10,12 +10,10 @@ class OutcomesController < TeamAccessController
     @body = outcome_body
     case @record.complete_consultation!(membership: @membership, body: @body)
     when :completed, :already_completed
-      redirect_to team_record_path(@team, @record, sort: @sort), status: :see_other,
-                  notice: "対応結果を記録し、相談を完結しました。"
+      redirect_to team_record_path(@team, @record, sort: @sort), status: :see_other, notice: "対応結果を記録し、相談を完結しました。"
     when :blank
       render_error("対応結果を入力してください。", :unprocessable_content)
     when :conflict
-      @conflict = true
       render_error("すでに別の対応結果が記録されています。今回の入力は保存されていません。", :conflict)
     end
   end
@@ -33,6 +31,7 @@ class OutcomesController < TeamAccessController
   end
 
   def render_error(message, status)
+    @conflict = status == :conflict
     flash.now[:alert] = message
     render :new, status: status
   end

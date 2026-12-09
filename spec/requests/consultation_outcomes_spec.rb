@@ -2,6 +2,7 @@ require "rails_helper"
 
 RSpec.describe "相談を対応結果で完結する", type: :request do
   let(:team) { Team.create!(name: "時計係") }
+  let(:password) { "consultation-test-password" }
   let(:owner) { add_member(team, "相談担当") }
   let(:colleague) { add_member(team, "同僚") }
   let(:original_body) { "貸し出し用の時計が止まりました。" }
@@ -163,12 +164,12 @@ RSpec.describe "相談を対応結果で完結する", type: :request do
   end
 
   def log_in(member)
-    post session_path, params: { email: member.user.email, password: member.user.password }
+    post session_path, params: { email: member.user.email, password: password }
     expect(response).to redirect_to(account_path)
   end
 
   def add_member(group, name)
-    user = create(:user, display_name: name, email_verified_at: Time.current)
+    user = create(:user, display_name: name, password: password, email_verified_at: Time.current)
     group.memberships.create!(role: "member", user: user, joined_at: 1.day.ago, welcome_seen_at: Time.current)
   end
 

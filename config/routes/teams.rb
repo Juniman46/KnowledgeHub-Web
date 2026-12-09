@@ -1,0 +1,16 @@
+resources :teams, only: [] do
+  resource :welcome, only: %i[show create], controller: "team_welcomes"
+  resources :records, only: %i[index show] do
+    post "replies", to: "records#create_reply", as: :replies
+    resources :photos, only: %i[show destroy], controller: "record_photos" do
+      get :thumbnail, on: :member
+      get :removal, on: :member
+    end
+    get :ask, on: :collection, to: "consultations#new"
+    post :confirm, on: :collection, to: "consultations#confirm"
+    post :consult, on: :collection, to: "consultations#create"
+    get :share, on: :collection
+    resource :progress_note, only: %i[edit update]
+    resource :outcome, only: %i[new create]
+  end
+end
