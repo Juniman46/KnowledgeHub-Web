@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_131000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -125,7 +125,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_131000) do
     t.timestamptz "published_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "submission_key"
     t.index ["author_membership_id"], name: "index_record_entries_on_author_membership_id"
+    t.index ["record_id", "author_membership_id", "kind", "submission_key"], name: "index_record_entries_on_submission", unique: true, where: "(submission_key IS NOT NULL)"
     t.index ["record_id", "kind"], name: "index_record_entries_on_singleton_kind", unique: true, where: "(kind = ANY (ARRAY['original'::text, 'outcome'::text]))"
     t.index ["record_id"], name: "index_record_entries_on_record_id"
   end

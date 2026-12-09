@@ -5,4 +5,19 @@ class RecordEntry < ApplicationRecord
   has_one :latest_version, -> { order(version_no: :desc) }, class_name: "EntryVersion", foreign_key: :entry_id
 
   validates :author_name, :kind, :published_at, presence: true
+
+  def self.publish!(record:, membership:, kind:, body:, submission_key: nil)
+    scope = record.record_entries.where(author_membership: membership, kind: kind)
+    transaction do
+      if submission_key && (existing = scope.find_by(submission_key: submission_key))
+        next existing
+      end
+
+      entry = scope.create!(author_name: membership.user.display_name, published_at: Time.current,
+                            submission_key: submission_key)
+      entry.entry_versions.create!(version_no: 1, body: body, editor_membership: membership)
+      record.touch
+      entry
+    end
+  end
 end
