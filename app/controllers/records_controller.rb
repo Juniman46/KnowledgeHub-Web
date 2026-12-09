@@ -45,9 +45,9 @@ class RecordsController < TeamAccessController
   def load_detail
     load_replies if @record.consultation?
     @addenda = @record.completed? ? @record.addenda.preload(:latest_version).load : []
-    return unless @record.accepts_addendum_from?(@membership)
+    return if @addendum_form || !@record.accepts_addendum_from?(@membership)
 
-    @addendum_form ||= AddendumForm.new(submission_key: SecureRandom.uuid)
+    @addendum_form = AddendumForm.new(submission_key: SecureRandom.uuid)
   end
 
   def load_replies

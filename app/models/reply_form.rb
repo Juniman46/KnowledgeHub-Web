@@ -1,5 +1,5 @@
 class ReplyForm < RecordEntryForm
-  KIND = "reply"
+  KIND = "reply".freeze
 
   validates :body, presence: { message: "返信の本文を入力してください。" }
   validates :submission_key, format: { with: SUBMISSION_KEY_FORMAT,

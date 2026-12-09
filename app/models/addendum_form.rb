@@ -1,5 +1,5 @@
 class AddendumForm < RecordEntryForm
-  KIND = "addendum"
+  KIND = "addendum".freeze
 
   validates :body, presence: { message: "追記の本文を入力してください。" }
   validates :submission_key, format: { with: SUBMISSION_KEY_FORMAT,
