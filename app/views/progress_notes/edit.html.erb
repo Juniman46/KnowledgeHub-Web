@@ -1,0 +1,26 @@
+<% content_for :title, "対応メモの下書き｜ナレハブ" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<main class="records-page consultation-page">
+  <p class="records-team"><%= @team.name %></p>
+  <h1>対応メモの下書き</h1>
+  <p><%= @record.title %></p>
+  <p>下書きは自分だけが読めます。チームに共有すると、相談の「対応経過」に残ります。</p>
+  <% if flash[:notice] %><p role="status"><%= flash[:notice] %></p><% end %>
+  <% if flash[:alert] %><p role="alert"><%= flash[:alert] %></p><% end %>
+
+  <% if @stale %>
+    <h2>今回入力した内容</h2>
+    <p class="consultation-body"><%= @body %></p>
+    <%= link_to "最新の下書きを開く", edit_team_record_progress_note_path(@team, @record, sort: @sort) %>
+  <% else %>
+    <%= form_with scope: :progress_note, url: team_record_progress_note_path(@team, @record, sort: @sort),
+                  method: :patch do |f| %>
+      <%= f.hidden_field :revision, value: @revision %>
+      <%= f.label :body, "対応メモ" %>
+      <%= f.text_area :body, value: @body, rows: 5, required: true %>
+      <%= f.button "下書きを保存", name: "operation", value: "draft" %>
+      <%= f.button "保存してチームに共有", name: "operation", value: "share" %>
+    <% end %>
+  <% end %>
+  <p><%= link_to "相談に戻る", team_record_path(@team, @record, sort: @sort), class: "records-back" %></p>
+</main>

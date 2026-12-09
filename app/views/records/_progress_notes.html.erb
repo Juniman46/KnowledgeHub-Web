@@ -1,0 +1,16 @@
+<% notes = record.progress_notes.preload(:latest_version).load %>
+<% if notes.any? || record.progress_editable_by?(membership) %>
+  <section class="record-section">
+    <h2>対応経過</h2>
+    <% if notes.any? %>
+      <ol class="record-replies">
+        <% notes.each do |note| %>
+          <li><%= render "records/entry_body", entry: note, body: note.latest_version&.body %></li>
+        <% end %>
+      </ol>
+    <% end %>
+    <% if record.progress_editable_by?(membership) %>
+      <p><%= link_to "対応メモを書く・下書きを開く", edit_team_record_progress_note_path(record.team_id, record, sort: sort) %></p>
+    <% end %>
+  </section>
+<% end %>

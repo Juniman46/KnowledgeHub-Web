@@ -20,6 +20,7 @@ Rails.application.routes.draw do
       post :confirm, on: :collection, to: "consultations#confirm"
       post :consult, on: :collection, to: "consultations#create"
       get :share, on: :collection
+      resource :progress_note, only: %i[edit update]
     end
   end
 

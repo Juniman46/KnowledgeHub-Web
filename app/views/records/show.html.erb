@@ -46,6 +46,9 @@
       <% end %>
     </section>
   <% end %>
+  <% if @record.consultation? %>
+    <%= render "records/progress_notes", record: @record, membership: @membership, sort: list_sort %>
+  <% end %>
   <% if outcome %>
     <section class="record-section">
       <h2>対応結果</h2>

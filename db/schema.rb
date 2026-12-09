@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_000100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_000200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -60,6 +60,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000100) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["name"], name: "index_categories_on_name", unique: true
+  end
+
+  create_table "drafts", force: :cascade do |t|
+    t.bigint "record_id", null: false
+    t.bigint "owner_membership_id", null: false
+    t.text "purpose", null: false
+    t.text "body", null: false
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_membership_id"], name: "index_drafts_on_owner_membership_id"
+    t.index ["record_id", "owner_membership_id", "purpose"], name: "index_drafts_on_record_id_and_owner_membership_id_and_purpose", unique: true
   end
 
   create_table "entry_versions", force: :cascade do |t|
@@ -165,6 +177,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000100) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "auth_tokens", "users", on_delete: :cascade
+  add_foreign_key "drafts", "memberships", column: "owner_membership_id", on_delete: :cascade
+  add_foreign_key "drafts", "records", on_delete: :cascade
   add_foreign_key "entry_versions", "memberships", column: "editor_membership_id"
   add_foreign_key "entry_versions", "record_entries", column: "entry_id"
   add_foreign_key "login_sessions", "users", on_delete: :cascade
