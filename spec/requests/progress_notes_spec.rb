@@ -159,20 +159,23 @@ RSpec.describe "相談の対応メモ", type: :request do
     html.at_css("textarea[name='progress_note[body]']").text.delete_prefix("\n")
   end
 
-  def submit_note(op, body, rev, group: team)
+  def submit_note(operation, body, rev, group: team)
     path = team_record_progress_note_path(group, record, sort: "title")
-    patch path, params: { operation: op, progress_note: { body: body, revision: rev } }
+    patch path, params: { operation: operation, progress_note: { body: body, revision: rev } }
   end
 
   def expect_editor_denied(group)
     get edit_team_record_progress_note_path(group, record)
-    expect(response).to have_http_status(:not_found)
-    expect(response.body).not_to include(draft_body)
+    expect_private_draft_hidden
     %w[draft share].each do |op|
       submit_note(op, "この文は保存しない", "0", group: group)
-      expect(response).to have_http_status(:not_found)
-      expect(response.body).not_to include(draft_body)
+      expect_private_draft_hidden
     end
+  end
+
+  def expect_private_draft_hidden
+    expect(response).to have_http_status(:not_found)
+    expect(response.body).not_to include(draft_body)
   end
 
   def add_member(group, name)

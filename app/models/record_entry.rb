@@ -9,9 +9,8 @@ class RecordEntry < ApplicationRecord
   def self.publish!(record:, membership:, kind:, body:, submission_key: nil)
     scope = record.record_entries.where(author_membership: membership, kind: kind)
     transaction do
-      if submission_key && (existing = scope.find_by(submission_key: submission_key))
-        next existing
-      end
+      existing = scope.find_by(submission_key: submission_key) if submission_key
+      next existing if existing
 
       entry = scope.create!(author_name: membership.user.display_name, published_at: Time.current,
                             submission_key: submission_key)

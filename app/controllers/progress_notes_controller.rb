@@ -13,11 +13,11 @@ class ProgressNotesController < TeamAccessController
   def update
     save_progress!
     if params[:operation] == "share"
-      redirect_to team_record_path(@team, @record, sort: @sort), status: :see_other,
-                  notice: "対応経過をチームに共有しました。"
+      redirect_to team_record_path(@team, @record, sort: @sort),
+                  status: :see_other, notice: "対応経過をチームに共有しました。"
     else
-      redirect_to edit_team_record_progress_note_path(@team, @record, sort: @sort), status: :see_other,
-                  notice: "下書きを保存しました。"
+      redirect_to edit_team_record_progress_note_path(@team, @record, sort: @sort),
+                  status: :see_other, notice: "下書きを保存しました。"
     end
   end
 
