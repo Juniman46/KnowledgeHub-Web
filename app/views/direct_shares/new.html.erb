@@ -1,0 +1,31 @@
+<% content_for :title, "みんなに共有する｜ナレハブ" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<main class="records-page consultation-page">
+  <p class="records-team"><%= @team.name %></p>
+  <h1>みんなに共有する</h1>
+  <p>自分で対応したことと、その結果をチームの記録に残せます。</p>
+
+  <% if @form.errors.any? %>
+    <div role="alert">
+      <ul>
+        <% @form.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+  <%= form_with model: @form, scope: :direct_share, url: confirm_share_team_records_path(@team, sort: @sort),
+                data: { turbo: false } do |f| %>
+    <%= f.hidden_field :submission_key %>
+    <%= f.label :category_id, "主カテゴリ" %>
+    <%= f.collection_select :category_id, Category.order(:id), :id, :name,
+                            { prompt: "選んでください" }, required: true %>
+    <%= f.label :title, "一覧の表題" %>
+    <%= f.text_field :title, required: true %>
+    <%= f.label :body, "対応結果" %>
+    <%= f.text_area :body, rows: 4, required: true, aria: { describedby: "share-hint" } %>
+    <p id="share-hint">試したことと、どうなったかを一言で。個人情報やパスワードは入力しないでください。</p>
+    <%= f.submit "共有内容を確認" %>
+  <% end %>
+  <%= link_to "チームの記録に戻る", team_records_path(@team, sort: @sort), class: "records-back" %>
+</main>

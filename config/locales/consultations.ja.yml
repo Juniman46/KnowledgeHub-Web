@@ -7,3 +7,7 @@ ja:
         body: 相談文
         photo: 写真
         photo_digest: 写真
+      direct_share_form:
+        category_id: 主カテゴリ
+        title: 表題
+        body: 対応結果

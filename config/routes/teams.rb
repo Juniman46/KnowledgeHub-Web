@@ -9,7 +9,9 @@ resources :teams, only: [] do
     get :ask, on: :collection, to: "consultations#new"
     post :confirm, on: :collection, to: "consultations#confirm"
     post :consult, on: :collection, to: "consultations#create"
-    get :share, on: :collection
+    get :share, on: :collection, to: "direct_shares#new"
+    post :confirm_share, on: :collection, to: "direct_shares#confirm"
+    post :publish_share, on: :collection, to: "direct_shares#create"
     resource :progress_note, only: %i[edit update]
     resource :outcome, only: %i[new create]
   end

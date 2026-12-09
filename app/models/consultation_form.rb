@@ -1,14 +1,8 @@
 require "digest"
 
-class ConsultationForm
-  include ActiveModel::Model
-
-  attr_accessor :category_id, :title, :body, :submission_key, :membership_id
+class ConsultationForm < RecordPostForm
   attr_reader :photo_digest
 
-  validates :title, presence: { message: "を入力してください" }
-  validates :body, presence: { message: "を入力してください" }
-  validate :available_category
   validate :valid_photo_digest
 
   def photo_digest=(digest)
@@ -16,13 +10,7 @@ class ConsultationForm
   end
 
   def attributes_for_confirmation
-    { "category_id" => category_id, "title" => title, "body" => body,
-      "submission_key" => submission_key, "membership_id" => membership_id,
-      "photo_digest" => photo_digest }
-  end
-
-  def category
-    Category.find_by(id: category_id)
+    super.merge("photo_digest" => photo_digest)
   end
 
   def valid_photo?(upload)
@@ -43,7 +31,7 @@ class ConsultationForm
       existing = membership.team.records.find_by(submission_key: submission_key)
       return existing if existing
 
-      record = create_record!(membership)
+      record = create_record_with_original!(membership, origin: "consultation", status: "open")
       Photo.store!(record, photo) if photo.present?
       record
     end
@@ -66,19 +54,5 @@ class ConsultationForm
 
     errors.add(:photo, "が確認時と一致しません。もう一度選んで確認してください")
     raise ActiveModel::ValidationError, self
-  end
-
-  def available_category
-    errors.add(:category_id, "を選んでください") unless category
-  end
-
-  def create_record!(membership)
-    record = membership.team.records.create!(title: title, origin: "consultation", status: "open",
-                                             opened_by_membership: membership, submission_key: submission_key)
-    record.record_categories.create!(category: category, is_primary: true)
-    entry = record.record_entries.create!(kind: "original", author_membership: membership,
-                                          author_name: membership.user.display_name, published_at: Time.current)
-    entry.entry_versions.create!(version_no: 1, body: body, editor_membership: membership)
-    record
   end
 end
