@@ -12,6 +12,7 @@ class Record < ApplicationRecord
   has_many :replies, -> { where(kind: "reply").order(:published_at, :id) }, class_name: "RecordEntry"
   has_one :outcome_entry, -> { where(kind: "outcome") }, class_name: "RecordEntry"
   has_many :addenda, -> { where(kind: "addendum").order(published_at: :desc, id: :desc) }, class_name: "RecordEntry"
+  has_many :progress_notes, -> { where(kind: "progress").order(:published_at, :id) }, class_name: "RecordEntry"
 
   validates :title, :origin, :status, presence: true
 
@@ -30,5 +31,9 @@ class Record < ApplicationRecord
 
   def summary_entry
     completed? ? outcome_entry : original_entry
+  end
+
+  def progress_editable_by?(membership)
+    consultation? && status == "open" && opened_by_membership_id == membership.id
   end
 end
