@@ -33,6 +33,17 @@
           <% end %>
         </ol>
       <% end %>
+      <% if @reply_form %>
+        <%= form_with model: @reply_form, scope: :reply, url: team_record_replies_path(@team, @record, sort: list_sort) do |f| %>
+          <%= f.hidden_field :submission_key, value: @reply_form.key_for_form %>
+          <%= f.label :body, "返信の本文" %>
+          <% if @reply_form.errors.any? %>
+            <p id="reply-error" role="alert"><%= @reply_form.errors.messages.values.flatten.join(" ") %></p>
+          <% end %>
+          <%= f.text_area :body, required: true, rows: 3, aria: { describedby: ("reply-error" if @reply_form.errors.any?) } %>
+          <%= f.submit "返信する" %>
+        <% end %>
+      <% end %>
     </section>
   <% end %>
   <% if outcome %>

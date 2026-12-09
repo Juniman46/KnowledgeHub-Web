@@ -11,6 +11,7 @@ Rails.application.routes.draw do
   resources :teams, only: [] do
     resource :welcome, only: %i[show create], controller: "team_welcomes"
     resources :records, only: %i[index show] do
+      post "replies", to: "records#create_reply", as: :replies
       resources :photos, only: %i[show destroy], controller: "record_photos" do
         get :thumbnail, on: :member
         get :removal, on: :member

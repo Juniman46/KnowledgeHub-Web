@@ -23,6 +23,11 @@ class Record < ApplicationRecord
     status == "completed"
   end
 
+  def accepts_reply_from?(membership)
+    consultation? && status == "open" && membership.team_id == team_id &&
+      !membership.left_at? && membership.id != opened_by_membership_id
+  end
+
   def summary_entry
     completed? ? outcome_entry : original_entry
   end

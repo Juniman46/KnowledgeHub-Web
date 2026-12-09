@@ -16,7 +16,19 @@ class RecordsController < TeamAccessController
     @record = @team.records.find_by(id: params[:id])
     return head :not_found unless @record
 
-    @replies = @record.replies.preload(:latest_version).load if @record.consultation?
+    load_replies if @record.consultation?
+  end
+
+  def create_reply
+    @record = @team.records.find(params[:record_id])
+    @reply_form = ReplyForm.new(reply_fields)
+    if @reply_form.save(@record, @membership)
+      redirect_to team_record_path(@team, @record, sort: ("title" if @sort == "title")),
+                  status: :see_other, notice: "返信を投稿しました。"
+    else
+      load_replies
+      render :show, status: :unprocessable_content
+    end
   end
 
   def share
@@ -26,6 +38,16 @@ class RecordsController < TeamAccessController
   end
 
   private
+
+  def load_replies
+    @replies = @record.replies.preload(:latest_version).load
+    @reply_form ||= ReplyForm.new(submission_key: SecureRandom.uuid) if @record.accepts_reply_from?(@membership)
+  end
+
+  def reply_fields
+    fields = params[:reply]
+    fields.is_a?(ActionController::Parameters) ? fields.permit(:body, :submission_key) : {}
+  end
 
   def require_welcome_seen
     redirect_to team_welcome_path(@team) unless @membership.welcome_seen_at?
