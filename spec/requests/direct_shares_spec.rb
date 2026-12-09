@@ -19,7 +19,7 @@ RSpec.describe "相談を経ずに対応結果を共有する", type: :request d
     expect { preview(input, sort: "title") }.not_to change(Record, :count)
     expect(html.at_css("main").text).to include(category.name, title, body)
 
-    back = form_button("戻って修正").ancestors("form").first
+    back = form_for_button("戻って修正")
     fields = back.css("input[type='hidden']").to_h { |field| [ field["name"], field["value"] ] }
     expect do
       post back["action"], params: Rack::Utils.parse_nested_query(fields.to_query).merge("edit" => "1")
@@ -180,23 +180,26 @@ RSpec.describe "相談を経ずに対応結果を共有する", type: :request d
     html.css("button, input[type='submit']").find { |button| [ button.text.strip, button["value"] ].include?(label) }
   end
 
+  def form_for_button(label)
+    form_button(label).ancestors("form").first
+  end
+
   def form_input
     { category_id: category.id, title: title, body: body,
       submission_key: html.at_css("input[name='direct_share[submission_key]']")["value"] }
   end
 
   def preview(input, sort: nil)
-    path = confirm_share_team_records_path(team, sort: sort)
-    post path, params: { direct_share: input }
+    post confirm_share_team_records_path(team, sort: sort), params: { direct_share: input }
     expect(response).to have_http_status(:ok)
-    form = form_button("この内容で共有する").ancestors("form").first
+    form = form_for_button("この内容で共有する")
     expect(form["action"]).to eq(publish_share_team_records_path(team, sort: sort))
     form.at_css("input[name='confirmation']")["value"]
   end
 
   def confirmed_share
     open_from_list
-    expect(form_button("共有内容を確認").ancestors("form").first["action"]).to eq(confirm_share_team_records_path(team))
+    expect(form_for_button("共有内容を確認")["action"]).to eq(confirm_share_team_records_path(team))
     preview(form_input)
   end
 
