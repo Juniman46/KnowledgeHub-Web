@@ -6,6 +6,10 @@ class RecordEntry < ApplicationRecord
 
   validates :author_name, :kind, :published_at, presence: true
 
+  def author_signature
+    author_membership.left_at? ? "#{author_name}（退会）" : author_name
+  end
+
   def self.publish!(record:, membership:, kind:, body:, submission_key: nil)
     scope = record.record_entries.where(author_membership: membership, kind: kind)
     transaction do

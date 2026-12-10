@@ -4,6 +4,9 @@
   <p class="records-team"><%= @team.name %></p>
   <h1>対応結果を記録する</h1>
   <p><%= @record.title %></p>
+  <% if @record.opened_by_membership_id != @membership.id %>
+    <p>この相談は代理で完結します。対応結果にはあなたの名前が記録されます。</p>
+  <% end %>
   <% if flash[:alert] %><p id="outcome-error" role="alert"><%= flash[:alert] %></p><% end %>
   <% if @conflict %>
     <% if @body.present? %>
