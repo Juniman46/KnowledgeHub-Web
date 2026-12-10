@@ -1,5 +1,6 @@
 class Record < ApplicationRecord
   include ConsultationCompletion
+  include ConsultationWithdrawal
 
   # The detail page shows the first original and the latest reply/outcome.
   # An open card can also show the latest original in its summary.

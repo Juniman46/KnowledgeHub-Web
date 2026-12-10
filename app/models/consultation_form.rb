@@ -28,7 +28,8 @@ class ConsultationForm < RecordPostForm
       raise ActiveRecord::RecordNotFound if membership.left_at?
 
       verify_confirmed_photo!(photo)
-      existing = membership.team.records.find_by(submission_key: submission_key)
+      existing = Record.find_by(team: membership.team, submission_key: submission_key)
+      raise ActiveRecord::RecordNotFound if existing&.status == "withdrawn"
       return existing if existing
 
       record = create_record_with_original!(membership, origin: "consultation", status: "open")

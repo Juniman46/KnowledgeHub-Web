@@ -61,5 +61,8 @@
   <% if @record.completed? %>
     <%= render "addenda", entries: @addenda, form: @addendum_form, record: @record %>
   <% end %>
+  <% if @record.withdrawable_by?(@membership) %>
+    <p><%= link_to "この相談を取り下げる", team_record_withdrawal_path(@team, @record, record_list_options) %></p>
+  <% end %>
   <%= link_to "チームの記録に戻る", team_records_path(@team, record_list_options.merge(anchor: dom_id(@record))), class: "records-back" %>
 </main>
