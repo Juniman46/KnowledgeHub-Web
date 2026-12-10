@@ -28,6 +28,13 @@
     <%= f.text_area :body, rows: 4, required: true, aria: { describedby: "share-hint" } %>
     <p id="share-hint">試したことと、どうなったかを一言で。個人情報やパスワードは入力しないでください。</p>
     <%= f.submit "共有内容を確認" %>
+    <% if @form.adopted_body %>
+      <%= hidden_field_tag :source_token, proposal_token %>
+      <%= hidden_field_tag :proposal_body, @form.adopted_body %>
+      <%= button_tag "編集した掲載案に戻る", name: "edit_proposal", value: "1" %>
+    <% end %>
+    <p id="polish-hint">「整う」で掲載案を作るときに使うのは、対応結果の欄に入力した本文だけです。表題・カテゴリ・写真・表示名は添付されません。本文に氏名や連絡先があれば、先に取り除いてください。</p>
+    <%= button_tag "整う", formaction: polish_share_team_records_path(@team, sort: @sort), aria: { describedby: "polish-hint" } %>
   <% end %>
   <%= link_to "チームの記録に戻る", team_records_path(@team, sort: @sort), class: "records-back" %>
 </main>

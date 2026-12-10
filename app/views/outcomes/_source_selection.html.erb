@@ -1,0 +1,23 @@
+<% if @source_options.any? %>
+  <details class="record-section" <%= "open" if @preview_requested || @proposal %>>
+    <summary>「整う」に使う文章を選ぶ</summary>
+    <p>選んだ発言の本文だけで掲載案を作ります。署名はナレハブが付けます。</p>
+    <fieldset class="additional-categories">
+      <legend>共有済みの対応メモ・仲間の返信</legend>
+      <% @source_options.each do |version| %>
+        <label class="consultation-body">
+          <%= check_box_tag "outcome[source_version_ids][]", version.id, Array(@selected_ids).include?(version.id.to_s),
+                            id: "outcome_source_#{version.id}" %>
+          <%= OutcomeProposal.source_label(version) %> · <%= version.body %>
+        </label>
+      <% end %>
+    </fieldset>
+    <%= button_tag "整う", name: nil, formaction: preview_team_record_outcome_path(@team, @record, record_list_options),
+                   formnovalidate: true %>
+    <% if @preview_requested && @proposal.nil? && @selected_ids.present? %>
+      <%= button_tag "選んだ原文を使う", name: "outcome[use_sources]", value: "1",
+                     formaction: preview_team_record_outcome_path(@team, @record, record_list_options),
+                     formnovalidate: true %>
+    <% end %>
+  </details>
+<% end %>

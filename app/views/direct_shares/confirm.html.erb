@@ -9,20 +9,24 @@
   <% end %>
   <h2><%= @form.title %></h2>
   <h3>対応結果</h3>
-  <p class="consultation-body"><%= @form.body %></p>
+  <p class="consultation-body"><%= @form.published_body %></p>
   <p>共有すると、同じチームのメンバーが完結済みの記録として読めます。</p>
+  <% if @form.adopted_body %>
+    <p>掲載案と一緒に原文も保存されます。同じチームのメンバーは記録の詳細で原文を読めます。</p>
+  <% end %>
   <%= form_with url: publish_share_team_records_path(@team, sort: @sort) do |f| %>
     <%= f.hidden_field :confirmation, value: @confirmation %>
     <%= f.submit "この内容で共有する" %>
   <% end %>
   <%= form_with model: @form, scope: :direct_share, url: confirm_share_team_records_path(@team, sort: @sort),
                 data: { turbo: false } do |f| %>
-    <% %i[category_id title body submission_key].each do |field| %>
-      <%= f.hidden_field field %>
+    <%= render "hidden_fields", form: f %>
+    <% if @form.adopted_body %>
+      <%= hidden_field_tag :source_token, proposal_token %>
+      <%= hidden_field_tag :proposal_body, @form.adopted_body %>
+      <%= button_tag "戻って修正", name: "edit_proposal", value: "1" %>
+    <% else %>
+      <%= button_tag "戻って修正", name: "edit", value: "1" %>
     <% end %>
-    <% @form.additional_category_ids.each do |id| %>
-      <%= hidden_field_tag "direct_share[additional_category_ids][]", id, id: nil %>
-    <% end %>
-    <%= button_tag "戻って修正", name: "edit", value: "1" %>
   <% end %>
 </main>

@@ -1,0 +1,17 @@
+<section class="record-section">
+  <h2><%= @originals ? "選んだ原文の確認" : "原文と掲載案の比較" %></h2>
+  <p>依頼・提案・返事待ちの段階が、完了した事実に変わっていないか確認してください。掲載する文は発言ごとに編集できます。</p>
+  <%= form.hidden_field :originals, value: "1" if @originals %>
+  <%= form.hidden_field :preview_token, value: @proposal.token %>
+  <% @proposal.versions.each_with_index do |version, index| %>
+    <section class="record-section">
+      <h3><%= OutcomeProposal.source_label(version) %></h3>
+      <p>発言の原文 · 第<%= version.version_no %>版</p>
+      <p class="consultation-body"><%= version.body %></p>
+      <%= label_tag "outcome_proposal_#{version.id}", "#{OutcomeProposal.source_label(version)}の掲載文" %>
+      <%= text_area_tag "outcome[proposed_texts][]", @proposal.texts[index], id: "outcome_proposal_#{version.id}", rows: 3 %>
+    </section>
+  <% end %>
+  <%= button_tag @originals ? "選んだ原文で相談を完結する" : "掲載案を採用して相談を完結する",
+                 name: "outcome[adopt]", value: "1", formnovalidate: true %>
+</section>

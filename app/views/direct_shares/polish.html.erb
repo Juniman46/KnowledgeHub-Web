@@ -1,0 +1,29 @@
+<% content_for :title, "原文と掲載案を比較｜ナレハブ" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<main class="records-page consultation-page">
+  <p class="records-team"><%= @team.name %></p>
+  <h1>原文と掲載案を比較</h1>
+  <h2>原文</h2>
+  <p><%= @membership.user.display_name %></p>
+  <p class="consultation-body"><%= @form.body %></p>
+  <% if @form.errors.any? %>
+    <div role="alert">
+      <ul>
+        <% @form.errors.messages.values.flatten.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+  <%= form_with model: @form, scope: :direct_share, url: confirm_share_team_records_path(@team, sort: @sort),
+                data: { turbo: false } do |f| %>
+    <%= render "hidden_fields", form: f %>
+    <%= hidden_field_tag :source_token, proposal_token %>
+    <%= label_tag :proposal_body, "掲載案" %>
+    <%= text_area_tag :proposal_body, @form.adopted_body, rows: 4, aria: { describedby: "proposal-hint" } %>
+    <p id="proposal-hint">原文と意味が合っているか確かめてください。掲載案は編集できます。掲載案を共有すると、同じチームのメンバーは記録の詳細で原文も読めます。</p>
+    <%= button_tag "原文で共有内容を確認", name: "use_original", value: "1", formnovalidate: true %>
+    <%= button_tag "掲載案で共有内容を確認", name: "use_proposal", value: "1" %>
+    <%= button_tag "入力に戻る", name: "edit_fields", value: "1", formnovalidate: true %>
+  <% end %>
+</main>

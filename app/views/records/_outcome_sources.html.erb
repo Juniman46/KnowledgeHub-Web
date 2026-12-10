@@ -1,0 +1,20 @@
+<section class="record-section record-outcome-sources">
+  <h2>掲載時に採用した原文</h2>
+  <ol class="record-replies">
+    <% sources.each do |source| %>
+      <% version = source.source_version %>
+      <li>
+        <p class="record-entry-meta">
+          <%= { "reply" => "仲間の返信", "progress" => "対応メモ", "original" => "直接共有の原文" }.fetch(version.entry.kind) %>
+          · <%= source.speaker_name %><%= "（退会）" if version.entry.author_membership.left_at? %>
+          · 第<%= version.version_no %>版
+        </p>
+        <p class="consultation-body"><%= version.body %></p>
+        <% if source.adopted_text %>
+          <p class="record-entry-meta">掲載時に採用した文</p>
+          <p class="consultation-body"><%= source.adopted_text %></p>
+        <% end %>
+      </li>
+    <% end %>
+  </ol>
+</section>
