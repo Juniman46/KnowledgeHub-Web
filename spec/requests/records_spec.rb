@@ -275,7 +275,7 @@ RSpec.describe "チームの記録一覧", type: :request do
       first = add_entry(consultation, "original", "初版で確認した型番")
       first.entry.entry_versions.create!(version_no: 2, body: "一覧で確認した型番",
                                          editor_membership: consultation.opened_by_membership)
-      [ "初版で確認した", "一覧で確認した" ].each do |term|
+      %w[初版で確認した 一覧で確認した].each do |term|
         get team_records_path(team), params: { q: term }
         expect(card_titles).to eq([ consultation.title ])
       end
