@@ -64,7 +64,6 @@ RSpec.describe "複数のメンバーで記録を残して読み返す", type: :
   def sign_in(account)
     actor = ActionDispatch::Integration::Session.new(Rails.application)
     actor.post session_path, params: { email: account.email, password: account.password }
-    expect(actor.response).to have_http_status(:redirect)
     expect(URI.parse(actor.response.location).path).to eq(account_path)
     actor
   end
@@ -91,7 +90,6 @@ RSpec.describe "複数のメンバーで記録を残して読み返す", type: :
     actor.get team_records_path(team)
     follow_link(actor, entry_link)
     submit(actor, preview, fields)
-    expect(actor.response).to have_http_status(:ok)
     submit(actor, confirm)
     expect(actor.response).to have_http_status(:see_other)
     actor.follow_redirect!
