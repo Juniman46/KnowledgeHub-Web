@@ -34,12 +34,37 @@ RSpec.describe "相談者の退会後の代理完結", type: :request do
     sign_in(replier)
     get new_team_record_outcome_path(team, record)
     expect(response).to have_http_status(:ok)
+    previous_form = review_token
     last = publish(other, "reply", "次の返信")
     last.update!(published_at: first.published_at)
+    submit_review(previous_form)
+    expect(response).to have_http_status(:conflict)
+    expect(response.body).to include("完結できる担当者が変わりました", result)
+    expect(record.reload.status).to eq("open")
     expect_denied
     sign_in(other)
     submit
     expect(response).to have_http_status(:see_other)
+  end
+
+  it "他人・別相談の確認情報を使えず、代理人が退会した後も入力画面へは戻らない" do
+    publish(replier, "reply", "窓口があります。")
+    owner.update!(left_at: Time.current)
+    sign_in(replier)
+    get new_team_record_outcome_path(team, record)
+    marker = review_token
+    sign_in(other)
+    submit_review(marker)
+    expect(response).to have_http_status(:not_found)
+    sign_in(replier)
+    second = team.records.create!(opened_by_membership: representative, title: "別の相談",
+                                  origin: "consultation", status: "open")
+    post team_record_outcome_path(team, second), params: { outcome: { body: result, reply_review: marker } }
+    expect(response).to have_http_status(:not_found)
+    replier.update!(left_at: Time.current)
+    submit_review(marker)
+    expect(response).to have_http_status(:not_found)
+    expect(record.reload.status).to eq("open")
   end
 
   it "返信が0件なら代表者が完結でき、一般メンバー、再参加した元の相談者には権限が移らない" do
@@ -146,8 +171,16 @@ RSpec.describe "相談者の退会後の代理完結", type: :request do
   end
 
   def submit
-    input = { body: result, seen_reply_id: record.replies.maximum(:id).to_i }
-    post team_record_outcome_path(team, record), params: { outcome: input }
+    get new_team_record_outcome_path(team, record)
+    submit_review(review_token)
+  end
+
+  def review_token
+    Nokogiri::HTML(response.body).at_css("input[name='outcome[reply_review]']")&.[]("value")
+  end
+
+  def submit_review(marker)
+    post team_record_outcome_path(team, record), params: { outcome: { body: result, reply_review: marker } }
   end
 
   def expect_denied

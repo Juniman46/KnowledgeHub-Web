@@ -16,6 +16,7 @@
     <%= form_with scope: :progress_note, url: team_record_progress_note_path(@team, @record, record_list_options),
                   method: :patch do |f| %>
       <%= f.hidden_field :revision, value: @revision %>
+      <%= render "records/consultation_updates", replies: nil %>
       <%= f.label :body, "対応メモ" %>
       <%= f.text_area :body, value: @body, rows: 5, required: true %>
       <%= f.button "下書きを保存", name: "operation", value: "draft" %>

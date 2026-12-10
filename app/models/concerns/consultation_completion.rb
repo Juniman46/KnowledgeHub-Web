@@ -7,14 +7,15 @@ module ConsultationCompletion
     status == "open" && consultation_owner?(membership)
   end
 
-  def complete_consultation!(membership:, body:, additional_category_ids: nil)
+  def complete_consultation!(membership:, body:, additional_category_ids: nil, reply_review: nil)
     membership.with_lock do
       lock!
-      raise ActiveRecord::RecordNotFound unless completion_actor?(membership)
+      marker = OutcomeReplyReview.read(self, membership, reply_review)
+      next lost_completion_rights(membership, marker) unless completion_actor?(membership)
 
       selection = AdditionalCategorySelection.new(additional_category_ids || self.additional_category_ids,
                                                   primary_id: primary_record_category&.category_id)
-      complete_outcome(membership, body, selection)
+      complete_outcome(membership, body, selection, marker)
     end
   end
 
@@ -36,13 +37,21 @@ module ConsultationCompletion
     membership.role == "representative" || replies.last&.author_membership_id == membership.id
   end
 
-  def complete_outcome(membership, body, selection)
+  def complete_outcome(membership, body, selection, marker)
     return :invalid_categories unless selection.valid?
     return replay_outcome(membership, body, selection) if completed?
     raise ActiveRecord::RecordNotFound unless status == "open"
     return :blank unless body.is_a?(String) && body.present?
 
+    return :new_replies unless OutcomeReplyReview.current?(self, marker)
+
     publish_outcome(membership, body, selection)
+  end
+
+  def lost_completion_rights(membership, marker)
+    return :changed_actor if marker && status == "open" && active_consultation_member?(membership)
+
+    raise ActiveRecord::RecordNotFound
   end
 
   def publish_outcome(membership, body, selection)

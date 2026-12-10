@@ -1,0 +1,112 @@
+"""Check that another member's reply and completion preserve the editor and its selection."""
+
+import os
+import subprocess
+from uuid import uuid4
+
+from playwright.sync_api import expect
+
+TEAM = "通知確認チーム"
+TITLE = "貸出備品の確認"
+ADVICE = "備品の裏側に型番が書かれています。"
+CORRECTED_ADVICE = "備品の底面に型番が書かれています。"
+RESULT = "購入店に確認して、交換窓口が分かりました。"
+FOLLOWUP = "型番を窓口に伝えました。現在返事を待っています。"
+
+
+def seed_members():
+    suffix = uuid4().hex
+    emails = [f"notify-writer-{suffix}@example.test", f"notify-reader-{suffix}@example.test"]
+    password = uuid4().hex
+    subprocess.run(
+        ["bin/rails", "runner", "-"],
+        input="""
+abort "This check requires RAILS_ENV=test" unless Rails.env.test?
+Team.transaction do
+  team = Team.create!(name: ENV.fetch("TEAM_NAME"))
+  members = %w[WRITER_EMAIL READER_EMAIL].map do |key|
+    user = User.create!(email: ENV.fetch(key), password: ENV.fetch("TEST_PASSWORD"),
+                        display_name: key, email_verified_at: Time.current)
+    team.memberships.create!(user: user, role: "member", joined_at: Time.current, welcome_seen_at: Time.current)
+  end
+  category = Category.find_or_create_by!(name: "設備・備品")
+  ConsultationForm.new(category_id: category.id, title: ENV.fetch("RECORD_TITLE"), body: "備品の交換方法を知りたいです。",
+                       submission_key: SecureRandom.uuid).save!(members.first)
+end
+""",
+        text=True,
+        check=True,
+        env=dict(os.environ, WRITER_EMAIL=emails[0], READER_EMAIL=emails[1],
+                 TEST_PASSWORD=password, TEAM_NAME=TEAM, RECORD_TITLE=TITLE),
+    )
+    return emails, password
+
+
+def open_record(page, email, password):
+    page.goto("http://127.0.0.1:3000/session/new")
+    page.get_by_label("メールアドレス").fill(email)
+    page.get_by_label("パスワード", exact=True).fill(password)
+    page.get_by_role("button", name="ログイン").click()
+    page.get_by_role("link", name=TEAM, exact=True).click()
+    page.get_by_role("link", name=TITLE, exact=True).click()
+
+
+def enter_draft(field, text):
+    field.fill(text)
+    field.press("Control+Home")
+    field.press("ArrowRight")
+    field.press("Shift+ArrowRight")
+    assert field.evaluate("el => [el.selectionStart, el.selectionEnd]") == [1, 2]
+
+
+def review_notification(page, field, draft, notice, published_text):
+    page.bring_to_front()
+    expect(page.get_by_text(notice, exact=True)).to_be_visible(timeout=30000)
+    expect(page.get_by_text(notice, exact=True)).to_be_in_viewport()
+    expect(field).to_have_value(draft)
+    expect(field).to_be_focused()
+    selection = "el => [el.selectionStart, el.selectionEnd]"
+    assert field.evaluate(selection) == [1, 2], "Notification changed the selection"
+    with page.expect_popup() as popup:
+        page.get_by_role("link", name="最新の相談を別タブで確認", exact=True).click()
+    latest = popup.value
+    expect(latest.get_by_text(published_text, exact=True)).to_be_visible()
+    expect(field).to_have_value(draft)
+    assert field.evaluate(selection) == [1, 2], "Reviewing the consultation changed the selection"
+    return latest
+
+
+def check_consultation_updates(browser):
+    emails, password = seed_members()
+    writer, reader = [browser.new_page(viewport={"width": 390, "height": 844}) for _ in emails]
+    for page, email in zip((writer, reader), emails):
+        open_record(page, email, password)
+
+    writer.get_by_role("link", name="対応結果を記録する", exact=True).click()
+    result = writer.get_by_label("対応結果", exact=True)
+    enter_draft(result, RESULT)
+    reply = reader.get_by_label("返信の本文", exact=True)
+    reply.fill(ADVICE)
+    reader.get_by_role("button", name="返信する", exact=True).click()
+    expect(reader.get_by_text(ADVICE, exact=True)).to_be_visible()
+    latest = review_notification(writer, result, RESULT, "新しい返信が届きました。", ADVICE)
+    latest.close()
+
+    enter_draft(result, RESULT)
+    item = reader.get_by_role("listitem").filter(has=reader.get_by_text(ADVICE, exact=True))
+    item.get_by_role("link", name="この投稿を訂正する", exact=True).click()
+    reader.get_by_label("訂正後の本文", exact=True).fill(CORRECTED_ADVICE)
+    reader.get_by_role("button", name="訂正を保存する", exact=True).click()
+    expect(reader.get_by_text(CORRECTED_ADVICE, exact=True)).to_be_visible()
+    latest = review_notification(writer, result, RESULT, "返信が訂正されました。", CORRECTED_ADVICE)
+
+    enter_draft(reply, FOLLOWUP)
+    latest.get_by_role("link", name="対応結果を記録する", exact=True).click()
+    latest.get_by_label("対応結果", exact=True).fill(RESULT)
+    latest.get_by_role("button", name="対応結果を確定して相談を完結する", exact=True).click()
+    expect(latest.get_by_text(RESULT, exact=True)).to_be_visible()
+    finished = review_notification(reader, reply, FOLLOWUP, "相談が完結しました。", RESULT)
+    finished.close()
+    latest.close()
+    writer.close()
+    reader.close()
