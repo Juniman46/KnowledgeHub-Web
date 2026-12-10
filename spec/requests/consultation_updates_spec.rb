@@ -45,7 +45,7 @@ RSpec.describe "入力中の相談の更新通知", type: :request do
     login(reader)
     other = join(Team.create!(name: "別チーム"))
     other_record = other.team.records.create!(title: "別件", opened_by_membership: other, origin: "consultation",
-                                             status: "open")
+                                              status: "open")
     get team_record_consultation_updates_path(team, other_record)
     expect(response).to have_http_status(:not_found)
     record.update!(origin: "direct_share", status: "completed")

@@ -16,14 +16,15 @@ class OutcomesController < TeamAccessController
     render_error(result)
   end
 
-  private
-
   ERRORS = {
     blank: [ "対応結果を入力してください。", :unprocessable_content ],
     invalid_categories: [ "追加カテゴリを選び直してください。", :unprocessable_content ],
     new_replies: [ "新しい返信が届きました。返信を読んでから、対応結果を確定してください。", :conflict ],
     conflict: [ "すでに別の内容で完結しています。今回の入力は保存されていません。", :conflict ]
   }.freeze
+  private_constant :ERRORS
+
+  private
 
   def redirect_to_record
     redirect_to team_record_path(@team, @record, record_list_options),
@@ -44,7 +45,8 @@ class OutcomesController < TeamAccessController
     @body = fields[:body]
     @additional_category_ids = fields[:additional_category_ids]
     @record.complete_consultation!(membership: @membership, body: @body,
-                                   additional_category_ids: @additional_category_ids, seen_reply_id: fields[:seen_reply_id])
+                                   additional_category_ids: @additional_category_ids,
+                                   seen_reply_id: fields[:seen_reply_id])
   end
 
   def render_error(result)

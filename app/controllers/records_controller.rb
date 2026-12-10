@@ -47,8 +47,7 @@ class RecordsController < TeamAccessController
       load_detail
       render :show, status: :unprocessable_content
     else
-      redirect_to team_record_path(@team, @record, record_list_options),
-                  status: :see_other, notice: notice
+      redirect_to team_record_path(@team, @record, record_list_options), status: :see_other, notice: notice
     end
   end
 

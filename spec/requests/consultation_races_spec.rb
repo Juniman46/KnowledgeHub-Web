@@ -2,6 +2,7 @@ require "rails_helper"
 
 RSpec.describe "別のメンバーが同時期に返信と完結を入力する", type: :request do
   let(:team) { Team.create!(name: "時計係") }
+  let(:password) { "consultation-race-test-password" }
   let(:owner) { join("相談者") }
   let(:colleague) { join("返信者") }
   let(:author_session) { sign_in(owner) }
@@ -90,22 +91,29 @@ RSpec.describe "別のメンバーが同時期に返信と完結を入力する"
   def expect_review(advice_text)
     expect(author_session.response).to have_http_status(:conflict)
     page = document(author_session)
+    expect_review_options(page, advice_text)
+    expect_retained_fields(page)
+    expect(record.reload).to have_attributes(status: "open", outcome_entry: nil)
+  end
+
+  def expect_review_options(page, advice_text)
     expect(page.text).to include(colleague.user.display_name, advice_text, "内容を見直す")
     expect(page.at_css("input[type=submit]")["value"]).to eq("このまま完結する")
+  end
+
+  def expect_retained_fields(page)
     expect(page.at_css("textarea[name='outcome[body]']").text.strip).to eq(result)
     expect(page.at_css("input[type=checkbox][value='#{extra.id}']")["checked"]).to be_present
-    expect(record.reload.status).to eq("open")
-    expect(record.outcome_entry).to be_nil
   end
 
   def join(name)
-    user = create(:user, display_name: name, email_verified_at: Time.current)
+    user = create(:user, display_name: name, password: password, email_verified_at: Time.current)
     team.memberships.create!(user: user, role: "member", joined_at: 1.day.ago, welcome_seen_at: Time.current)
   end
 
   def sign_in(member)
     actor = ActionDispatch::Integration::Session.new(Rails.application)
-    actor.post session_path, params: { email: member.user.email, password: member.user.password }
+    actor.post session_path, params: { email: member.user.email, password: password }
     expect(actor.response).to have_http_status(:see_other)
     actor
   end
