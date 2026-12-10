@@ -1,7 +1,12 @@
-<% last_reply = replies ? replies.map(&:id).max : @record.record_entries.where(kind: "reply").maximum(:id) %>
+<% activity = if replies
+                ReplyActivity.from_entries(replies.reject { |reply| reply.author_membership_id == @membership.id })
+              else
+                ReplyActivity.for_scope(@record.replies.where.not(author_membership_id: @membership.id))
+              end %>
 <div class="consultation-updates" data-controller="consultation-updates"
      data-consultation-updates-url-value="<%= team_record_consultation_updates_path(@team, @record) %>"
-     data-consultation-updates-last-reply-value="<%= last_reply.to_i %>"
+     data-consultation-updates-last-reply-value="<%= activity[:latest_reply_id] %>"
+     data-consultation-updates-last-version-value="<%= activity[:latest_reply_version_id] %>"
      data-action="visibilitychange@document->consultation-updates#visibilityChanged">
   <span role="status" data-consultation-updates-target="notice"></span>
   <%= link_to "最新の相談を別タブで確認", team_record_path(@team, @record, record_list_options),

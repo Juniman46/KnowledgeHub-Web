@@ -206,7 +206,9 @@ RSpec.describe "相談を対応結果で完結する", type: :request do
   end
 
   def submit(body = result_body)
-    post submit_path, params: { outcome: { body: body, seen_reply_id: record.replies.maximum(:id) } }
+    get new_path
+    marker = html.at_css("input[name='outcome[reply_review]']")&.[]("value")
+    post submit_path, params: { outcome: { body: body, reply_review: marker } }
   end
 
   def log_in(member)

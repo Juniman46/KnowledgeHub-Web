@@ -4,6 +4,7 @@ resources :teams, only: [] do
     post "replies", to: "records#create_reply", as: :replies
     post "addenda", to: "records#create_addendum", as: :addenda
     resources :entries, only: [] do
+      resource :correction, only: %i[show edit update], controller: "entry_corrections"
       resource :helpful_reaction, only: %i[create destroy]
     end
     resources :photos, only: %i[show destroy], controller: "record_photos" do
@@ -19,5 +20,6 @@ resources :teams, only: [] do
     resource :progress_note, only: %i[edit update]
     resource :consultation_updates, only: :show, controller: "consultation_updates"
     resource :outcome, only: %i[new create]
+    resource :withdrawal, only: %i[show destroy], controller: "consultation_withdrawals"
   end
 end

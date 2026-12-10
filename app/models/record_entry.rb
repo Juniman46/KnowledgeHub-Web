@@ -1,10 +1,16 @@
 class RecordEntry < ApplicationRecord
+  include CorrectableEntry
+
   belongs_to :record
   belongs_to :author_membership, class_name: "Membership"
   has_many :entry_versions, foreign_key: :entry_id, inverse_of: :entry
   has_one :latest_version, -> { order(version_no: :desc) }, class_name: "EntryVersion", foreign_key: :entry_id
 
   validates :author_name, :kind, :published_at, presence: true
+
+  def author_signature
+    author_membership.left_at? ? "#{author_name}（退会）" : author_name
+  end
 
   def self.publish!(record:, membership:, kind:, body:, submission_key: nil)
     scope = record.record_entries.where(author_membership: membership, kind: kind)

@@ -19,7 +19,8 @@ class OutcomesController < TeamAccessController
   ERRORS = {
     blank: [ "対応結果を入力してください。", :unprocessable_content ],
     invalid_categories: [ "追加カテゴリを選び直してください。", :unprocessable_content ],
-    new_replies: [ "新しい返信が届きました。返信を読んでから、対応結果を確定してください。", :conflict ],
+    new_replies: [ "返信が追加・訂正されました。最新の内容を読んでから、対応結果を確定してください。", :conflict ],
+    changed_actor: [ "完結できる担当者が変わりました。今回の入力は保存されていません。", :conflict ],
     conflict: [ "すでに別の内容で完結しています。今回の入力は保存されていません。", :conflict ]
   }.freeze
   private_constant :ERRORS
@@ -37,7 +38,7 @@ class OutcomesController < TeamAccessController
 
   def outcome_fields
     fields = params[:outcome]
-    fields.is_a?(ActionController::Parameters) ? fields.permit(:body, :seen_reply_id, additional_category_ids: []) : {}
+    fields.is_a?(ActionController::Parameters) ? fields.permit(:body, :reply_review, additional_category_ids: []) : {}
   end
 
   def complete_outcome
@@ -46,12 +47,12 @@ class OutcomesController < TeamAccessController
     @additional_category_ids = fields[:additional_category_ids]
     @record.complete_consultation!(membership: @membership, body: @body,
                                    additional_category_ids: @additional_category_ids,
-                                   seen_reply_id: fields[:seen_reply_id])
+                                   reply_review: fields[:reply_review])
   end
 
   def render_error(result)
     message, status = ERRORS.fetch(result)
-    @conflict = result == :conflict || @record.completed?
+    @conflict = %i[conflict changed_actor].include?(result) || @record.completed?
     @new_replies = result == :new_replies
     load_review_replies unless @conflict
     flash.now[:alert] = message
@@ -59,6 +60,6 @@ class OutcomesController < TeamAccessController
   end
 
   def load_review_replies
-    @review_replies = @record.replies.preload(:latest_version).load
+    @review_replies = @record.replies.preload(:latest_version, :author_membership).load
   end
 end

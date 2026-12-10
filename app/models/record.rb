@@ -1,7 +1,8 @@
 class Record < ApplicationRecord
   include ConsultationCompletion
+  include ConsultationWithdrawal
 
-  # The detail page shows the first original and the latest reply/outcome.
+  # The detail page shows the published original (including corrections) and the latest reply/outcome.
   # An open card can also show the latest original in its summary.
   KEYWORD_MATCH = <<~SQL.squish.freeze
     records.title ILIKE :pattern OR EXISTS (
@@ -12,7 +13,8 @@ class Record < ApplicationRecord
             SELECT 1 FROM record_entries AS outcome WHERE outcome.record_id = records.id AND outcome.kind = 'outcome'
           )
         ) AND (
-          SELECT body FROM entry_versions WHERE entry_id = entry.id AND version_no = 1
+          SELECT body FROM entry_versions WHERE entry_id = entry.id AND (version_no = 1 OR correction_author_name IS NOT NULL)
+          ORDER BY version_no DESC LIMIT 1
         ) ILIKE :pattern)
         OR ((
           (entry.kind = 'original' AND records.status <> 'completed') OR

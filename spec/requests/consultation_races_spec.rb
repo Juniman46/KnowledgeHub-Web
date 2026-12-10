@@ -27,7 +27,7 @@ RSpec.describe "別のメンバーが同時期に返信と完結を入力する"
 
   it "先に完結した場合は返信本文を編集して追記でき、何も保存せず中止する選択肢もある" do
     draft = reply_fields
-    complete(seen_reply_id)
+    complete(reply_review)
     reply_session.post reply_url, params: { reply: draft }
     expect(reply_session.response).to have_http_status(:conflict)
     page = document(reply_session)
@@ -50,17 +50,17 @@ RSpec.describe "別のメンバーが同時期に返信と完結を入力する"
 
   it "先に返信が届くたびに本文・追加カテゴリを保って再確認し、確定後の返信・結果の再送も重複しない" do
     first_draft = reply_fields
-    previous = seen_reply_id
+    previous = reply_review
     reply_session.post reply_url, params: { reply: first_draft }
     complete(previous)
     expect_review(advice)
-    previous = seen_reply_id
+    previous = reply_review
     reply_session.get detail
     reply_session.post reply_url, params: { reply: reply_fields.merge(body: "受付に予備が2つありました。") }
     complete(previous)
     expect_review("受付に予備が2つありました。")
 
-    final_seen_id = seen_reply_id
+    final_seen_id = reply_review
     2.times { complete(final_seen_id, body: "受付の予備電池で動きました。") }
     expect(URI.parse(author_session.response.location).request_uri).to eq(detail)
     reply_session.post reply_url, params: { reply: first_draft }
@@ -68,6 +68,47 @@ RSpec.describe "別のメンバーが同時期に返信と完結を入力する"
     expect(record.replies.count).to eq(2)
     expect(record.addenda).to be_empty
     expect(record.record_entries.where(kind: "outcome").sole.latest_version.body).to eq("受付の予備電池で動きました。")
+  end
+
+  it "完結文の入力中に既存の返信が訂正された場合、訂正後の版を読んでから確定できる" do
+    reply_session.post reply_url, params: { reply: reply_fields }
+    author_session.get new_team_record_outcome_path(team, record, filters)
+    expect(document(author_session).text).to include(advice)
+    original_review = reply_review
+    reply = record.replies.sole
+    corrected = "受付にあるのは充電器でした。"
+    correction = { body: corrected, base_version: 1 }
+    reply_session.patch team_record_entry_correction_path(team, record, reply), params: { correction: correction }
+    expect(reply_session.response).to have_http_status(:see_other)
+    complete(original_review)
+    expect_review(corrected)
+    complete(reply_review)
+    expect(author_session.response).to have_http_status(:see_other)
+    expect(record.reload.outcome_entry.published_version.body).to eq(result)
+  end
+
+  it "返信のある旧フォームでは最新の返信IDを渡しても確認なしに完結しない" do
+    reply_session.post reply_url, params: { reply: reply_fields }
+    input = { body: result, seen_reply_id: record.replies.sole.id, additional_category_ids: [ extra.id ] }
+    author_session.post outcome_url, params: { outcome: input }
+    expect_review(advice)
+    complete(reply_review)
+    expect(author_session.response).to have_http_status(:see_other)
+  end
+
+  it "本人が相談を取り下げると入力中の画面は更新通知を取得できず、古い完結フォームから復元できない" do
+    original_review = reply_review
+    withdrawal = team_record_withdrawal_path(team, record)
+    author_session.get withdrawal
+    confirmation = document(author_session).at_css("input[name=confirmation]")["value"]
+    author_session.delete withdrawal, params: { confirmation: confirmation }
+    expect(author_session.response).to have_http_status(:see_other)
+    reply_session.get team_record_consultation_updates_path(team, record)
+    expect(reply_session.response).to have_http_status(:not_found)
+    expect { complete(original_review) }.not_to change(RecordEntry, :count)
+    expect(author_session.response).to have_http_status(:not_found)
+    expect(record.reload.status).to eq("withdrawn")
+    expect(record.record_entries).to be_empty
   end
 
   def document(actor)
@@ -79,12 +120,12 @@ RSpec.describe "別のメンバーが同時期に返信と完結を入力する"
     { body: advice, submission_key: key }
   end
 
-  def seen_reply_id
-    document(author_session).at_css("input[name='outcome[seen_reply_id]']")["value"]
+  def reply_review
+    document(author_session).at_css("input[name='outcome[reply_review]']")["value"]
   end
 
   def complete(seen, body: result)
-    fields = { body: body, seen_reply_id: seen, additional_category_ids: [ extra.id ] }
+    fields = { body: body, reply_review: seen, additional_category_ids: [ extra.id ] }
     author_session.post outcome_url, params: { outcome: fields }
   end
 

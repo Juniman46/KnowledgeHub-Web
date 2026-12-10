@@ -5,7 +5,7 @@ const retryInterval = 30000
 
 export default class extends Controller {
   static targets = ["notice", "review"]
-  static values = { url: String, lastReply: Number }
+  static values = { url: String, lastReply: Number, lastVersion: Number }
 
   connect() {
     this.finished = false
@@ -50,9 +50,11 @@ export default class extends Controller {
       if (update.completed) {
         this.showNotice("相談が完結しました。")
         this.finished = true
-      } else if (update.latest_reply_id > this.lastReplyValue) {
+      } else if (update.latest_reply_id > this.lastReplyValue || update.latest_reply_version_id > this.lastVersionValue) {
+        const message = update.latest_reply_id > this.lastReplyValue ? "新しい返信が届きました。" : "返信が訂正されました。"
         this.lastReplyValue = update.latest_reply_id
-        this.showNotice("新しい返信が届きました。")
+        this.lastVersionValue = update.latest_reply_version_id
+        this.showNotice(message)
       }
     } catch {
       delay = retryInterval

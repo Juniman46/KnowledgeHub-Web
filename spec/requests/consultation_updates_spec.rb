@@ -11,15 +11,29 @@ RSpec.describe "入力中の相談の更新通知", type: :request do
   it "現在の相談に届いた他の所属の返信と完結を本文なしで返す" do
     login(author)
     get updates_path
-    expect(response.parsed_body).to eq("latest_reply_id" => 0, "completed" => false)
+    expect_activity
     reply = publish("reply", reader)
     publish("progress", author)
     get updates_path
-    expect(response.parsed_body).to eq("latest_reply_id" => reply.id, "completed" => false)
+    expect_activity(reply: reply)
     record.update!(status: "completed")
     get updates_path
-    expect(response.parsed_body).to eq("latest_reply_id" => reply.id, "completed" => true)
+    expect_activity(reply: reply, completed: true)
     expect(response.headers.fetch("Cache-Control")).to include("no-store")
+  end
+
+  it "古い返信の訂正を新しい投稿と区別し、表示済みの版と比較できる" do
+    first = publish("reply", reader)
+    last = publish("reply", reader)
+    signaled_version = last.latest_version.id
+    login(author)
+    get team_record_path(team, record)
+    panel = Nokogiri::HTML(response.body).at_css("[data-controller='consultation-updates']")
+    expect(panel["data-consultation-updates-last-version-value"]).to eq(signaled_version.to_s)
+    first.correct_body!(member: reader, body: "訂正した助言", base_version: 1)
+    get updates_path
+    expect_activity(reply: last, version: first.reload.latest_version.id)
+    expect(response.parsed_body.fetch("latest_reply_version_id")).to be > signaled_version
   end
 
   it "自分が投稿した返信と別の相談には通知しない" do
@@ -29,7 +43,7 @@ RSpec.describe "入力中の相談の更新通知", type: :request do
     RecordEntry.publish!(record: other, membership: author, kind: "reply", body: "異なる案件の助言")
     login(reader)
     get updates_path
-    expect(response.parsed_body).to eq("latest_reply_id" => 0, "completed" => false)
+    expect_activity
   end
 
   it "未ログインと未確認の所属にはポーリング結果を返さない" do
@@ -71,5 +85,10 @@ RSpec.describe "入力中の相談の更新通知", type: :request do
 
   def updates_path
     team_record_consultation_updates_path(team, record)
+  end
+
+  def expect_activity(reply: nil, version: reply&.latest_version&.id, completed: false)
+    expect(response.parsed_body).to eq("latest_reply_id" => reply&.id.to_i, "latest_reply_version_id" => version.to_i,
+                                       "completed" => completed)
   end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -82,6 +82,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_000000) do
     t.text "edit_reason"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "correction_author_name"
     t.index ["editor_membership_id"], name: "index_entry_versions_on_editor_membership_id"
     t.index ["entry_id", "version_no"], name: "index_entry_versions_on_entry_id_and_version_no", unique: true
   end

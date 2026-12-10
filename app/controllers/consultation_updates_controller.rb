@@ -4,6 +4,6 @@ class ConsultationUpdatesController < TeamAccessController
   def show
     record = @team.records.where(origin: "consultation", status: %w[open completed]).find(params[:record_id])
     replies = record.record_entries.where(kind: "reply").where.not(author_membership_id: @membership.id)
-    render json: { latest_reply_id: replies.maximum(:id).to_i, completed: record.completed? }
+    render json: ReplyActivity.for_scope(replies).merge(completed: record.completed?)
   end
 end

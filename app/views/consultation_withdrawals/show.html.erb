@@ -1,0 +1,16 @@
+<% content_for :title, "相談の取り下げ｜ナレハブ" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<main class="records-page consultation-page">
+  <p class="records-team"><%= @team.name %></p>
+  <h1>この相談を取り下げますか？</h1>
+  <% if flash[:alert] %>
+    <p role="alert"><%= flash[:alert] %></p>
+  <% end %>
+  <h2><%= @record.title %></h2>
+  <p>相談本文・写真・仲間の返信・対応メモ・対応結果・追記をまとめて取り下げます。チームの一覧と検索から消え、以前のリンクからも開けなくなります。この操作は元に戻せません。</p>
+  <%= link_to "取り下げずに相談へ戻る", team_record_path(@team, @record, record_list_options), class: "records-back" %>
+  <%= form_with url: team_record_withdrawal_path(@team, @record, record_list_options), method: :delete do |f| %>
+    <%= hidden_field_tag :confirmation, @record.withdrawal_confirmation(@membership) %>
+    <%= f.submit "この相談と関連する投稿を取り下げる" %>
+  <% end %>
+</main>

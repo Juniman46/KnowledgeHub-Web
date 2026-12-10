@@ -9,6 +9,7 @@ from playwright.sync_api import expect
 TEAM = "通知確認チーム"
 TITLE = "貸出備品の確認"
 ADVICE = "備品の裏側に型番が書かれています。"
+CORRECTED_ADVICE = "備品の底面に型番が書かれています。"
 RESULT = "購入店に確認して、交換窓口が分かりました。"
 FOLLOWUP = "型番を窓口に伝えました。現在返事を待っています。"
 
@@ -89,6 +90,15 @@ def check_consultation_updates(browser):
     reader.get_by_role("button", name="返信する", exact=True).click()
     expect(reader.get_by_text(ADVICE, exact=True)).to_be_visible()
     latest = review_notification(writer, result, RESULT, "新しい返信が届きました。", ADVICE)
+    latest.close()
+
+    enter_draft(result, RESULT)
+    item = reader.get_by_role("listitem").filter(has=reader.get_by_text(ADVICE, exact=True))
+    item.get_by_role("link", name="この投稿を訂正する", exact=True).click()
+    reader.get_by_label("訂正後の本文", exact=True).fill(CORRECTED_ADVICE)
+    reader.get_by_role("button", name="訂正を保存する", exact=True).click()
+    expect(reader.get_by_text(CORRECTED_ADVICE, exact=True)).to_be_visible()
+    latest = review_notification(writer, result, RESULT, "返信が訂正されました。", CORRECTED_ADVICE)
 
     enter_draft(reply, FOLLOWUP)
     latest.get_by_role("link", name="対応結果を記録する", exact=True).click()

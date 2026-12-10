@@ -4,6 +4,9 @@
   <p class="records-team"><%= @team.name %></p>
   <h1>対応結果を記録する</h1>
   <p><%= @record.title %></p>
+  <% if !@conflict && @record.opened_by_membership_id != @membership.id %>
+    <p>この相談は代理で完結します。対応結果にはあなたの名前が記録されます。</p>
+  <% end %>
   <% if flash[:alert] %><p id="outcome-error" role="alert"><%= flash[:alert] %></p><% end %>
   <% if @conflict %>
     <% if @body.present? %>
@@ -22,7 +25,7 @@
       </section>
     <% end %>
     <%= form_with scope: :outcome, url: team_record_outcome_path(@team, @record, record_list_options) do |f| %>
-      <%= f.hidden_field :seen_reply_id, value: @review_replies.map(&:id).max || 0 %>
+      <%= f.hidden_field :reply_review, value: OutcomeReplyReview.issue(@record, @membership, @review_replies) %>
       <% primary = @record.primary_category %>
       <% if primary %><p>主カテゴリ · <%= primary.name %></p><% end %>
       <%= render "records/additional_categories", form: f,
