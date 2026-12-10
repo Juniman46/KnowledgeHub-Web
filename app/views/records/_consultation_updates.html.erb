@@ -1,0 +1,10 @@
+<% last_reply = replies ? replies.map(&:id).max : @record.record_entries.where(kind: "reply").maximum(:id) %>
+<div class="consultation-updates" data-controller="consultation-updates"
+     data-consultation-updates-url-value="<%= team_record_consultation_updates_path(@team, @record) %>"
+     data-consultation-updates-last-reply-value="<%= last_reply.to_i %>"
+     data-action="visibilitychange@document->consultation-updates#visibilityChanged">
+  <span role="status" data-consultation-updates-target="notice"></span>
+  <%= link_to "最新の相談を別タブで確認", team_record_path(@team, @record, record_list_options),
+              target: "_blank", rel: "noopener", hidden: true,
+              data: { consultation_updates_target: "review", turbo: false } %>
+</div>

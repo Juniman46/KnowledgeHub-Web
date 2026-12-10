@@ -4,14 +4,14 @@ module ConsultationCompletion
   end
   alias progress_editable_by? open_consultation_by?
 
-  def complete_consultation!(membership:, body:, additional_category_ids: nil)
+  def complete_consultation!(membership:, body:, additional_category_ids: nil, seen_reply_id: nil)
     membership.with_lock do
       lock!
       raise ActiveRecord::RecordNotFound unless consultation_owner?(membership)
 
       selection = AdditionalCategorySelection.new(additional_category_ids || self.additional_category_ids,
                                                   primary_id: primary_record_category&.category_id)
-      complete_outcome(membership, body, selection)
+      complete_outcome(membership, body, selection, seen_reply_id)
     end
   end
 
@@ -21,13 +21,19 @@ module ConsultationCompletion
     consultation? && opened_by_membership_id == membership.id && team_id == membership.team_id && !membership.left_at?
   end
 
-  def complete_outcome(membership, body, selection)
+  def complete_outcome(membership, body, selection, seen_reply_id)
     return :invalid_categories unless selection.valid?
     return replay_outcome(body, selection) if completed?
     raise ActiveRecord::RecordNotFound unless status == "open"
     return :blank unless body.is_a?(String) && body.present?
 
+    return :new_replies unless replies_reviewed?(seen_reply_id)
+
     publish_outcome(membership, body, selection)
+  end
+
+  def replies_reviewed?(seen_reply_id)
+    (seen_reply_id.presence || "0").to_s == (replies.maximum(:id) || 0).to_s
   end
 
   def publish_outcome(membership, body, selection)

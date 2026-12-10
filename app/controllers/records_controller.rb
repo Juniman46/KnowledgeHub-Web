@@ -40,12 +40,15 @@ class RecordsController < TeamAccessController
 
   def save_entry(form, notice)
     @record = @team.records.find(params[:record_id])
-    if form.save(@record, @membership)
-      redirect_to team_record_path(@team, @record, record_list_options),
-                  status: :see_other, notice: notice
-    else
+    case form.save(@record, @membership)
+    when :closed
+      render :closed_reply, status: :conflict
+    when false
       load_detail
       render :show, status: :unprocessable_content
+    else
+      redirect_to team_record_path(@team, @record, record_list_options),
+                  status: :see_other, notice: notice
     end
   end
 

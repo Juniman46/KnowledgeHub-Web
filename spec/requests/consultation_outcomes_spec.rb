@@ -206,7 +206,7 @@ RSpec.describe "相談を対応結果で完結する", type: :request do
   end
 
   def submit(body = result_body)
-    post submit_path, params: { outcome: { body: body } }
+    post submit_path, params: { outcome: { body: body, seen_reply_id: record.replies.maximum(:id) } }
   end
 
   def log_in(member)

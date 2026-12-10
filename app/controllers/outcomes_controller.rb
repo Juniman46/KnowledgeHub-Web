@@ -6,22 +6,24 @@ class OutcomesController < TeamAccessController
     return head :not_found unless @record.open_consultation_by?(@membership)
 
     @additional_category_ids = @record.additional_category_ids
+    load_review_replies
   end
 
   def create
-    case complete_outcome
-    when :completed, :already_completed
-      redirect_to_record
-    when :blank
-      render_error("対応結果を入力してください。", :unprocessable_content)
-    when :invalid_categories
-      render_error("追加カテゴリを選び直してください。", :unprocessable_content)
-    when :conflict
-      render_error("すでに別の内容で完結しています。今回の入力は保存されていません。", :conflict)
-    end
+    result = complete_outcome
+    return redirect_to_record if %i[completed already_completed].include?(result)
+
+    render_error(result)
   end
 
   private
+
+  ERRORS = {
+    blank: [ "対応結果を入力してください。", :unprocessable_content ],
+    invalid_categories: [ "追加カテゴリを選び直してください。", :unprocessable_content ],
+    new_replies: [ "新しい返信が届きました。返信を読んでから、対応結果を確定してください。", :conflict ],
+    conflict: [ "すでに別の内容で完結しています。今回の入力は保存されていません。", :conflict ]
+  }.freeze
 
   def redirect_to_record
     redirect_to team_record_path(@team, @record, record_list_options),
@@ -34,7 +36,7 @@ class OutcomesController < TeamAccessController
 
   def outcome_fields
     fields = params[:outcome]
-    fields.is_a?(ActionController::Parameters) ? fields.permit(:body, additional_category_ids: []) : {}
+    fields.is_a?(ActionController::Parameters) ? fields.permit(:body, :seen_reply_id, additional_category_ids: []) : {}
   end
 
   def complete_outcome
@@ -42,12 +44,19 @@ class OutcomesController < TeamAccessController
     @body = fields[:body]
     @additional_category_ids = fields[:additional_category_ids]
     @record.complete_consultation!(membership: @membership, body: @body,
-                                   additional_category_ids: @additional_category_ids)
+                                   additional_category_ids: @additional_category_ids, seen_reply_id: fields[:seen_reply_id])
   end
 
-  def render_error(message, status)
-    @conflict = status == :conflict
+  def render_error(result)
+    message, status = ERRORS.fetch(result)
+    @conflict = result == :conflict || @record.completed?
+    @new_replies = result == :new_replies
+    load_review_replies unless @conflict
     flash.now[:alert] = message
     render :new, status: status
+  end
+
+  def load_review_replies
+    @review_replies = @record.replies.preload(:latest_version).load
   end
 end

@@ -8,6 +8,9 @@
   <p class="records-team"><%= @team.name %></p>
   <p><%= @record.primary_category&.name %> · <%= @record.completed? ? "完結済み" : "相談中" %></p>
   <h1><%= @record.title %></h1>
+  <% if @record.consultation? && @record.status == "open" && !@reply_form %>
+    <%= render "records/consultation_updates", replies: @replies %>
+  <% end %>
   <% if (@record.consultation? || outcome.nil?) && (entry = @record.original_entry) %>
     <section class="record-section">
       <h2><%= @record.consultation? ? "相談の原文" : "共有の原文" %></h2>
@@ -35,6 +38,7 @@
       <% if @reply_form %>
         <%= form_with model: @reply_form, scope: :reply, url: team_record_replies_path(@team, @record, record_list_options) do |f| %>
           <%= f.hidden_field :submission_key, value: @reply_form.key_for_form %>
+          <%= render "records/consultation_updates", replies: @replies %>
           <%= f.label :body, "返信の本文" %>
           <% if @reply_form.errors.any? %>
             <p id="reply-error" role="alert"><%= @reply_form.errors.messages.values.flatten.join(" ") %></p>
