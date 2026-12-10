@@ -1,5 +1,9 @@
 Rails.application.routes.draw do
   root "home#index"
+  get "terms", to: "public_information#terms"
+  get "privacy", to: "public_information#privacy"
+  get "contact", to: "public_information#contact"
+  get "sitemap", to: "public_information#sitemap"
   resource :registration, only: %i[new create] do
     get :pending, on: :member
     patch :correct_email, on: :member
