@@ -1,18 +1,19 @@
 module ConsultationCompletion
   def open_consultation_by?(membership)
-    status == "open" && completion_actor?(membership)
+    status == "open" && ConsultationAccess.completion_actor?(self, membership)
   end
 
   def progress_editable_by?(membership)
-    status == "open" && consultation_owner?(membership)
+    status == "open" && ConsultationAccess.owner?(self, membership)
   end
 
   def complete_consultation!(membership:, body:, additional_category_ids: nil, reply_review: nil, proposal: nil)
     membership.with_lock do
       lock!
       marker = OutcomeReplyReview.read(self, membership, reply_review)
-      next lost_completion_rights(membership, marker) unless completion_actor?(membership)
+      next lost_completion_rights(membership, marker) unless ConsultationAccess.completion_actor?(self, membership)
 
+      body = proposal.body if proposal
       selection = AdditionalCategorySelection.new(additional_category_ids || self.additional_category_ids,
                                                   primary_id: primary_record_category&.category_id)
       complete_outcome(membership, body, selection, marker, proposal)
@@ -20,22 +21,6 @@ module ConsultationCompletion
   end
 
   private
-
-  def active_consultation_member?(membership)
-    consultation? && team_id == membership.team_id && !membership.left_at?
-  end
-
-  def consultation_owner?(membership)
-    active_consultation_member?(membership) && opened_by_membership_id == membership.id
-  end
-
-  def completion_actor?(membership)
-    return false unless active_consultation_member?(membership)
-    return true if opened_by_membership_id == membership.id
-    return false unless opened_by_membership.left_at?
-
-    membership.role == "representative" || replies.last&.author_membership_id == membership.id
-  end
 
   def complete_outcome(membership, body, selection, marker, proposal)
     return :invalid_categories unless selection.valid?
@@ -49,7 +34,7 @@ module ConsultationCompletion
   end
 
   def lost_completion_rights(membership, marker)
-    return :changed_actor if marker && status == "open" && active_consultation_member?(membership)
+    return :changed_actor if marker && status == "open" && ConsultationAccess.active_member?(self, membership)
 
     raise ActiveRecord::RecordNotFound
   end

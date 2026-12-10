@@ -70,7 +70,7 @@ class OutcomesController < TeamAccessController
 
   def complete_outcome
     @proposal&.verify_selection!(@selected_ids)
-    @record.complete_consultation!(membership: @membership, body: @proposal ? @proposal.body : @body,
+    @record.complete_consultation!(membership: @membership, body: @body,
                                    additional_category_ids: @additional_category_ids,
                                    reply_review: @reply_review, proposal: @proposal)
   end
