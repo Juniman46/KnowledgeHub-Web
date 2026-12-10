@@ -6,6 +6,9 @@
     <p class="records-team"><%= @team.name %></p>
     <h1>チームの記録</h1>
   </header>
+  <% if flash[:notice].present? %>
+    <p role="status"><%= flash[:notice] %></p>
+  <% end %>
 
   <div class="records-toolbar">
     <nav class="records-categories" aria-label="記録のカテゴリ">

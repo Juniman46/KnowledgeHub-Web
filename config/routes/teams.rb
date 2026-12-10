@@ -19,5 +19,6 @@ resources :teams, only: [] do
     post :publish_share, on: :collection, to: "direct_shares#create"
     resource :progress_note, only: %i[edit update]
     resource :outcome, only: %i[new create]
+    resource :withdrawal, only: %i[show destroy], controller: "consultation_withdrawals"
   end
 end

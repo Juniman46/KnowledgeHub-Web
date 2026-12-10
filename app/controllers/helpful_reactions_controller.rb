@@ -25,7 +25,7 @@ class HelpfulReactionsController < TeamAccessController
   end
 
   def reaction_target
-    @record = @team.records.where(status: "completed").find(params[:record_id])
+    @record = @team.records.where(status: "completed").lock.find(params[:record_id])
     @record.record_entries.where(kind: HelpfulReaction::TARGET_KINDS).find(params[:entry_id])
   end
 end
