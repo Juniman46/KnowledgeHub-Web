@@ -40,7 +40,7 @@ class DirectShareForm < RecordPostForm
   end
 
   def category_selection
-    AdditionalCategorySelection.new(@additional_category_ids, primary_id: category_id)
+    AdditionalCategorySelection.new(@additional_category_ids, primary_id: category&.id)
   end
 
   def available_additional_categories

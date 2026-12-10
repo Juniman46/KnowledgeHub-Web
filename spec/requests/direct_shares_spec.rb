@@ -73,7 +73,9 @@ RSpec.describe "相談を経ずに対応結果を共有する", type: :request d
 
     it "二重選択や再送でも、主・追加カテゴリのどちらからも同じ記録と追記を開ける" do
       open_from_list
-      token = preview(form_input.merge(additional_category_ids: [ category.id, customer.id, customer.id ]))
+      input = form_input.merge(category_id: "0#{category.id}",
+                               additional_category_ids: [ category.id, customer.id, customer.id ])
+      token = preview(input)
       expect { 2.times { publish(token) } }.to change(Record, :count).by(1).and change(RecordCategory, :count).by(2)
       saved = team.records.sole
       expect(saved.primary_category).to eq(category)
