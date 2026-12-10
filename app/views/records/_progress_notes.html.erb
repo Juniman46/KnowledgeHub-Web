@@ -1,4 +1,4 @@
-<% notes = record.progress_notes.preload(:latest_version).load %>
+<% notes = record.progress_notes.preload(:latest_version, :author_membership).load %>
 <% if notes.any? || record.progress_editable_by?(membership) %>
   <section class="record-section">
     <h2>対応経過</h2>

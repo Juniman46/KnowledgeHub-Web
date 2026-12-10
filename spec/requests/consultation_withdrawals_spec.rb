@@ -102,6 +102,43 @@ RSpec.describe "相談の取り下げ", type: :request do
     expect(record.record_entries.reload).to be_empty
   end
 
+  it "確認後に下書きを作成・更新すると、本人がもう一度確認するまで新しい本文を残す" do
+    first = confirmation
+    published_at = record.reload.updated_at
+    draft = Draft.create!(record: record, owner_membership: author, purpose: "progress", body: "途中の対応")
+    delete withdrawal_path, params: { confirmation: first }
+    expect(response).to have_http_status(:unprocessable_content)
+    second = confirmation
+    draft.update!(body: "対応を確認中")
+    delete withdrawal_path, params: { confirmation: second }
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(draft.reload.body).to eq("対応を確認中")
+    expect(record.reload.updated_at).to eq(published_at)
+    delete withdrawal_path, params: { confirmation: confirmation }
+    expect(response).to have_http_status(:see_other)
+    expect(Draft.exists?(draft.id)).to be(false)
+  end
+
+  it "相談文の訂正前後の版を取り下げ、旧履歴と訂正画面からも読み書きできなくする" do
+    entry = record.original_entry
+    history = team_record_entry_correction_path(team, record, entry)
+    edit = edit_team_record_entry_correction_path(team, record, entry)
+    changed = "電池の規格を確認しました。#{SecureRandom.hex(6)}"
+    patch history, params: { correction: { body: changed, base_version: "1" } }
+    get history
+    expect(response.body).to include(changed, "電池を交換したいです。")
+    delete withdrawal_path, params: { confirmation: confirmation }
+    expect(response).to have_http_status(:see_other)
+    [ history, edit ].each do |path|
+      get path
+      expect(response).to have_http_status(:not_found)
+      expect(response.body).not_to include(changed)
+    end
+    patch history, params: { correction: { body: changed, base_version: "2" } }
+    expect(response).to have_http_status(:not_found)
+    expect(EntryVersion.exists?(entry_id: entry.id)).to be(false)
+  end
+
   it "チーム代表や他のメンバーには本人の確認リンクを表示せず、確認画面と確定も受け付けない" do
     token = confirmation
     reader.update!(role: "representative")
@@ -176,8 +213,9 @@ RSpec.describe "相談の取り下げ", type: :request do
   end
 
   def expect_erased
-    expect(record.reload).to have_attributes(status: "withdrawn", title: "取り下げ済み", photo: nil,
-                                            record_entries: be_empty, record_categories: be_empty)
+    expect(record.reload).to have_attributes(
+      status: "withdrawn", title: "取り下げ済み", photo: nil, record_entries: be_empty, record_categories: be_empty
+    )
     expect(Draft.where(record: record)).to be_empty
     expect([ EntryVersion.count, HelpfulReaction.count ]).to eq([ 0, 0 ])
   end

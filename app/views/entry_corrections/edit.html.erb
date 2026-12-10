@@ -1,0 +1,19 @@
+<% content_for :title, "投稿を訂正する｜ナレハブ" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<main class="records-page consultation-page">
+  <p class="records-team"><%= @team.name %></p>
+  <h1>投稿を訂正する</h1>
+  <p><%= @record.title %></p>
+  <% if flash[:alert] %><p id="correction-error" role="alert"><%= flash[:alert] %></p><% end %>
+  <% if @conflict %>
+    <h2>現在の本文</h2>
+    <p class="consultation-body"><%= @entry.displayed_version&.body %></p>
+  <% end %>
+  <%= form_with scope: :correction, method: :patch, url: team_record_entry_correction_path(@team, @record, @entry, record_list_options) do |f| %>
+    <%= f.hidden_field :base_version, value: @entry.latest_version.version_no %>
+    <%= f.label :body, "訂正後の本文" %>
+    <%= f.text_area :body, value: @body, required: true, rows: 4, aria: { describedby: ("correction-error" if flash[:alert]) } %>
+    <%= f.submit "訂正を保存する" %>
+  <% end %>
+  <%= link_to "記録に戻る", team_record_path(@team, @record, record_list_options), class: "records-back" %>
+</main>

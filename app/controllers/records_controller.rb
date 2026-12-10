@@ -6,8 +6,8 @@ class RecordsController < TeamAccessController
     records = @team.records.matching_keyword(record_list_options[:q]).includes(
       :primary_category, :photo,
       original_entry: :latest_version,
-      outcome_entry: :latest_version,
-      addenda: :latest_version
+      outcome_entry: %i[latest_version author_membership],
+      addenda: %i[latest_version author_membership]
     )
     records = records.where(id: RecordCategory.where(category_id: @category_id).select(:record_id)) if @category_id
     @records = order_records(records)
@@ -53,7 +53,7 @@ class RecordsController < TeamAccessController
     load_replies if @record.consultation?
     return unless @record.completed?
 
-    @addenda = @record.addenda.preload(:latest_version).load
+    @addenda = @record.addenda.preload(:latest_version, :author_membership).load
     load_helpful_reactions
     return if @addendum_form || !@record.accepts_addendum_from?(@membership)
 
@@ -68,7 +68,7 @@ class RecordsController < TeamAccessController
   end
 
   def load_replies
-    @replies = @record.replies.preload(:latest_version).load
+    @replies = @record.replies.preload(:latest_version, :author_membership).load
     @reply_form ||= ReplyForm.new(submission_key: SecureRandom.uuid) if @record.accepts_reply_from?(@membership)
   end
 

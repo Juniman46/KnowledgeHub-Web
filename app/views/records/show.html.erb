@@ -11,7 +11,7 @@
   <% if (@record.consultation? || outcome.nil?) && (entry = @record.original_entry) %>
     <section class="record-section">
       <h2><%= @record.consultation? ? "相談の原文" : "共有の原文" %></h2>
-      <%= render "entry_body", entry: entry, body: entry.entry_versions.find_by(version_no: 1)&.body %>
+      <%= render "entry_body", entry: entry, body: entry.displayed_version&.body %>
     </section>
   <% end %>
   <% if (photo = @record.photo) %>
@@ -49,11 +49,17 @@
     <%= render "records/progress_notes", record: @record, membership: @membership %>
   <% end %>
   <% if @record.open_consultation_by?(@membership) %>
+    <% if @record.opened_by_membership_id != @membership.id %>
+      <p>相談者が退会したため、代理で完結できます。</p>
+    <% end %>
     <p><%= link_to "対応結果を記録する", new_team_record_outcome_path(@team, @record, record_list_options) %></p>
   <% end %>
   <% if outcome %>
     <section class="record-section">
       <h2>対応結果</h2>
+      <% if @record.consultation? && outcome.author_membership_id != @record.opened_by_membership_id %>
+        <p>代理で完結した人</p>
+      <% end %>
       <%= render "entry_body", entry: outcome, body: outcome.latest_version&.body %>
       <%= render "helpful_reaction", record: @record, entry: outcome %>
     </section>

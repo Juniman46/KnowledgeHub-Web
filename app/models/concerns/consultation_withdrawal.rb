@@ -15,10 +15,8 @@ module ConsultationWithdrawal
       raise ActiveRecord::RecordNotFound unless withdrawable_by?(membership)
       next false unless Record.find_signed(confirmation.to_s, purpose: withdrawal_purpose(membership)) == self
 
-      blob = photo&.image&.blob
-      clear_consultation!
-      removed_blob = blob
-      true
+      removed_blob = clear_consultation!
+      :withdrawn
     end
   rescue StandardError => e
     retry_committed_purge!(removed_blob, e)
@@ -32,14 +30,16 @@ module ConsultationWithdrawal
     # Storage deletion happens after the database commit. Retry the private file without undoing the withdrawal.
     Rails.error.report(error, handled: true, context: { record_id: id })
     Rails.error.handle { blob.delete }
-    true
+    :withdrawn
   end
 
   def withdrawal_purpose(membership)
-    "withdraw-consultation-#{membership.id}-#{updated_at.utc.iso8601(6)}"
+    draft = Draft.where(record: self, owner_membership: membership, purpose: "progress").pick(:id, :lock_version)
+    [ "withdraw-consultation", membership.id, updated_at.utc.iso8601(6), *Array(draft) ].join("-")
   end
 
   def clear_consultation!
+    removed_blob = photo&.image&.blob
     photo&.destroy!
     Draft.where(record: self).delete_all
     EntryVersion.where(entry_id: record_entries.select(:id)).delete_all
@@ -47,5 +47,6 @@ module ConsultationWithdrawal
     record_categories.delete_all(:delete_all)
     # Keep the original submission key so a repeated post cannot recreate this consultation.
     update!(title: "取り下げ済み", status: "withdrawn")
+    removed_blob
   end
 end
