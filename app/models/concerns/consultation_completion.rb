@@ -20,12 +20,16 @@ module ConsultationCompletion
 
   private
 
+  def active_consultation_member?(membership)
+    consultation? && team_id == membership.team_id && !membership.left_at?
+  end
+
   def consultation_owner?(membership)
-    consultation? && opened_by_membership_id == membership.id && team_id == membership.team_id && !membership.left_at?
+    active_consultation_member?(membership) && opened_by_membership_id == membership.id
   end
 
   def completion_actor?(membership)
-    return false unless consultation? && team_id == membership.team_id && !membership.left_at?
+    return false unless active_consultation_member?(membership)
     return true if opened_by_membership_id == membership.id
     return false unless opened_by_membership.left_at?
 
