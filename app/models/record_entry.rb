@@ -1,4 +1,6 @@
 class RecordEntry < ApplicationRecord
+  include CorrectableEntry
+
   belongs_to :record
   belongs_to :author_membership, class_name: "Membership"
   has_many :entry_versions, foreign_key: :entry_id, inverse_of: :entry
