@@ -7,6 +7,7 @@ RSpec.describe "ログイン前のサービス案内", type: :request do
         get public_send(route)
         follow_link(document)
         expect_heading(document)
+        expect(Nokogiri::HTML(response.body).at_css("main").text).to include("Team Unlock")
         expect(follow_link("#{origin}に戻る")).to eq(public_send(route))
         expect_heading(origin)
       end
@@ -35,6 +36,16 @@ RSpec.describe "ログイン前のサービス案内", type: :request do
     follow_link("お問い合わせ")
     expect_heading("お問い合わせ")
     expect(follow_link("新規登録に戻る")).to eq(new_registration_path)
+  end
+
+  it "お問い合わせはログインせずにGoogleフォームの回答用リンクを確認できる" do
+    get contact_path
+    expect_heading("お問い合わせ")
+    form_link = Nokogiri::HTML(response.body).css("a[href]").find { |link| link.text.strip == "お問い合わせフォームを開く" }
+    expect(form_link).to be_present
+    full_url = %r{\Ahttps://docs\.google\.com/forms/d/(?:e/)?[\w-]+/viewform(?:\?.*)?\z}
+    short_url = %r{\Ahttps://forms\.gle/[\w-]+(?:\?.*)?\z}
+    expect(form_link["href"]).to match(full_url).or match(short_url)
   end
 
   it "許可していない戻り先を受け取っても、サイトマップに戻れる" do

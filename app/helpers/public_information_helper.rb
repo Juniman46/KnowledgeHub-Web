@@ -1,6 +1,6 @@
 module PublicInformationHelper
   def public_operator_name
-    "ナレハブの運営者"
+    "Team Unlock"
   end
 
   def public_link_options
@@ -10,9 +10,10 @@ module PublicInformationHelper
   end
 
   def public_return_link
-    origin = public_link_options[:from]
-    if action_name != "sitemap" && (origin.nil? || public_link_options[:via])
-      return link_to "サイトマップに戻る", sitemap_path(public_link_options.except(:via))
+    options = public_link_options
+    origin = options[:from]
+    if action_name != "sitemap" && (!origin || options[:via])
+      return link_to "サイトマップに戻る", sitemap_path(options.except(:via))
     end
 
     case origin
