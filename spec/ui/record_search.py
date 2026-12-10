@@ -1,4 +1,4 @@
-"""Verify mobile record search and opening a shared result from either category."""
+"""Verify mobile record search, category navigation, and helpful reactions."""
 
 import os
 import re
@@ -120,6 +120,46 @@ def check_additional_category(page):
         expect(page.get_by_text(body, exact=True)).to_be_visible()
 
 
+def check_helpful_reactions(page):
+    back = page.get_by_role("link", name="チームの記録に戻る", exact=True)
+    keyword = page.get_by_role("searchbox", name="キーワード", exact=True)
+    category = page.get_by_role("link", name=EQUIPMENT, exact=True)
+    link = page.get_by_role("link", name=TARGET_TITLE, exact=True)
+    card = page.locator(".record-card").filter(has=link)
+    back.click()
+    expect(category).to_have_attribute("aria-current", "true")
+    keyword.fill(KEYWORD)
+    page.get_by_role("button", name="検索", exact=True).click()
+    expect(page.locator(".record-card")).to_have_count(15)
+    expect(card.get_by_text("助かった 合計0件", exact=True)).to_be_visible()
+    link.click()
+
+    body = "交換部品が届きました。"
+    page.get_by_text("自分の経験を追記する", exact=True).click()
+    page.get_by_label("追記の本文", exact=True).fill(body)
+    page.get_by_role("button", name="追記を保存する", exact=True).click()
+    outcome = page.locator("section").filter(has=page.get_by_role("heading", name="対応結果", exact=True))
+    addendum = page.get_by_role("listitem").filter(has=page.get_by_text(body, exact=True))
+    expect(addendum).to_be_visible()
+    for entry in (outcome, addendum):
+        entry.get_by_role("button", name="助かった", exact=True).click()
+        expect(entry.get_by_role("button", name="助かったを取り消す", exact=True)).to_be_visible()
+        expect(entry.get_by_text("1件", exact=True)).to_be_visible()
+
+    back.click()
+    expect(card.get_by_text("助かった 合計2件", exact=True)).to_be_visible()
+    link.click()
+    outcome.get_by_role("button", name="助かったを取り消す", exact=True).click()
+    expect(outcome.get_by_text("0件", exact=True)).to_be_visible()
+    expect(outcome.get_by_role("button", name="助かった", exact=True)).to_be_visible()
+    expect(addendum.get_by_text("1件", exact=True)).to_be_visible()
+    expect(addendum.get_by_role("button", name="助かったを取り消す", exact=True)).to_be_visible()
+    back.click()
+    expect(card.get_by_text("助かった 合計1件", exact=True)).to_be_visible()
+    expect(keyword).to_have_value(KEYWORD)
+    expect(category).to_have_attribute("aria-current", "true")
+
+
 if __name__ == "__main__":
     email, password = seed_search_team()
     with sync_playwright() as playwright:
@@ -133,5 +173,6 @@ if __name__ == "__main__":
             page.get_by_role("link", name=TEAM, exact=True).click()
             check_record_search(page)
             check_additional_category(page)
+            check_helpful_reactions(page)
         finally:
             browser.close()

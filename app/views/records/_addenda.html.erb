@@ -3,7 +3,10 @@
     <h2>仲間の追記</h2>
     <ol class="record-replies">
       <% entries.each do |entry| %>
-        <li><%= render "records/entry_body", entry: entry, body: entry.latest_version&.body %></li>
+        <li>
+          <%= render "records/entry_body", entry: entry, body: entry.latest_version&.body %>
+          <%= render "records/helpful_reaction", record: record, entry: entry %>
+        </li>
       <% end %>
     </ol>
   </section>
