@@ -13,6 +13,7 @@ from playwright.sync_api import expect, sync_playwright
 PORTRAIT = Path("spec/fixtures/files/portrait_equipment.png")
 LANDSCAPE = Path("script/fixtures/issue_36_equipment.png")
 CATEGORY = "設備・備品"
+CUSTOMER_CATEGORY = "お客様対応"
 BODY = "架空の設備の上下を確認します。\n交換部品はありますか？"
 TEAM = "写真のブラウザーテスト用チーム"
 
@@ -30,6 +31,7 @@ Team.transaction do
                       display_name: "架空の利用者", email_verified_at: Time.current)
   team.memberships.create!(user: user, role: "member", joined_at: Time.current, welcome_seen_at: Time.current)
   Category.find_or_create_by!(name: "設備・備品")
+  Category.find_or_create_by!(name: "お客様対応")
 end
 """,
         text=True,
@@ -39,9 +41,9 @@ end
     return email, password
 
 
-def enter_consultation(page, title):
+def enter_consultation(page, title, category=CATEGORY):
     page.get_by_role("link", name="みんなに聞く").click()
-    page.get_by_label("カテゴリ").select_option(label=CATEGORY)
+    page.get_by_role("combobox", name="カテゴリ", exact=True).select_option(label=category)
     page.get_by_label("一覧の表題").fill(title)
     page.get_by_label("相談文").fill(BODY)
 
@@ -124,6 +126,22 @@ def remove_published_photo(page, title):
     expect(thumbnail).to_have_count(0)
 
 
+def check_category_filter(page, equipment_title):
+    cards = page.locator(".record-card")
+    expect(cards).to_have_count(2)
+    page.get_by_role("link", name=CATEGORY, exact=True).click()
+    expect(cards).to_have_count(1)
+    expect(cards.get_by_role("link", name=equipment_title, exact=True)).to_be_visible()
+    page.get_by_role("link", name="みんなに聞く").click()
+    category = page.get_by_role("combobox", name="カテゴリ", exact=True)
+    expect(category.locator("option:checked")).to_have_text(CATEGORY)
+    page.get_by_role("link", name="チームの記録に戻る").click()
+    page.get_by_role("link", name="すべて", exact=True).click()
+    expect(cards).to_have_count(2)
+    page.get_by_role("link", name="みんなに聞く").click()
+    expect(category).to_have_value("")
+
+
 def check_consultation_photos():
     email, password = create_test_member()
     with sync_playwright() as playwright:
@@ -143,7 +161,7 @@ def check_consultation_photos():
             page.get_by_role("button", name="戻って修正").click()
             expect(page.get_by_label("一覧の表題")).to_have_value(text_title)
             expect(page.get_by_label("相談文")).to_have_value(BODY)
-            expect(page.get_by_label("カテゴリ").locator("option:checked")).to_have_text(CATEGORY)
+            expect(page.get_by_role("combobox", name="カテゴリ", exact=True).locator("option:checked")).to_have_text(CATEGORY)
             page.get_by_role("button", name="投稿内容を確認").click()
             page.get_by_role("button", name="写真を外して修正").click()
             expect(page.get_by_label("写真を添付（任意）")).to_have_value("")
@@ -151,13 +169,14 @@ def check_consultation_photos():
             submit_and_return(page, text_title, with_photo=False)
 
             photo_title = "写真を添えた相談"
-            enter_consultation(page, photo_title)
+            enter_consultation(page, photo_title, category=CUSTOMER_CATEGORY)
             landscape = confirm_photo(page, LANDSCAPE)
             assert landscape.evaluate("(img) => [img.naturalWidth, img.naturalHeight]") == [176, 110]
             page.get_by_role("button", name="戻って修正").click()
             verify_portrait(confirm_photo(page, PORTRAIT))
             submit_and_return(page, photo_title, with_photo=True)
             remove_published_photo(page, photo_title)
+            check_category_filter(page, text_title)
         finally:
             browser.close()
 
