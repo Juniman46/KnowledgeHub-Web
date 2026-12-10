@@ -25,6 +25,7 @@ RSpec.describe "記録一覧・検索のSQL件数", type: :request do
       large = measured_queries(params, 10)
 
       RSpec.configuration.reporter.message("#{screen}: 2 records = #{small.size} SELECTs, 10 records = #{large.size}")
+      expect(large).not_to be_empty
       expect(large.size).to be <= small.size, "2 records: #{small.tally}; 10 records: #{large.tally}"
     end
   end
@@ -41,8 +42,10 @@ RSpec.describe "記録一覧・検索のSQL件数", type: :request do
     record.record_categories.create!(category: category, is_primary: true)
     publish(record, owner, "original", "#{keyword}を調べています。")
     attach_photo(record)
-    return unless record.completed?
+    add_result_and_addenda(record) if record.completed?
+  end
 
+  def add_result_and_addenda(record)
     publish(record, owner, "outcome", "#{keyword}に問い合わせました。")
     2.times { |index| publish(record, reader, "addendum", "別の利用例 #{index + 1}") }
   end
@@ -65,7 +68,6 @@ RSpec.describe "記録一覧・検索のSQL件数", type: :request do
     ActiveSupport::Notifications.subscribed(capture, "sql.active_record") do
       get team_records_path(team), params: params
     end
-    expect(queries).not_to be_empty
     expect_card_contents(size)
     queries
   end
