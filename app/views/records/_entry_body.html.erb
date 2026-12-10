@@ -3,3 +3,14 @@
   <%= tag.time l(entry.published_at.in_time_zone("Tokyo").to_date), datetime: entry.published_at.iso8601 %>
 </p>
 <p class="consultation-body"><%= body %></p>
+<% if entry.public_correction_target? && (version = entry.latest_version) %>
+  <% if version.correction_author_name? %>
+    <p class="record-entry-meta">
+      訂正 <%= tag.time version.created_at.in_time_zone("Tokyo").strftime("%Y-%m-%d %H:%M"), datetime: version.created_at.iso8601 %>
+      · <%= link_to "訂正履歴を見る", team_record_entry_correction_path(@team, @record, entry, record_list_options) %>
+    </p>
+  <% end %>
+  <% if entry.correctable_by?(@membership) %>
+    <p><%= link_to "この投稿を訂正する", edit_team_record_entry_correction_path(@team, @record, entry, record_list_options) %></p>
+  <% end %>
+<% end %>

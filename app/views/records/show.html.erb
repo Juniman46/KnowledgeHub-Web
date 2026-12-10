@@ -11,7 +11,7 @@
   <% if (@record.consultation? || outcome.nil?) && (entry = @record.original_entry) %>
     <section class="record-section">
       <h2><%= @record.consultation? ? "相談の原文" : "共有の原文" %></h2>
-      <%= render "entry_body", entry: entry, body: entry.entry_versions.find_by(version_no: 1)&.body %>
+      <%= render "entry_body", entry: entry, body: entry.displayed_version&.body %>
     </section>
   <% end %>
   <% if (photo = @record.photo) %>

@@ -111,6 +111,25 @@ RSpec.describe "相談者の退会後の代理完結", type: :request do
       .to eq([ [ result, owner.id ], [ result, representative.id ] ])
   end
 
+  it "代理人が結果を訂正した後も本人の完結再送を識別し、履歴には公開した版だけを残す" do
+    entry = publish(owner, "outcome", "完結前の非公開文")
+    publish(replier, "reply", "窓口を確認中です。")
+    owner.update!(left_at: Time.current)
+    sign_in(representative)
+    submit
+    history = team_record_entry_correction_path(team, record, entry)
+    patch history, params: { correction: { body: "担当窓口を確認しました。", base_version: 2 } }
+    expect(response).to have_http_status(:see_other)
+    expect { submit }.not_to change(EntryVersion, :count)
+    expect(response).to have_http_status(:see_other)
+    sign_in(replier)
+    expect { submit }.not_to change(EntryVersion, :count)
+    expect(response).to have_http_status(:conflict)
+    get history
+    expect(response.body).to include(result, "担当窓口を確認しました。", "チーム代表")
+    expect(response.body).not_to include("完結前の非公開文")
+  end
+
   def join(name, role: "member")
     user = create(:user, display_name: name, password: password, email_verified_at: Time.current)
     team.memberships.create!(role: role, user: user, joined_at: 1.day.ago, welcome_seen_at: Time.current)

@@ -70,7 +70,7 @@ module ConsultationCompletion
   def replay_outcome(membership, body, selection)
     return :conflict unless outcome_entry&.author_membership_id == membership.id
 
-    version = outcome_entry.latest_version
+    version = outcome_entry.published_version
     version && version.body == body && selection.matches?(self) ? :already_completed : :conflict
   end
 end
