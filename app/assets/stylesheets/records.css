@@ -81,6 +81,31 @@
   text-decoration-thickness: 0.16em;
 }
 
+.records-search { margin-bottom: 1rem; }
+.records-search label { font-weight: 600; }
+.records-search-controls {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+.records-search input[type="search"],
+.records-search input[type="submit"] {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--records-border);
+  border-radius: 0.4rem;
+  font: inherit;
+}
+.records-search input[type="search"] { flex: 1; min-width: 0; }
+.records-search input[type="submit"] {
+  border-color: var(--records-ink);
+  background: #fff;
+  color: var(--records-ink);
+  cursor: pointer;
+}
+.records-search a { display: inline-block; padding-block: 0.5rem; color: var(--records-ink); }
+
 .records-list {
   display: grid;
   gap: 0.75rem;
@@ -90,6 +115,7 @@
 }
 
 .record-card {
+  scroll-margin-block-start: 0.75rem;
   padding: clamp(0.85rem, 4vw, 1.25rem);
   border: 1px solid var(--records-border);
   border-radius: 0.65rem;

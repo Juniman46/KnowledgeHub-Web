@@ -74,7 +74,8 @@ RSpec.describe "相談への写真添付", type: :request do
     post final_path, params: { confirmation: token, consultation: { photo: upload(portrait) } }
     expect(response).to redirect_to(team_record_path(team, team.records.sole, sort: "title"))
     follow_redirect!
-    expect(Nokogiri::HTML(response.body).at_css("a.records-back")["href"]).to eq(team_records_path(team, sort: "title"))
+    back = Nokogiri::HTML(response.body).at_css("a.records-back")["href"]
+    expect(back).to eq(team_records_path(team, sort: "title", anchor: "record_#{team.records.sole.id}"))
   end
 
   it "確認画面の写真を送らなかった場合や別の写真を送った場合は確定しない" do

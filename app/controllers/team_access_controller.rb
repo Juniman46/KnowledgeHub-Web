@@ -9,8 +9,16 @@ class TeamAccessController < ApplicationController
   def record_list_options
     @record_list_options ||= {
       category_id: selected_list_category_id,
+      q: search_keyword,
       sort: ("title" if params[:sort] == "title")
     }.compact
+  end
+
+  def search_keyword
+    term = params[:q]
+    return unless term.is_a?(String) && !term.include?("\0")
+
+    term.gsub(/\A[[:space:]]+|[[:space:]]+\z/, "").presence
   end
 
   def list_categories

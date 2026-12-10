@@ -1,0 +1,100 @@
+"""Verify mobile record search, including the card position after a detail visit."""
+
+import os
+import re
+import subprocess
+from uuid import uuid4
+
+from playwright.sync_api import expect, sync_playwright
+
+TEAM = "キーワード検索のテスト用チーム"
+EQUIPMENT = "設備・備品"
+KEYWORD = "交換窓口"
+TARGET_TITLE = "直接共有の本番テスト（12月10日・備品の交換窓口）"
+TARGET_BODY = "架空の備品について購入店に問い合わせ、交換窓口が分かりました。部品の交換はまだ行っていません。"
+
+
+def seed_search_team():
+    email = f"search-{uuid4().hex}@example.test"
+    password = uuid4().hex
+    subprocess.run(
+        ["bin/rails", "runner", "-"],
+        input="""
+abort "This check requires RAILS_ENV=test" unless Rails.env.test?
+Team.transaction do
+  team = Team.create!(name: ENV.fetch("BROWSER_TEAM"))
+  user = User.create!(email: ENV.fetch("BROWSER_EMAIL"), password: ENV.fetch("BROWSER_PASSWORD"),
+                      display_name: "検索テスター", email_verified_at: Time.current)
+  member = team.memberships.create!(user: user, role: "member", joined_at: Time.current, welcome_seen_at: Time.current)
+  equipment = Category.find_or_create_by!(name: "設備・備品")
+  customer = Category.find_or_create_by!(name: "お客様対応")
+  share = lambda do |category, title, body|
+    DirectShareForm.new(category_id: category.id, title: title, body: body, submission_key: SecureRandom.uuid).save!(member)
+  end
+  15.times do |index|
+    if index == 7
+      share.call(equipment, ENV.fetch("TARGET_TITLE"), ENV.fetch("TARGET_BODY"))
+    else
+      share.call(equipment, "備品の対応記録 #{index + 1}", "修理前に交換窓口を確認した。")
+    end
+  end
+  share.call(equipment, "貸出時計", "電池の在庫を確認した。")
+  share.call(customer, "受付での案内", "交換窓口をお客様に案内した。")
+end
+""",
+        text=True,
+        check=True,
+        env=dict(os.environ, BROWSER_TEAM=TEAM, BROWSER_EMAIL=email, BROWSER_PASSWORD=password,
+                 TARGET_TITLE=TARGET_TITLE, TARGET_BODY=TARGET_BODY),
+    )
+    return email, password
+
+
+def check_record_search(page):
+    cards = page.locator(".record-card")
+    category = page.get_by_role("link", name=EQUIPMENT, exact=True)
+    keyword = page.get_by_role("searchbox", name="キーワード", exact=True)
+    search = page.get_by_role("button", name="検索", exact=True)
+    category.click()
+    expect(cards).to_have_count(16)
+    keyword.fill(KEYWORD)
+    search.click()
+    expect(cards).to_have_count(15)
+    target = cards.filter(has=page.get_by_role("link", name=TARGET_TITLE, exact=True))
+    expect(cards.nth(7)).to_contain_text(TARGET_TITLE)
+    expect(target).not_to_be_in_viewport()
+    card_id = target.get_attribute("id")
+    assert card_id and re.fullmatch(r"record_\d+", card_id), card_id
+    target.get_by_role("link", name=TARGET_TITLE, exact=True).click()
+    expect(page.get_by_role("heading", name=TARGET_TITLE, exact=True)).to_be_visible()
+    expect(page.get_by_text(TARGET_BODY, exact=True)).to_be_visible()
+
+    page.get_by_role("link", name="チームの記録に戻る", exact=True).click()
+    expect(page).to_have_url(re.compile(rf"#{card_id}$"))
+    expect(category).to_have_attribute("aria-current", "true")
+    expect(keyword).to_have_value(KEYWORD)
+    expect(cards).to_have_count(15)
+    expect(target).to_be_in_viewport(ratio=0.8)
+
+    keyword.fill("見つからない架空の備品")
+    search.click()
+    expect(cards).to_have_count(0)
+    page.get_by_role("link", name="みんなに聞く", exact=True).click()
+    selected = page.get_by_role("combobox", name="カテゴリ", exact=True).locator("option:checked")
+    expect(selected).to_have_text(EQUIPMENT)
+
+
+if __name__ == "__main__":
+    email, password = seed_search_team()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        try:
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto("http://127.0.0.1:3000/session/new")
+            page.get_by_label("メールアドレス").fill(email)
+            page.get_by_label("パスワード", exact=True).fill(password)
+            page.get_by_role("button", name="ログイン").click()
+            page.get_by_role("link", name=TEAM, exact=True).click()
+            check_record_search(page)
+        finally:
+            browser.close()

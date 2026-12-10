@@ -1,4 +1,28 @@
 class Record < ApplicationRecord
+  # The detail page shows the first original and the latest reply/outcome.
+  # An open card can also show the latest original in its summary.
+  KEYWORD_MATCH = <<~SQL.squish.freeze
+    records.title ILIKE :pattern OR EXISTS (
+      SELECT 1 FROM record_entries AS entry
+      WHERE entry.record_id = records.id AND (
+        (entry.kind = 'original' AND (
+          records.origin = 'consultation' OR records.status <> 'completed' OR NOT EXISTS (
+            SELECT 1 FROM record_entries AS outcome WHERE outcome.record_id = records.id AND outcome.kind = 'outcome'
+          )
+        ) AND (
+          SELECT body FROM entry_versions WHERE entry_id = entry.id AND version_no = 1
+        ) ILIKE :pattern)
+        OR ((
+          (entry.kind = 'original' AND records.status <> 'completed') OR
+          (entry.kind = 'reply' AND records.origin = 'consultation') OR
+          (entry.kind = 'outcome' AND records.status = 'completed')
+        ) AND (
+          SELECT body FROM entry_versions WHERE entry_id = entry.id ORDER BY version_no DESC LIMIT 1
+        ) ILIKE :pattern)
+      )
+    )
+  SQL
+
   belongs_to :team
   belongs_to :opened_by_membership, class_name: "Membership"
   has_one :photo, dependent: :destroy
@@ -15,6 +39,12 @@ class Record < ApplicationRecord
   has_many :progress_notes, -> { where(kind: "progress").order(:published_at, :id) }, class_name: "RecordEntry"
 
   validates :title, :origin, :status, presence: true
+
+  def self.matching_keyword(keyword)
+    return all if keyword.blank?
+
+    where(KEYWORD_MATCH, pattern: "%#{sanitize_sql_like(keyword)}%")
+  end
 
   def consultation?
     origin == "consultation"
