@@ -28,7 +28,7 @@ RSpec.describe "チームの記録詳細", type: :request do
 
         get link_to_text("チームの記録に戻る")["href"]
         expect(response).to have_http_status(:ok)
-        expect(html.at_css("[aria-current='true']").text.strip).to eq(label)
+        expect(html.at_css(".records-sort [aria-current='true']").text.strip).to eq(label)
         expect(link_to_text(record.title)).to be_present
       end
     end

@@ -8,17 +8,23 @@
   </header>
 
   <div class="records-toolbar">
-    <span class="records-category">すべて</span>
+    <nav class="records-categories" aria-label="記録のカテゴリ">
+      <%= link_to "すべて", team_records_path(@team, record_list_options.except(:category_id)),
+                  class: "records-category", aria: { current: ("true" unless @category_id) } %>
+      <% list_categories.each do |category| %>
+        <%= link_to category.name, team_records_path(@team, record_list_options.merge(category_id: category.id)),
+                    class: "records-category", aria: { current: ("true" if @category_id == category.id) } %>
+      <% end %>
+    </nav>
     <nav class="records-sort" aria-label="記録の並び順">
-      <%= link_to "更新順", team_records_path(@team), aria: { current: (@sort == "updated" ? "true" : nil) } %>
-      <%= link_to "表題順", team_records_path(@team, sort: "title"), aria: { current: (@sort == "title" ? "true" : nil) } %>
+      <%= link_to "更新順", team_records_path(@team, record_list_options.except(:sort)), aria: { current: ("true" unless record_list_options[:sort]) } %>
+      <%= link_to "表題順", team_records_path(@team, record_list_options.merge(sort: "title")), aria: { current: ("true" if record_list_options[:sort]) } %>
     </nav>
   </div>
 
-  <% entrance_sort = @sort == "title" ? "title" : nil %>
   <nav class="records-actions" aria-label="新しい記録">
-    <%= link_to "みんなに聞く", ask_team_records_path(@team, sort: entrance_sort), class: "records-action" %>
-    <%= link_to "みんなに共有する", share_team_records_path(@team, sort: entrance_sort), class: "records-action" %>
+    <%= link_to "みんなに聞く", ask_team_records_path(@team, record_list_options), class: "records-action" %>
+    <%= link_to "みんなに共有する", share_team_records_path(@team, sort: record_list_options[:sort]), class: "records-action" %>
   </nav>
 
   <% if @records.present? %>
@@ -26,7 +32,7 @@
       <%= render partial: "record", collection: @records %>
     </ul>
   <% else %>
-    <p>チームの記録はまだありません。</p>
+    <p><%= @category_id ? "このカテゴリの記録はまだありません。" : "チームの記録はまだありません。" %></p>
   <% end %>
 
   <%= link_to "アカウントに戻る", account_path, class: "records-back" %>

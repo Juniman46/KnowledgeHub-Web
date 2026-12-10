@@ -23,7 +23,7 @@ class RecordPhotosController < TeamAccessController
 
       @photo.lock!.destroy!
     end
-    redirect_to team_record_path(@team, @record, sort: @sort), status: :see_other, notice: "写真を外しました。"
+    redirect_to team_record_path(@team, @record, record_list_options), status: :see_other, notice: "写真を外しました。"
   end
 
   private
@@ -31,7 +31,6 @@ class RecordPhotosController < TeamAccessController
   def load_photo
     @record = @team.records.find(params[:record_id])
     @photo = Photo.find_by!(record: @record, id: params[:id])
-    @sort = "title" if params[:sort] == "title"
     head :not_found unless @photo.image.attached?
   end
 

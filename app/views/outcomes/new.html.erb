@@ -11,7 +11,7 @@
       <p class="consultation-body"><%= @body %></p>
     <% end %>
   <% else %>
-    <%= form_with scope: :outcome, url: team_record_outcome_path(@team, @record, sort: @sort) do |f| %>
+    <%= form_with scope: :outcome, url: team_record_outcome_path(@team, @record, record_list_options) do |f| %>
       <%= f.label :body, "対応結果" %>
       <%= f.text_area :body, value: @body, rows: 4, required: true,
                       aria: { describedby: flash[:alert] ? "outcome-hint outcome-error" : "outcome-hint" } %>
@@ -19,5 +19,5 @@
       <%= f.submit "対応結果を確定して相談を完結する" %>
     <% end %>
   <% end %>
-  <p><%= link_to "相談に戻る", team_record_path(@team, @record, sort: @sort), class: "records-back" %></p>
+  <p><%= link_to "相談に戻る", team_record_path(@team, @record, record_list_options), class: "records-back" %></p>
 </main>

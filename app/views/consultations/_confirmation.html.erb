@@ -9,7 +9,7 @@
   </figure>
 <% end %>
 <p>投稿した相談は、同じチームのメンバー全員に共有されます。</p>
-<%= form_with url: consult_team_records_path(@team, sort: @sort),
+<%= form_with url: consult_team_records_path(@team, record_list_options),
               id: "consultation-post", multipart: photo, data: { turbo: !photo } do |f| %>
   <%= f.hidden_field :confirmation, value: confirmation, data: { consultation_photo_target: "token" } %>
   <%= f.submit "この内容で投稿する" %>

@@ -14,7 +14,7 @@ class ConsultationsController < RecordPostsController
 
   def create
     record = @form.save!(@membership, photo: params.dig(:consultation, :photo))
-    redirect_to team_record_path(@team, record, sort: @sort), status: :see_other
+    redirect_to team_record_path(@team, record, record_list_options), status: :see_other
   rescue ActiveModel::ValidationError
     render :new, status: :unprocessable_content
   end

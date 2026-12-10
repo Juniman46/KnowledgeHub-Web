@@ -7,12 +7,12 @@
     <% if @form.errors.any? %>
       <div role="alert"><p>入力内容を確認してください。</p><ul><% @form.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul></div>
     <% end %>
-    <%= form_with scope: :consultation, url: confirm_team_records_path(@team, sort: @sort),
+    <%= form_with scope: :consultation, url: confirm_team_records_path(@team, record_list_options),
                   data: { turbo: false, action: "submit->consultation-photo#confirm" } do |f| %>
       <fieldset class="consultation-fields" data-consultation-photo-target="fields">
         <%= f.hidden_field :submission_key, value: @form.submission_key %>
         <%= f.label :category_id, "カテゴリ" %>
-        <%= f.collection_select :category_id, Category.order(:id), :id, :name, { selected: @form.category_id, prompt: "選んでください" }, required: true %>
+        <%= f.collection_select :category_id, list_categories, :id, :name, { selected: @form.category_id, prompt: "選んでください" }, required: true %>
         <%= f.label :title, "一覧の表題" %>
         <%= f.text_field :title, value: @form.title, required: true %>
         <%= f.label :body, "相談文" %>
@@ -33,7 +33,7 @@
         <%= f.submit "投稿内容を確認", data: { consultation_photo_target: "confirmButton" } %>
       </fieldset>
     <% end %>
-    <%= link_to "チームの記録に戻る", team_records_path(@team, sort: @sort), class: "records-back" %>
+    <%= link_to "チームの記録に戻る", team_records_path(@team, record_list_options), class: "records-back" %>
   </section>
   <section hidden data-consultation-photo-target="preview">
     <%= render "confirmation", category: nil, title: nil, body: nil, confirmation: nil, photo: true %>

@@ -85,8 +85,8 @@ RSpec.describe "チームの記録一覧", type: :request do
     it "すべての記録を更新順で表示し、相談と完結の状態や一言を読み分けられる" do
       get team_records_path(team)
 
-      expect(page_html.at_css(".records-category").text.strip).to eq("すべて")
-      expect(page_html.at_css("[aria-current='true']").text.strip).to eq("更新順")
+      expect(link_to_text("すべて")["aria-current"]).to be_present
+      expect(page_html.at_css(".records-sort [aria-current='true']").text.strip).to eq("更新順")
       expect(card_titles).to eq([ completed.title, consultation.title, record.title ])
 
       completed_card, consultation_card = page_html.css(".record-card").first(2)
@@ -102,7 +102,7 @@ RSpec.describe "チームの記録一覧", type: :request do
       expect(title_order_link.text.strip).to eq("表題順")
 
       get title_order_link["href"]
-      expect(page_html.at_css("[aria-current='true']").text.strip).to eq("表題順")
+      expect(page_html.at_css(".records-sort [aria-current='true']").text.strip).to eq("表題順")
       expect(card_titles).to eq([ consultation.title, completed.title, record.title ])
 
       updated_order_link = page_html.css("a").find { |link| link.text.strip == "更新順" }
@@ -113,7 +113,7 @@ RSpec.describe "チームの記録一覧", type: :request do
     it "未対応の並び順は更新順で表示する" do
       get team_records_path(team, sort: "unknown")
 
-      expect(page_html.at_css("[aria-current='true']").text.strip).to eq("更新順")
+      expect(page_html.at_css(".records-sort [aria-current='true']").text.strip).to eq("更新順")
       expect(card_titles).to eq([ completed.title, consultation.title, record.title ])
     end
 
@@ -128,6 +128,97 @@ RSpec.describe "チームの記録一覧", type: :request do
       expect(addenda.text).to include("翌月からは予約台帳でも確認できる。")
       expect(addenda["open"]).to be_nil
       expect(consultation_card.at_css("details")).to be_nil
+    end
+  end
+
+  context "共通カテゴリで一覧を絞るとき" do
+    let(:equipment) { Category.find_or_create_by!(name: "設備・備品") }
+    let(:customer) { Category.find_or_create_by!(name: "お客様対応") }
+    let(:customer_record) { create_record(team, "予約変更の相談") }
+
+    before do
+      team.memberships.create!(user: user, role: "member", joined_at: 1.day.ago, welcome_seen_at: Time.current)
+      record.record_categories.create!(category: equipment, is_primary: true)
+      customer_record.record_categories.create!(category: customer, is_primary: true)
+      other_record = create_record(other_team, "別チームの交換窓口")
+      other_record.record_categories.create!(category: equipment, is_primary: true)
+      sign_in
+    end
+
+    it "カテゴリを選ぶと同じチームの該当する1件だけが表示され、すべてで2件に戻る" do
+      get team_records_path(team)
+
+      get link_to_text(equipment.name)["href"]
+      expect(card_titles).to eq([ record.title ])
+      expect(link_to_text(equipment.name)["aria-current"]).to be_present
+
+      get link_to_text(customer.name)["href"]
+      expect(card_titles).to eq([ customer_record.title ])
+
+      get link_to_text("すべて")["href"]
+      expect(card_titles).to contain_exactly(record.title, customer_record.title)
+    end
+
+    it "追加されたカテゴリからも同じ記録にたどれ、一覧に重複しない" do
+      record.record_categories.create!(category: customer, is_primary: false)
+      get team_records_path(team)
+      get link_to_text(customer.name)["href"]
+      expect(card_titles).to contain_exactly(record.title, customer_record.title)
+
+      get link_to_text(equipment.name)["href"]
+      expect(card_titles).to eq([ record.title ])
+    end
+
+    it "選んだカテゴリと並び順で詳細を開き、同じ一覧に戻れる" do
+      get team_records_path(team)
+      get link_to_text("表題順")["href"]
+      get link_to_text(equipment.name)["href"]
+      expect(page_html.at_css(".records-sort [aria-current='true']").text.strip).to eq("表題順")
+      get link_to_text(record.title)["href"]
+      get link_to_text("チームの記録に戻る")["href"]
+
+      expect(card_titles).to eq([ record.title ])
+      expect(page_html.at_css(".records-sort [aria-current='true']").text.strip).to eq("表題順")
+      get link_to_text("更新順")["href"]
+      expect(card_titles).to eq([ record.title ])
+    end
+
+    it "選択したカテゴリからは相談フォームに引き継ぎ、すべてからは投稿者が選べる" do
+      get team_records_path(team)
+      get link_to_text(equipment.name)["href"]
+      get link_to_text("みんなに聞く")["href"]
+      select = page_html.at_css("select[name='consultation[category_id]']")
+      expect(select.at_css("option[selected]")["value"]).to eq(equipment.id.to_s)
+      expect(select.text).to include(customer.name)
+
+      get link_to_text("チームの記録に戻る")["href"]
+      expect(card_titles).to eq([ record.title ])
+      get link_to_text("すべて")["href"]
+      get link_to_text("みんなに聞く")["href"]
+      select = page_html.at_css("select[name='consultation[category_id]']")
+      expect(select.css("option[selected]").map { |option| option["value"] }.compact_blank).to be_empty
+      expect(select.text).to include("選んでください", equipment.name, customer.name)
+    end
+
+    it "記録がない共通カテゴリも選べて、そのカテゴリから相談を始められる" do
+      empty_category = Category.create!(name: "その他の相談")
+      get team_records_path(team)
+      get link_to_text(empty_category.name)["href"]
+
+      expect(card_titles).to be_empty
+      expect(response.body).to include("このカテゴリの記録はまだありません。")
+      get link_to_text("みんなに聞く")["href"]
+      expect(page_html.at_css("select option[selected]")["value"]).to eq(empty_category.id.to_s)
+    end
+
+    it "存在しないカテゴリや不正な形式では所属チームの「すべて」に戻る" do
+      [ -1, "#{equipment.id}invalid" ].each do |invalid_id|
+        get team_records_path(team), params: { category_id: invalid_id }
+
+        expect(response).to have_http_status(:ok)
+        expect(card_titles).to contain_exactly(record.title, customer_record.title)
+        expect(link_to_text("すべて")["aria-current"]).to be_present
+      end
     end
   end
 
@@ -195,6 +286,10 @@ RSpec.describe "チームの記録一覧", type: :request do
 
   def page_html
     Nokogiri::HTML(response.body)
+  end
+
+  def link_to_text(label)
+    page_html.css("a").find { |link| link.text.strip == label }
   end
 
   def card_titles
