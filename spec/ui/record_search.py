@@ -108,14 +108,16 @@ def check_additional_category(page):
     expect(page.get_by_text(f"主カテゴリ · {customer}", exact=True)).to_be_visible()
     expect(page.get_by_text(f"追加カテゴリ · {EQUIPMENT}", exact=True)).to_be_visible()
     page.get_by_role("button", name="この内容で共有する", exact=True).click()
+    expect(page).to_have_url(re.compile(r"/teams/\d+/records/\d+(?:\?.*)?$"))
     expect(page.get_by_role("heading", name=title, exact=True)).to_be_visible()
     saved_path = urlsplit(page.url).path
     for category in (customer, EQUIPMENT):
         page.get_by_role("link", name="チームの記録に戻る", exact=True).click()
         page.get_by_role("link", name=category, exact=True).click()
+        expect(page.get_by_role("link", name=category, exact=True)).to_have_attribute("aria-current", "true")
         page.get_by_role("link", name=title, exact=True).click()
+        expect(page).to_have_url(re.compile(rf"{re.escape(saved_path)}(?:\?.*)?$"))
         expect(page.get_by_text(body, exact=True)).to_be_visible()
-        assert urlsplit(page.url).path == saved_path
 
 
 if __name__ == "__main__":
