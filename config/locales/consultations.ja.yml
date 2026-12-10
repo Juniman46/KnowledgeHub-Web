@@ -9,5 +9,6 @@ ja:
         photo_digest: 写真
       direct_share_form:
         category_id: 主カテゴリ
+        additional_category_ids: 追加カテゴリ
         title: 表題
         body: 対応結果

@@ -52,6 +52,76 @@ RSpec.describe "相談を経ずに対応結果を共有する", type: :request d
     expect(response).to redirect_to(team_record_path(team, saved))
   end
 
+  context "追加カテゴリを指定して共有するとき" do
+    let!(:customer) { Category.find_or_create_by!(name: "お客様対応") }
+    let!(:safety) { Category.find_or_create_by!(name: "安全確認") }
+
+    it "複数の追加カテゴリを選んで確認し、入力に戻っても選択が残る" do
+      open_from_list
+      selector = "input[type='checkbox'][name='direct_share[additional_category_ids][]']"
+      options = html.css(selector).map { |field| field["value"] }
+      expect(options).to include(customer.id.to_s, safety.id.to_s)
+      preview(form_input.merge(additional_category_ids: [ customer.id, safety.id ]))
+      expect(html.at_css("main").text).to include(category.name, customer.name, safety.name)
+
+      back = form_for_button("戻って修正")
+      hidden = back.css("input[type='hidden'][name]").map { |field| [ field["name"], field["value"] ] }
+      post back["action"], params: Rack::Utils.parse_nested_query(URI.encode_www_form(hidden)).merge(edit: "1")
+      expect(html.css("#{selector}[checked]").map { |field| field["value"] })
+        .to contain_exactly(customer.id.to_s, safety.id.to_s)
+    end
+
+    it "二重選択や再送でも、主・追加カテゴリのどちらからも同じ記録と追記を開ける" do
+      open_from_list
+      input = form_input.merge(category_id: "0#{category.id}",
+                               additional_category_ids: [ category.id, customer.id, customer.id ])
+      token = preview(input)
+      expect { 2.times { publish(token) } }.to change(Record, :count).by(1).and change(RecordCategory, :count).by(2)
+      saved = team.records.sole
+      expect(saved.primary_category).to eq(category)
+      addendum = { body: "同じ窓口でした。", submission_key: SecureRandom.uuid }
+      post team_record_addenda_path(team, saved), params: { addendum: addendum }
+      expect(response).to have_http_status(:see_other)
+
+      [ category, customer ].each do |choice|
+        get team_records_path(team, category_id: choice.id)
+        expect(html.css(".record-card h2 a").map(&:text)).to eq([ title ])
+        link = html.at_css(".record-card h2 a")["href"]
+        expect(URI.parse(link).path).to eq(team_record_path(team, saved))
+        get link
+        expect(html.at_css("main").text).to include(body, "同じ窓口でした。")
+      end
+    end
+
+    it "同じ受付番号で追加カテゴリだけを変えた場合、先に保存した関連を保持する" do
+      open_from_list
+      input = form_input
+      first = preview(input.merge(additional_category_ids: [ customer.id ]))
+      second = preview(input.merge(additional_category_ids: [ safety.id ]))
+      publish(first)
+      publish(second)
+      expect(response).to have_http_status(:conflict)
+      expect(team.records.sole.categories).to contain_exactly(category, customer)
+    end
+
+    it "確認後に追加カテゴリがなくなった場合は関連を含めて何も保存しない" do
+      open_from_list
+      token = preview(form_input.merge(additional_category_ids: [ customer.id ]))
+      customer.destroy!
+      expect { publish(token) }.not_to change(Record, :count)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(html.at_css("textarea").text.delete_prefix("\n")).to eq(body)
+    end
+
+    it "追加カテゴリ導入前の確認情報でも主カテゴリだけで共有できる" do
+      open_from_list
+      fields = form_input.stringify_keys.merge("membership_id" => member.id)
+      publish(Rails.application.message_verifier(:direct_share).generate(fields))
+      expect(response).to have_http_status(:see_other)
+      expect(team.records.sole.categories).to contain_exactly(category)
+    end
+  end
+
   it "同じチームの仲間が一覧から結果を開くと本文は一度だけ表示され、相談・返信の欄はない" do
     publish(confirmed_share)
     reader = create(:user, email_verified_at: Time.current)

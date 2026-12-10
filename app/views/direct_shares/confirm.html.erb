@@ -4,6 +4,9 @@
   <p class="records-team"><%= @team.name %></p>
   <h1>共有内容を確認</h1>
   <p>主カテゴリ · <%= @form.category.name %></p>
+  <% if @form.additional_category_ids.any? %>
+    <p>追加カテゴリ · <%= @form.additional_categories.map(&:name).join("、") %></p>
+  <% end %>
   <h2><%= @form.title %></h2>
   <h3>対応結果</h3>
   <p class="consultation-body"><%= @form.body %></p>
@@ -16,6 +19,9 @@
                 data: { turbo: false } do |f| %>
     <% %i[category_id title body submission_key].each do |field| %>
       <%= f.hidden_field field %>
+    <% end %>
+    <% @form.additional_category_ids.each do |id| %>
+      <%= hidden_field_tag "direct_share[additional_category_ids][]", id, id: nil %>
     <% end %>
     <%= button_tag "戻って修正", name: "edit", value: "1" %>
   <% end %>

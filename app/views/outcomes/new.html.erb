@@ -12,6 +12,10 @@
     <% end %>
   <% else %>
     <%= form_with scope: :outcome, url: team_record_outcome_path(@team, @record, record_list_options) do |f| %>
+      <% primary = @record.primary_category %>
+      <% if primary %><p>主カテゴリ · <%= primary.name %></p><% end %>
+      <%= render "records/additional_categories", form: f,
+                 categories: list_categories.reject { |category| category == primary }, selected: @additional_category_ids %>
       <%= f.label :body, "対応結果" %>
       <%= f.text_area :body, value: @body, rows: 4, required: true,
                       aria: { describedby: flash[:alert] ? "outcome-hint outcome-error" : "outcome-hint" } %>
