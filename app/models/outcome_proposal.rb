@@ -39,9 +39,7 @@ class OutcomeProposal
   end
 
   def body
-    unless texts.size == versions.size && texts.all? { |text| text.is_a?(String) && text.present? }
-      raise Incomplete, "各発言の掲載文を入力してください。"
-    end
+    raise Incomplete, "各発言の掲載文を入力してください。" unless complete_texts?
 
     versions.zip(texts).map { |version, text| "#{self.class.source_label(version)}\n#{text}" }.join("\n\n")
   end
@@ -52,5 +50,11 @@ class OutcomeProposal
 
   def matches?(outcome)
     OutcomeSource.matches?(outcome, versions.map(&:id), adopted_texts: texts)
+  end
+
+  private
+
+  def complete_texts?
+    texts.size == versions.size && texts.all? { |text| text.is_a?(String) && text.present? }
   end
 end

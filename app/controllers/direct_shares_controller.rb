@@ -1,7 +1,7 @@
 class DirectSharesController < RecordPostsController
   FORM_CLASS = DirectShareForm
 
-  before_action :load_form, only: :polish
+  before_action :load_form, only: %i[confirm polish]
   before_action :load_proposal, only: :confirm, if: :proposal_action?
   helper_method :proposal_token
 
@@ -9,8 +9,8 @@ class DirectSharesController < RecordPostsController
     return render :new, status: :unprocessable_content unless @form.valid?
 
     @form.adopted_body = TextPolisher.generate(texts: [ @form.body ]).first
-  rescue TextPolisher::Error => error
-    @form.errors.add(:base, error.message)
+  rescue TextPolisher::Error => e
+    @form.errors.add(:base, e.message)
     render :new, status: :unprocessable_content
   end
 
@@ -49,12 +49,16 @@ class DirectSharesController < RecordPostsController
 
   def load_proposal
     @source_token = params[:source_token].to_s
-    unless @form.body.present? && verifier.verified(@source_token, purpose: polish_purpose) == @form.body
+    unless source_matches?
       @form.errors.add(:base, "原文を確認し、もう一度「整う」を押してください。")
       return render :new, status: :unprocessable_content
     end
 
     @form.adopted_body = params[:proposal_body].is_a?(String) ? params[:proposal_body] : ""
+  end
+
+  def source_matches?
+    @form.body.present? && verifier.verified(@source_token, purpose: polish_purpose) == @form.body
   end
 
   def permitted_fields

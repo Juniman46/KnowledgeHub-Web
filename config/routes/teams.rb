@@ -20,9 +20,7 @@ resources :teams, only: [] do
     post :publish_share, on: :collection, to: "direct_shares#create"
     resource :progress_note, only: %i[edit update]
     resource :consultation_updates, only: :show, controller: "consultation_updates"
-    resource :outcome, only: %i[new create] do
-      post :preview, on: :member
-    end
+    resource(:outcome, only: %i[new create]) { post :preview, on: :member }
     resource :withdrawal, only: %i[show destroy], controller: "consultation_withdrawals"
   end
 end

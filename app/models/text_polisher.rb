@@ -1,4 +1,5 @@
 require "timeout"
+require "socket"
 
 class TextPolisher
   class Error < StandardError
@@ -21,6 +22,10 @@ class TextPolisher
     MESSAGE = "「整う」の利用上限に達しました。入力した原文で保存できます。".freeze
   end
 
+  class ConnectionFailed < Error
+    MESSAGE = "掲載案を作成するサービスと通信できませんでした。入力した原文で保存できます。".freeze
+  end
+
   class InvalidInput < Error
     MESSAGE = "掲載案に使う本文を入力するか、選択してください。".freeze
   end
@@ -33,15 +38,21 @@ class TextPolisher
       raise InvalidInput unless text_list?(texts)
       raise Unavailable unless adapter
 
-      result = adapter.call(texts: texts.map(&:dup))
+      result = call_adapter(texts.map(&:dup))
       raise Error unless text_list?(result) && result.length == texts.length
 
       result
-    rescue ::Timeout::Error
-      raise Timeout
     end
 
     private
+
+    def call_adapter(texts)
+      adapter.call(texts: texts)
+    rescue ::Timeout::Error
+      raise Timeout
+    rescue IOError, SocketError, SystemCallError
+      raise ConnectionFailed
+    end
 
     def text_list?(list)
       list.is_a?(Array) && list.any? && list.all? { |text| text.is_a?(String) && text.present? }

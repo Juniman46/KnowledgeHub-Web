@@ -9,6 +9,12 @@ RSpec.describe "原文と「整う」の掲載案を見比べて保存する", t
   let(:adapter) { spy("文章を整えるテスト用の応答") }
   let(:manual) { "購入店に問い合わせて交換窓口が分かりました。部品はまだ交換していません。" }
 
+  adapter_failures = {
+    Timeout::Error => TextPolisher::Timeout,
+    TextPolisher::QuotaExceeded => TextPolisher::QuotaExceeded,
+    IOError => TextPolisher::ConnectionFailed
+  }
+
   before do
     allow(TextPolisher).to receive(:adapter).and_return(adapter)
     log_in(owner)
@@ -53,13 +59,13 @@ RSpec.describe "原文と「整う」の掲載案を見比べて保存する", t
       expect(source_items.last.text).to include("ユイ", "対応メモ", "第1版", memo_body, edited.last)
     end
 
-    [ TextPolisher::Timeout, TextPolisher::QuotaExceeded ].each do |failure|
+    adapter_failures.each do |failure, public_error|
       it "#{failure.name.demodulize}でも選択した版・本人の本文が残り、原文の確定は再送しても1件" do
         fields = outcome_input
-        allow(adapter).to receive(:call).and_raise(failure)
+        allow(adapter).to receive(:call).and_raise(failure.new("テスト用の内部通信情報"))
         preview_outcome(fields)
         expect(response).to have_http_status(:unprocessable_content)
-        expect(page.at_css("[role=alert]").text).to include(failure.new.message)
+        expect(page.at_css("[role=alert]").text.strip).to eq(public_error.new.message)
         expect(textarea_values("outcome[body]")).to eq([ manual ])
         expect(checked_values("outcome[source_version_ids][]")).to match_array(versions.map(&:to_s))
         expect(checked_values("outcome[additional_category_ids][]")).to include(extra.id.to_s)
@@ -225,13 +231,13 @@ RSpec.describe "原文と「整う」の掲載案を見比べて保存する", t
       expect(adapter).to have_received(:call).once
     end
 
-    [ TextPolisher::Timeout, TextPolisher::QuotaExceeded ].each do |failure|
+    adapter_failures.each do |failure, public_error|
       it "#{failure.name.demodulize}でも原文、表題、カテゴリが残り、本人が確認してから原文1件を公開する" do
         fields = share_input
-        allow(adapter).to receive(:call).and_raise(failure)
+        allow(adapter).to receive(:call).and_raise(failure.new("テスト用の内部通信情報"))
         preview_share(fields)
         expect(response).to have_http_status(:unprocessable_content)
-        expect(page.at_css("[role=alert]").text).to include(failure.new.message)
+        expect(page.at_css("[role=alert]").text.strip).to eq(public_error.new.message)
         expect(textarea_values("direct_share[body]")).to eq([ manual ])
         expect(value("direct_share[title]")).to eq(fields[:title])
         expect(checked_values("direct_share[additional_category_ids][]")).to include(extra.id.to_s)

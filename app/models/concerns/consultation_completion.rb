@@ -84,10 +84,13 @@ module ConsultationCompletion
   def replay_outcome(membership, body, selection, proposal)
     return :conflict unless outcome_entry&.author_membership_id == membership.id
 
-    same_sources = proposal ? proposal.matches?(outcome_entry) : !outcome_entry.outcome_sources.exists?
-    return :conflict unless same_sources
+    return :conflict unless outcome_sources_match?(proposal)
 
     version = outcome_entry.published_version
     version && version.body == body && selection.matches?(self) ? :already_completed : :conflict
+  end
+
+  def outcome_sources_match?(proposal)
+    proposal ? proposal.matches?(outcome_entry) : !outcome_entry.outcome_sources.exists?
   end
 end

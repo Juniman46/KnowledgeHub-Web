@@ -18,16 +18,16 @@ RSpec.describe TextPolisher do
 
   {
     "未交換と記載した例" => [
-      [ "購入店に問い合わせて交換窓口が分かった。まだ交換していない。" ],
-      [ "購入店に問い合わせ、交換窓口が分かりました。まだ交換していません。" ]
+      [ "架空の備品について購入店に問い合わせ、交換窓口が分かりました。部品の交換はまだ行っていません。" ],
+      [ "架空の備品について購入店に問い合わせ、交換窓口が分かりました。部品はまだ交換していません。" ]
     ],
     "交換の実施状況は未記載の例" => [
       [ "購入店に問い合わせて、交換窓口が分かった。" ],
-      [ "購入店に問い合わせたところ、交換窓口が分かりました。" ]
+      [ "購入店に問い合わせたところ、交換窓口が分かった。" ]
     ],
     "仲間の提案と本人の経過を別々に選んだ例" => [
-      [ "メーカーに交換を依頼してみてはどうでしょう。", "購入店に電話し、案内された窓口からの回答を待っています。" ],
-      [ "メーカーに交換を依頼してみてはどうでしょうか。", "購入店に電話しました。案内された窓口からの回答を待っています。" ]
+      [ "メーカーに交換を依頼してみてはどうでしょう。", "購入店に電話したら交換窓口を案内してもらえました。窓口からの回答を待っています。" ],
+      [ "メーカーに交換を依頼してみてはどうでしょうか。", "購入店に電話し、交換窓口を案内してもらいました。現在、窓口からの回答を待っています。" ]
     ]
   }.each do |scenario, (sources, proposals)|
     it "#{scenario}で本文だけを渡し、テスト用の掲載案を同じ順番で返す" do
@@ -52,7 +52,7 @@ RSpec.describe TextPolisher do
     sources = [ "購入店に問い合わせました。" ]
     failing_adapter = lambda do |texts:|
       texts.first.replace("作業中の本文")
-      raise ::Timeout::Error
+      raise Timeout::Error
     end
     allow(described_class).to receive(:adapter).and_return(failing_adapter)
 
@@ -61,7 +61,10 @@ RSpec.describe TextPolisher do
   end
 
   {
-    ::Timeout::Error => TextPolisher::Timeout,
+    Timeout::Error => TextPolisher::Timeout,
+    IOError => TextPolisher::ConnectionFailed,
+    SocketError => TextPolisher::ConnectionFailed,
+    Errno::ECONNRESET => TextPolisher::ConnectionFailed,
     TextPolisher::QuotaExceeded => TextPolisher::QuotaExceeded
   }.each do |adapter_error, expected_error|
     it "#{adapter_error}で外部のエラー詳細を含まない案内を返す" do
