@@ -1,0 +1,12 @@
+<% if categories.any? %>
+  <fieldset class="additional-categories">
+    <legend>追加カテゴリ（任意）</legend>
+    <%= form.collection_check_boxes :additional_category_ids, categories, :id, :name,
+                                    { checked: selected || [] } do |option| %>
+      <%= option.label do %>
+        <%= option.check_box data: { additional_categories_target: "option" } %>
+        <%= option.text %>
+      <% end %>
+    <% end %>
+  </fieldset>
+<% end %>

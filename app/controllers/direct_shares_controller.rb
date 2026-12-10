@@ -18,4 +18,10 @@ class DirectSharesController < RecordPostsController
   rescue ActiveModel::ValidationError
     render :new, status: :unprocessable_content
   end
+
+  private
+
+  def permitted_fields
+    super + [ { additional_category_ids: [] } ]
+  end
 end

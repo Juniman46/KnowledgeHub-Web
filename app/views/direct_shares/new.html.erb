@@ -15,11 +15,13 @@
     </div>
   <% end %>
   <%= form_with model: @form, scope: :direct_share, url: confirm_share_team_records_path(@team, sort: @sort),
-                data: { turbo: false } do |f| %>
+                data: { turbo: false, controller: "additional-categories" } do |f| %>
     <%= f.hidden_field :submission_key %>
     <%= f.label :category_id, "主カテゴリ" %>
-    <%= f.collection_select :category_id, Category.order(:id), :id, :name,
-                            { prompt: "選んでください" }, required: true %>
+    <%= f.collection_select :category_id, list_categories, :id, :name,
+                            { prompt: "選んでください" }, required: true,
+                            data: { additional_categories_target: "primary", action: "change->additional-categories#refresh" } %>
+    <%= render "records/additional_categories", form: f, categories: list_categories, selected: @form.additional_category_ids %>
     <%= f.label :title, "一覧の表題" %>
     <%= f.text_field :title, required: true %>
     <%= f.label :body, "対応結果" %>

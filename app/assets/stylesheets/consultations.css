@@ -3,5 +3,7 @@
 .consultation-page textarea { width: 100%; }
 .consultation-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 .consultation-fields { display: grid; gap: 12px; border: 0; min-width: 0; margin: 0; padding: 0; }
+.additional-categories { margin: 0; border: 1px solid var(--records-border); border-radius: 0.4rem; }
+.additional-categories label { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
 .consultation-photo-preview { margin: 1rem 0; }
 .consultation-photo-preview img { display: block; max-width: 100%; max-height: 65vh; object-fit: contain; }

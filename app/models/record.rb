@@ -30,6 +30,8 @@ class Record < ApplicationRecord
   has_many :categories, through: :record_categories
   has_one :primary_record_category, -> { where(is_primary: true) }, class_name: "RecordCategory"
   has_one :primary_category, through: :primary_record_category, source: :category
+  has_many :secondary_record_categories, -> { where(is_primary: false) }, class_name: "RecordCategory"
+  has_many :additional_categories, through: :secondary_record_categories, source: :category
 
   has_many :record_entries
   has_one :original_entry, -> { where(kind: "original") }, class_name: "RecordEntry"
@@ -72,15 +74,14 @@ class Record < ApplicationRecord
   end
   alias progress_editable_by? open_consultation_by?
 
-  def complete_consultation!(membership:, body:)
+  def complete_consultation!(membership:, body:, additional_category_ids: nil)
     membership.with_lock do
       lock!
       raise ActiveRecord::RecordNotFound unless consultation_owner?(membership)
-      next replay_outcome(body) if completed?
-      raise ActiveRecord::RecordNotFound unless status == "open"
-      next :blank unless body.is_a?(String) && body.present?
 
-      publish_outcome(membership, body)
+      selection = AdditionalCategorySelection.new(additional_category_ids || self.additional_category_ids,
+                                                  primary_id: primary_record_category&.category_id)
+      complete_outcome(membership, body, selection)
     end
   end
 
@@ -90,7 +91,16 @@ class Record < ApplicationRecord
     consultation? && opened_by_membership_id == membership.id && team_id == membership.team_id && !membership.left_at?
   end
 
-  def publish_outcome(membership, body)
+  def complete_outcome(membership, body, selection)
+    return :invalid_categories unless selection.valid?
+    return replay_outcome(body, selection) if completed?
+    raise ActiveRecord::RecordNotFound unless status == "open"
+    return :blank unless body.is_a?(String) && body.present?
+
+    publish_outcome(membership, body, selection)
+  end
+
+  def publish_outcome(membership, body, selection)
     if outcome_entry
       return :conflict unless outcome_entry.author_membership_id == membership.id
 
@@ -98,6 +108,7 @@ class Record < ApplicationRecord
     else
       RecordEntry.publish!(record: self, membership: membership, kind: "outcome", body: body)
     end
+    self.additional_categories = selection.categories
     update!(status: "completed")
     :completed
   end
@@ -111,8 +122,8 @@ class Record < ApplicationRecord
     outcome_entry.update!(published_at: Time.current, author_name: membership.user.display_name)
   end
 
-  def replay_outcome(body)
+  def replay_outcome(body, selection)
     version = outcome_entry&.latest_version
-    version && version.body == body ? :already_completed : :conflict
+    version && version.body == body && selection.matches?(self) ? :already_completed : :conflict
   end
 end

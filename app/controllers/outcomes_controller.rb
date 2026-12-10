@@ -3,19 +3,22 @@ class OutcomesController < TeamAccessController
   before_action :load_record
 
   def new
-    head :not_found unless @record.open_consultation_by?(@membership)
+    return head :not_found unless @record.open_consultation_by?(@membership)
+
+    @additional_category_ids = @record.additional_category_ids
   end
 
   def create
-    @body = outcome_body
-    case @record.complete_consultation!(membership: @membership, body: @body)
+    case complete_outcome
     when :completed, :already_completed
       redirect_to team_record_path(@team, @record, record_list_options),
                   status: :see_other, notice: "対応結果を記録し、相談を完結しました。"
     when :blank
       render_error("対応結果を入力してください。", :unprocessable_content)
+    when :invalid_categories
+      render_error("追加カテゴリを選び直してください。", :unprocessable_content)
     when :conflict
-      render_error("すでに別の対応結果が記録されています。今回の入力は保存されていません。", :conflict)
+      render_error("すでに別の内容で完結しています。今回の入力は保存されていません。", :conflict)
     end
   end
 
@@ -25,9 +28,17 @@ class OutcomesController < TeamAccessController
     @record = @team.records.find(params[:record_id])
   end
 
-  def outcome_body
+  def outcome_fields
     fields = params[:outcome]
-    fields.permit(:body)[:body] if fields.is_a?(ActionController::Parameters)
+    fields.is_a?(ActionController::Parameters) ? fields.permit(:body, additional_category_ids: []) : {}
+  end
+
+  def complete_outcome
+    fields = outcome_fields
+    @body = fields[:body]
+    @additional_category_ids = fields[:additional_category_ids]
+    @record.complete_consultation!(membership: @membership, body: @body,
+                                   additional_category_ids: @additional_category_ids)
   end
 
   def render_error(message, status)

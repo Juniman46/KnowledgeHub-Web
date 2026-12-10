@@ -90,6 +90,38 @@ RSpec.describe "相談を対応結果で完結する", type: :request do
       expect(outcome.entry_versions.sole.body).to eq(result_body)
     end
 
+    it "完結フォームで選んだ追加カテゴリを、再送しても主カテゴリと別に一度だけ保存する" do
+      primary = record.primary_category
+      extra = Category.find_or_create_by!(name: "お客様対応")
+      get new_path
+      checkbox = html.at_css("input[type='checkbox'][name='outcome[additional_category_ids][]'][value='#{extra.id}']")
+      expect(checkbox).to be_present
+      input = { body: result_body, additional_category_ids: [ primary.id, checkbox["value"], checkbox["value"] ] }
+      expect { 2.times { post submit_path, params: { outcome: input } } }
+        .to change(RecordCategory, :count).by(1).and change(RecordEntry, :count).by(1)
+      expect(response).to redirect_to(details_path)
+      expect(record.reload.primary_category).to eq(primary)
+      expect(record.categories).to contain_exactly(primary, extra)
+      get team_records_path(team, category_id: extra.id)
+      expect(html.css(".record-card").map { |card| card.at_css("h2").text }).to eq([ record.title ])
+      expect(html.at_css(".record-card").text).to include(result_body)
+
+      post submit_path, params: { outcome: { body: result_body, additional_category_ids: [] } }
+      expect(response).to have_http_status(:conflict)
+      expect(record.reload.categories).to contain_exactly(primary, extra)
+    end
+
+    it "選べない追加カテゴリを受け取ったときは対応結果とカテゴリの一部だけを保存しない" do
+      primary = record.primary_category
+      extra = Category.find_or_create_by!(name: "お客様対応")
+      input = { body: result_body, additional_category_ids: [ extra.id, "-1" ] }
+      post submit_path, params: { outcome: input }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(html.at_css("textarea").text.delete_prefix("\n")).to eq(result_body)
+      expect(record.reload).to have_attributes(status: "open", outcome_entry: nil)
+      expect(record.categories).to contain_exactly(primary)
+    end
+
     it "過去の未確定の結果を初版に残し、本人が確定した本文だけをチームに表示する" do
       entry = RecordEntry.publish!(record: record, membership: owner, kind: "outcome", body: "途中の文")
       submit
