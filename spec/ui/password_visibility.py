@@ -1,4 +1,4 @@
-"""Exercise the four password fields against the local Rails test server."""
+"""Exercise mobile account forms, password fields, and public information links."""
 
 import json
 import os
@@ -66,12 +66,24 @@ def check_toggle(page, label, value, autocomplete, other_field=None):
     expect(field).to_have_attribute("name", name)
 
 
+def check_public_information(page, origin):
+    for document in ("利用規約", "プライバシーポリシー"):
+        link = page.get_by_role("link", name=document, exact=True)
+        link.focus()
+        link.press("Enter")
+        expect(page.get_by_role("heading", name=document, exact=True, level=1)).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), document
+        page.get_by_role("link", name=f"{origin}に戻る", exact=True).click()
+        expect(page.get_by_role("heading", name=origin, exact=True, level=1)).to_be_visible()
+
+
 def check_account_forms(page):
     email = f"visibility-{uuid4().hex}@example.test"
     password = uuid4().hex
     new_password = uuid4().hex
 
     page.goto(f"{BASE_URL}/registration/new")
+    check_public_information(page, "新規登録")
     page.get_by_label("表示名", exact=True).fill("架空の利用者")
     page.get_by_label("メールアドレス", exact=True).fill(email)
     check_toggle(page, "パスワード", password, "new-password")
@@ -81,6 +93,7 @@ def check_account_forms(page):
     links = account_links(email)
     page.goto(BASE_URL + links["confirmation"])
     expect(page.get_by_role("heading", name="ログイン")).to_be_visible()
+    check_public_information(page, "ログイン")
     page.goto(BASE_URL + links["reset"])
     new_field = page.get_by_label("新しいパスワード", exact=True)
     confirmation = page.get_by_label("新しいパスワード（確認）", exact=True)

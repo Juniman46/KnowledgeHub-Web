@@ -31,6 +31,8 @@
       <small id="password-hint"><%= User::MINIMUM_PASSWORD_LENGTH %>文字以上で入力してください。</small>
     </div>
 
+    <p>登録前に、利用規約とプライバシーポリシーをご確認ください。</p>
+    <%= render "shared/public_links", origin: "registration" %>
     <%= form.submit "新規登録", class: "signup-action" %>
   <% end %>
   <%= link_to "トップに戻る", root_path %>

@@ -1,0 +1,14 @@
+<% content_for :title, "サイトマップ｜ナレハブ" %>
+<h1>サイトマップ</h1>
+<nav aria-label="公開ページ">
+  <ul>
+    <li><%= link_to "トップ", root_path %></li>
+    <li><%= link_to "ログイン", new_session_path %></li>
+    <li><%= link_to "新規登録", new_registration_path %></li>
+    <li><%= link_to "パスワード再設定", new_password_reset_path %></li>
+    <% options = public_link_options.merge(via: "sitemap") %>
+    <li><%= link_to "利用規約", terms_path(options) %></li>
+    <li><%= link_to "プライバシーポリシー", privacy_path(options) %></li>
+    <li><%= link_to "お問い合わせ", contact_path(options) %></li>
+  </ul>
+</nav>

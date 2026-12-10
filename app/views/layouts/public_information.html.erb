@@ -1,0 +1,7 @@
+<% content_for :page_body do %>
+  <main class="public-information">
+    <%= yield %>
+    <p class="public-information-return"><%= public_return_link %></p>
+  </main>
+<% end %>
+<%= render template: "layouts/application" %>

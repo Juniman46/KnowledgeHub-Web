@@ -1,0 +1,26 @@
+.public-information {
+  box-sizing: border-box;
+  max-width: 45rem;
+  margin: clamp(2rem, 7vh, 4rem) auto;
+  padding: 0 clamp(1rem, 5vw, 2.5rem);
+  color: #173c33;
+  font: 1rem/1.7 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.public-information h1 { margin: 0 0 1.25rem; font-size: clamp(1.75rem, 6vw, 2.25rem); }
+.public-information h2 { margin: 1.75rem 0 0.5rem; font-size: 1.25rem; }
+.public-information ol, .public-information ul { padding-inline-start: 1.5em; }
+.public-information li + li { margin-top: 0.45rem; }
+.public-information a { color: #185748; }
+.public-information-return { border-top: 1px solid #c3cec8; margin-top: 2rem; padding-top: 1rem; }
+
+.public-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-block: 1rem;
+}
+
+.public-links a, .public-information nav a { display: inline-block; padding-block: 0.3rem; }

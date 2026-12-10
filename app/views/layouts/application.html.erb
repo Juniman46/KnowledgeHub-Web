@@ -24,6 +24,6 @@
   </head>
 
   <body>
-    <%= yield %>
+    <%= content_for?(:page_body) ? yield(:page_body) : yield %>
   </body>
 </html>
