@@ -20,7 +20,6 @@ class EntryCorrectionsController < TeamAccessController
     when :blank
       render_problem("訂正する本文を入力してください。", :unprocessable_content)
     when :conflict
-      @conflict = true
       render_problem("別の画面で訂正されています。最新の本文と入力内容を見比べてください。", :conflict)
     else
       redirect_to team_record_path(@team, @record, record_list_options), status: :see_other, notice: "訂正を保存しました。"
@@ -35,6 +34,7 @@ class EntryCorrectionsController < TeamAccessController
   end
 
   def render_problem(message, status)
+    @conflict = status == :conflict
     flash.now[:alert] = message
     render :edit, status: status
   end
