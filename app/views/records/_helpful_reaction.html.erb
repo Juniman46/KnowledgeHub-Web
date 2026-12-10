@@ -1,0 +1,7 @@
+<% count, reacted = @helpful_by_entry.fetch(entry.id, [0, false]) %>
+<div class="record-helpful" id="<%= dom_id(entry, :helpful) %>">
+  <%= button_to reacted ? "助かったを取り消す" : "助かった",
+                team_record_entry_helpful_reaction_path(@team, record, entry, record_list_options),
+                method: reacted ? :delete : :post, aria: { describedby: dom_id(entry, :helpful_count) } %>
+  <span class="record-helpful-count" id="<%= dom_id(entry, :helpful_count) %>"><%= count %>件</span>
+</div>

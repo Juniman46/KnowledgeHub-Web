@@ -55,6 +55,7 @@
     <section class="record-section">
       <h2>対応結果</h2>
       <%= render "entry_body", entry: outcome, body: outcome.latest_version&.body %>
+      <%= render "helpful_reaction", record: @record, entry: outcome %>
     </section>
   <% end %>
   <% if @record.completed? %>

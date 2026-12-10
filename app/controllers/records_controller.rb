@@ -11,6 +11,7 @@ class RecordsController < TeamAccessController
     )
     records = records.where(id: RecordCategory.where(category_id: @category_id).select(:record_id)) if @category_id
     @records = order_records(records)
+    @helpful_totals = helpful_totals(@records)
   end
 
   def show
@@ -32,6 +33,11 @@ class RecordsController < TeamAccessController
 
   private
 
+  def helpful_totals(records)
+    HelpfulReaction.joins(:record_entry).where(record_entries: { record_id: records.map(&:id) })
+                   .group("record_entries.record_id").count
+  end
+
   def save_entry(form, notice)
     @record = @team.records.find(params[:record_id])
     if form.save(@record, @membership)
@@ -45,10 +51,20 @@ class RecordsController < TeamAccessController
 
   def load_detail
     load_replies if @record.consultation?
-    @addenda = @record.completed? ? @record.addenda.preload(:latest_version).load : []
+    return unless @record.completed?
+
+    @addenda = @record.addenda.preload(:latest_version).load
+    load_helpful_reactions
     return if @addendum_form || !@record.accepts_addendum_from?(@membership)
 
     @addendum_form = AddendumForm.new(submission_key: SecureRandom.uuid)
+  end
+
+  def load_helpful_reactions
+    reactions = HelpfulReaction.where(record_entry_id: @record.record_entries.select(:id))
+    member_reacted = Arel.sql("BOOL_OR(membership_id = ?)", @membership.id)
+    @helpful_by_entry = reactions.group(:record_entry_id).pluck(:record_entry_id, Arel.sql("COUNT(*)"), member_reacted)
+                                 .to_h { |entry_id, count, reacted| [ entry_id, [ count, reacted ] ] }
   end
 
   def load_replies

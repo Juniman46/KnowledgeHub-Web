@@ -21,6 +21,9 @@
       · <%= outcome.author_name %>
     </p>
   <% end %>
+  <% if record.completed? %>
+    <p class="record-helpful-total">助かった 合計<%= @helpful_totals.fetch(record.id, 0) %>件</p>
+  <% end %>
   <% unless record.completed? %>
     <p class="record-pending">結果の記録待ち</p>
   <% end %>

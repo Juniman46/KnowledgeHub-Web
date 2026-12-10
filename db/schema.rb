@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_000200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -84,6 +84,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000200) do
     t.datetime "updated_at", null: false
     t.index ["editor_membership_id"], name: "index_entry_versions_on_editor_membership_id"
     t.index ["entry_id", "version_no"], name: "index_entry_versions_on_entry_id_and_version_no", unique: true
+  end
+
+  create_table "helpful_reactions", force: :cascade do |t|
+    t.bigint "record_entry_id", null: false
+    t.bigint "membership_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["membership_id"], name: "index_helpful_reactions_on_membership_id"
+    t.index ["record_entry_id", "membership_id"], name: "index_helpful_reactions_on_record_entry_id_and_membership_id", unique: true
   end
 
   create_table "login_sessions", force: :cascade do |t|
@@ -181,6 +190,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000200) do
   add_foreign_key "drafts", "records", on_delete: :cascade
   add_foreign_key "entry_versions", "memberships", column: "editor_membership_id"
   add_foreign_key "entry_versions", "record_entries", column: "entry_id"
+  add_foreign_key "helpful_reactions", "memberships", on_delete: :cascade
+  add_foreign_key "helpful_reactions", "record_entries", on_delete: :cascade
   add_foreign_key "login_sessions", "users", on_delete: :cascade
   add_foreign_key "memberships", "teams"
   add_foreign_key "memberships", "users"

@@ -230,3 +230,23 @@
 .record-entry-meta { color: var(--records-muted); font-size: 0.875rem; }
 .record-replies { padding-inline-start: 1.5rem; margin: 0.6rem 0 0; }
 .record-replies li + li { margin-top: 1rem; }
+
+.record-helpful {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.record-helpful form.button_to { margin: 0; }
+.record-helpful button {
+  min-height: 2.75rem;
+  border: 1px solid var(--records-border);
+  border-radius: 0.4rem;
+  background: #fff;
+  color: var(--records-ink);
+  cursor: pointer;
+}
+
+.record-helpful-count,
+.record-helpful-total { color: var(--records-muted); font-size: 0.875rem; }
