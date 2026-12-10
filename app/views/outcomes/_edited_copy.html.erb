@@ -1,0 +1,7 @@
+<section class="record-section">
+  <h2>今回編集した掲載文</h2>
+  <% proposal.versions.zip(proposal.texts).each do |version, text| %>
+    <h3><%= OutcomeProposal.source_label(version) %></h3>
+    <p class="consultation-body"><%= text %></p>
+  <% end %>
+</section>

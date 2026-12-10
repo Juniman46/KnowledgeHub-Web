@@ -1,0 +1,56 @@
+class OutcomeProposal
+  class Incomplete < StandardError; end
+
+  attr_reader :versions, :texts, :token
+
+  def self.prepare(record, membership, selected_ids, originals: false)
+    versions = OutcomeSource.select_versions(record, selected_ids)
+    raise Incomplete, "使いたい対応メモか返信を選んでください。" if versions.empty?
+
+    originals_text = versions.map(&:body)
+    texts = originals ? originals_text : TextPolisher.generate(texts: originals_text)
+    new(versions, texts, OutcomeSource.issue(record, membership, versions))
+  end
+
+  def self.restore(record, membership, fields)
+    token = fields[:preview_token]
+    ids = OutcomeSource.read(record, membership, token)
+    versions = OutcomeSource.select_versions(record, ids, current: false)
+    new(versions, fields[:proposed_texts] || [], token)
+  end
+
+  def self.source_label(version)
+    kind = version.entry.kind == "reply" ? "仲間の返信" : "対応メモ"
+    "#{OutcomeSource.speaker(version)}（#{kind}）"
+  end
+
+  def initialize(versions, texts, token)
+    @versions = versions
+    @texts = texts
+    @token = token
+  end
+
+  def verify_selection!(selected_ids)
+    raise OutcomeSource::InvalidSelection unless versions.map { |version| version.id.to_s }.sort == selected_ids.sort
+  end
+
+  def current?(options)
+    (versions.map(&:id) - options.map(&:id)).empty?
+  end
+
+  def body
+    unless texts.size == versions.size && texts.all? { |text| text.is_a?(String) && text.present? }
+      raise Incomplete, "各発言の掲載文を入力してください。"
+    end
+
+    versions.zip(texts).map { |version, text| "#{self.class.source_label(version)}\n#{text}" }.join("\n\n")
+  end
+
+  def capture!(outcome)
+    OutcomeSource.capture!(outcome, versions.map(&:id), adopted_texts: texts)
+  end
+
+  def matches?(outcome)
+    OutcomeSource.matches?(outcome, versions.map(&:id), adopted_texts: texts)
+  end
+end

@@ -7,7 +7,7 @@ module ConsultationCompletion
     status == "open" && consultation_owner?(membership)
   end
 
-  def complete_consultation!(membership:, body:, additional_category_ids: nil, reply_review: nil)
+  def complete_consultation!(membership:, body:, additional_category_ids: nil, reply_review: nil, proposal: nil)
     membership.with_lock do
       lock!
       marker = OutcomeReplyReview.read(self, membership, reply_review)
@@ -15,7 +15,7 @@ module ConsultationCompletion
 
       selection = AdditionalCategorySelection.new(additional_category_ids || self.additional_category_ids,
                                                   primary_id: primary_record_category&.category_id)
-      complete_outcome(membership, body, selection, marker)
+      complete_outcome(membership, body, selection, marker, proposal)
     end
   end
 
@@ -37,15 +37,15 @@ module ConsultationCompletion
     membership.role == "representative" || replies.last&.author_membership_id == membership.id
   end
 
-  def complete_outcome(membership, body, selection, marker)
+  def complete_outcome(membership, body, selection, marker, proposal)
     return :invalid_categories unless selection.valid?
-    return replay_outcome(membership, body, selection) if completed?
+    return replay_outcome(membership, body, selection, proposal) if completed?
     raise ActiveRecord::RecordNotFound unless status == "open"
     return :blank unless body.is_a?(String) && body.present?
 
     return :new_replies unless OutcomeReplyReview.current?(self, marker)
 
-    publish_outcome(membership, body, selection)
+    publish_outcome(membership, body, selection, proposal)
   end
 
   def lost_completion_rights(membership, marker)
@@ -54,17 +54,22 @@ module ConsultationCompletion
     raise ActiveRecord::RecordNotFound
   end
 
-  def publish_outcome(membership, body, selection)
-    if outcome_entry
-      return :conflict unless [ membership.id, opened_by_membership_id ].include?(outcome_entry.author_membership_id)
+  def publish_outcome(membership, body, selection, proposal)
+    entry = confirmed_outcome(membership, body)
+    return :conflict unless entry
 
-      confirm_existing_outcome!(membership, body)
-    else
-      RecordEntry.publish!(record: self, membership: membership, kind: "outcome", body: body)
-    end
+    proposal&.capture!(entry)
     self.additional_categories = selection.categories
     update!(status: "completed")
     :completed
+  end
+
+  def confirmed_outcome(membership, body)
+    return RecordEntry.publish!(record: self, membership: membership, kind: "outcome", body: body) unless outcome_entry
+    return unless [ membership.id, opened_by_membership_id ].include?(outcome_entry.author_membership_id)
+
+    confirm_existing_outcome!(membership, body)
+    outcome_entry
   end
 
   def confirm_existing_outcome!(membership, body)
@@ -76,8 +81,11 @@ module ConsultationCompletion
     entry.update!(published_at: Time.current, author_membership: membership, author_name: membership.user.display_name)
   end
 
-  def replay_outcome(membership, body, selection)
+  def replay_outcome(membership, body, selection, proposal)
     return :conflict unless outcome_entry&.author_membership_id == membership.id
+
+    same_sources = proposal ? proposal.matches?(outcome_entry) : !outcome_entry.outcome_sources.exists?
+    return :conflict unless same_sources
 
     version = outcome_entry.published_version
     version && version.body == body && selection.matches?(self) ? :already_completed : :conflict

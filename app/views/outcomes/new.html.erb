@@ -13,6 +13,7 @@
       <h2>今回入力した内容</h2>
       <p class="consultation-body"><%= @body %></p>
     <% end %>
+    <%= render "edited_copy", proposal: @proposal if @proposal %>
   <% else %>
     <% if @review_replies.any? %>
       <section class="record-section">
@@ -24,8 +25,8 @@
         </ol>
       </section>
     <% end %>
-    <%= form_with scope: :outcome, url: team_record_outcome_path(@team, @record, record_list_options) do |f| %>
-      <%= f.hidden_field :reply_review, value: OutcomeReplyReview.issue(@record, @membership, @review_replies) %>
+    <%= form_with scope: :outcome, url: team_record_outcome_path(@team, @record, record_list_options), data: { turbo: false } do |f| %>
+      <%= f.hidden_field :reply_review, value: @reply_review %>
       <% primary = @record.primary_category %>
       <% if primary %><p>主カテゴリ · <%= primary.name %></p><% end %>
       <%= render "records/additional_categories", form: f,
@@ -36,7 +37,16 @@
       <%= f.text_area :body, value: @body, rows: 4, required: true,
                       aria: { describedby: flash[:alert] ? "outcome-hint outcome-error" : "outcome-hint" } %>
       <p id="outcome-hint">試したことと、その結果を一言で。確定するとチームに共有され、相談が完結します。</p>
-      <%= f.submit @new_replies ? "このまま完結する" : "対応結果を確定して相談を完結する" %>
+      <% if @new_replies %>
+        <%= f.submit "このまま完結する" %>
+      <% elsif @preview_requested || @proposal %>
+        <%= f.submit "原文で相談を完結する" %>
+      <% else %>
+        <%= f.submit "対応結果を確定して相談を完結する" %>
+      <% end %>
+      <%= render "edited_copy", proposal: @previous_proposal if @previous_proposal %>
+      <%= render "source_selection" %>
+      <%= render "proposal", form: f if @proposal %>
     <% end %>
   <% end %>
   <p><%= link_to "相談に戻る", team_record_path(@team, @record, record_list_options), class: "records-back" %></p>

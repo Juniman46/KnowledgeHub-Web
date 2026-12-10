@@ -76,6 +76,23 @@ def review_notification(page, field, draft, notice, published_text):
     return latest
 
 
+def complete_with_original_after_preview_error(page):
+    result = page.get_by_label("対応結果", exact=True)
+    result.fill(RESULT)
+    page.get_by_text("「整う」に使う文章を選ぶ", exact=True).click()
+    source = page.get_by_role("checkbox", name=CORRECTED_ADVICE)
+    expect(source).not_to_be_checked()
+    source.check()
+    page.get_by_role("button", name="整う", exact=True).click()
+    expect(page.get_by_role("alert")).to_contain_text("入力した原文で保存できます")
+    expect(result).to_have_value(RESULT)
+    expect(source).to_be_checked()
+    page.get_by_role("button", name="原文で相談を完結する", exact=True).click()
+    outcome = page.locator("section").filter(has=page.get_by_role("heading", name="対応結果", exact=True))
+    expect(outcome).to_have_count(1)
+    expect(outcome.get_by_text(RESULT, exact=True)).to_be_visible()
+
+
 def check_consultation_updates(browser):
     emails, password = seed_members()
     writer, reader = [browser.new_page(viewport={"width": 390, "height": 844}) for _ in emails]
@@ -102,9 +119,7 @@ def check_consultation_updates(browser):
 
     enter_draft(reply, FOLLOWUP)
     latest.get_by_role("link", name="対応結果を記録する", exact=True).click()
-    latest.get_by_label("対応結果", exact=True).fill(RESULT)
-    latest.get_by_role("button", name="対応結果を確定して相談を完結する", exact=True).click()
-    expect(latest.get_by_text(RESULT, exact=True)).to_be_visible()
+    complete_with_original_after_preview_error(latest)
     finished = review_notification(reader, reply, FOLLOWUP, "相談が完結しました。", RESULT)
     finished.close()
     latest.close()

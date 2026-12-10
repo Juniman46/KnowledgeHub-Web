@@ -1,15 +1,30 @@
 class OutcomesController < TeamAccessController
-  before_action :require_welcome_seen
-  before_action :load_record
+  before_action :require_welcome_seen, :load_record
+  before_action :read_input, only: %i[preview create]
+  rescue_from OutcomeSource::InvalidSelection, with: :invalid_sources
+  rescue_from TextPolisher::Error, OutcomeProposal::Incomplete do |error|
+    render_preview_error(error.message)
+  end
 
   def new
     return head :not_found unless @record.open_consultation_by?(@membership)
 
     @additional_category_ids = @record.additional_category_ids
-    load_review_replies
+    load_review
+    issue_review_marker
+  end
+
+  def preview
+    return head :not_found unless @record.open_consultation_by?(@membership)
+
+    @originals = @fields[:use_sources] == "1"
+    @proposal = OutcomeProposal.prepare(@record, @membership, @selected_ids, originals: @originals)
+    load_review
+    render :new
   end
 
   def create
+    @proposal = OutcomeProposal.restore(@record, @membership, @fields) if @fields[:adopt] == "1"
     result = complete_outcome
     return redirect_to_record if %i[completed already_completed].include?(result)
 
@@ -38,28 +53,71 @@ class OutcomesController < TeamAccessController
 
   def outcome_fields
     fields = params[:outcome]
-    fields.is_a?(ActionController::Parameters) ? fields.permit(:body, :reply_review, additional_category_ids: []) : {}
+    return {} unless fields.is_a?(ActionController::Parameters)
+
+    fields.permit(:body, :reply_review, :use_sources, :originals, :preview_token, :adopt,
+                  additional_category_ids: [], source_version_ids: [], proposed_texts: [])
+  end
+
+  def read_input
+    @fields = outcome_fields
+    @body = @fields[:body]
+    @additional_category_ids = @fields[:additional_category_ids]
+    @selected_ids = Array(@fields[:source_version_ids]).map(&:to_s)
+    @reply_review = @fields[:reply_review]
+    @originals = @fields[:originals] == "1"
   end
 
   def complete_outcome
-    fields = outcome_fields
-    @body = fields[:body]
-    @additional_category_ids = fields[:additional_category_ids]
-    @record.complete_consultation!(membership: @membership, body: @body,
+    @proposal&.verify_selection!(@selected_ids)
+    @record.complete_consultation!(membership: @membership, body: @proposal ? @proposal.body : @body,
                                    additional_category_ids: @additional_category_ids,
-                                   reply_review: fields[:reply_review])
+                                   reply_review: @reply_review, proposal: @proposal)
+  end
+
+  def invalid_sources
+    keep_edited_copy
+    # Source validation may have rolled back a completion transaction.
+    @record.reload
+    render_preview_error("選んだ発言が変更されたか、掲載案と選択が一致しません。使う文章を選び直してください。")
+  end
+
+  def render_preview_error(message)
+    return head :not_found unless @record.open_consultation_by?(@membership)
+
+    @preview_requested = true
+    load_review
+    flash.now[:alert] = message
+    render :new, status: :unprocessable_content
   end
 
   def render_error(result)
     message, status = ERRORS.fetch(result)
     @conflict = %i[conflict changed_actor].include?(result) || @record.completed?
     @new_replies = result == :new_replies
-    load_review_replies unless @conflict
+    load_review unless @conflict
+    review_changed_replies if @new_replies
     flash.now[:alert] = message
     render :new, status: status
   end
 
-  def load_review_replies
+  def review_changed_replies
+    issue_review_marker
+    keep_edited_copy if @proposal && !@proposal.current?(@source_options)
+  end
+
+  def keep_edited_copy
+    @previous_proposal = @proposal
+    @proposal = nil
+    @preview_requested = true
+  end
+
+  def load_review
     @review_replies = @record.replies.preload(:latest_version, :author_membership).load
+    @source_options = OutcomeSource.options(@record)
+  end
+
+  def issue_review_marker
+    @reply_review = OutcomeReplyReview.issue(@record, @membership, @review_replies)
   end
 end
