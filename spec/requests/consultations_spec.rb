@@ -148,7 +148,7 @@ RSpec.describe "相談投稿", type: :request do
 
         get html.css("a").find { |link| link.text == "チームの記録に戻る" }["href"]
         expect(response).to have_http_status(:ok)
-        expect(html.at_css("[aria-current='true']").text).to eq(label)
+        expect(html.at_css(".records-sort [aria-current='true']").text).to eq(label)
         expected = sort == "title" ? [ first.title, second.title ] : [ second.title, first.title ]
         expect(html.css(".record-card h2").map { |title| title.text.strip }).to eq(expected)
       end

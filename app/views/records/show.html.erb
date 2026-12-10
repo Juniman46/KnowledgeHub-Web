@@ -1,6 +1,5 @@
 <% content_for :title, "#{@record.title}｜ナレハブ" %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
-<% list_sort = @sort if @sort == "title" %>
 <% outcome = @record.outcome_entry if @record.completed? %>
 <main class="records-page consultation-page">
   <% if flash[:notice].present? %>
@@ -18,7 +17,7 @@
   <% if (photo = @record.photo) %>
     <%= image_tag team_record_photo_path(@team, @record, photo), alt: "相談に添えた写真", class: "record-photo" %>
     <% if @record.opened_by_membership_id == @membership.id %>
-      <p><%= link_to "写真を外す", removal_team_record_photo_path(@team, @record, photo, sort: list_sort) %></p>
+      <p><%= link_to "写真を外す", removal_team_record_photo_path(@team, @record, photo, record_list_options) %></p>
     <% end %>
   <% end %>
   <% if @record.consultation? %>
@@ -34,7 +33,7 @@
         </ol>
       <% end %>
       <% if @reply_form %>
-        <%= form_with model: @reply_form, scope: :reply, url: team_record_replies_path(@team, @record, sort: list_sort) do |f| %>
+        <%= form_with model: @reply_form, scope: :reply, url: team_record_replies_path(@team, @record, record_list_options) do |f| %>
           <%= f.hidden_field :submission_key, value: @reply_form.key_for_form %>
           <%= f.label :body, "返信の本文" %>
           <% if @reply_form.errors.any? %>
@@ -47,10 +46,10 @@
     </section>
   <% end %>
   <% if @record.consultation? %>
-    <%= render "records/progress_notes", record: @record, membership: @membership, sort: list_sort %>
+    <%= render "records/progress_notes", record: @record, membership: @membership %>
   <% end %>
   <% if @record.open_consultation_by?(@membership) %>
-    <p><%= link_to "対応結果を記録する", new_team_record_outcome_path(@team, @record, sort: list_sort) %></p>
+    <p><%= link_to "対応結果を記録する", new_team_record_outcome_path(@team, @record, record_list_options) %></p>
   <% end %>
   <% if outcome %>
     <section class="record-section">
@@ -59,7 +58,7 @@
     </section>
   <% end %>
   <% if @record.completed? %>
-    <%= render "addenda", entries: @addenda, form: @addendum_form, record: @record, sort: list_sort %>
+    <%= render "addenda", entries: @addenda, form: @addendum_form, record: @record %>
   <% end %>
-  <%= link_to "チームの記録に戻る", team_records_path(@team, sort: list_sort), class: "records-back" %>
+  <%= link_to "チームの記録に戻る", team_records_path(@team, record_list_options), class: "records-back" %>
 </main>

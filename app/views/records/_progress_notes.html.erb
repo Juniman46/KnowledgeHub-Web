@@ -10,7 +10,7 @@
       </ol>
     <% end %>
     <% if record.progress_editable_by?(membership) %>
-      <p><%= link_to "対応メモを書く・下書きを開く", edit_team_record_progress_note_path(record.team_id, record, sort: sort) %></p>
+      <p><%= link_to "対応メモを書く・下書きを開く", edit_team_record_progress_note_path(record.team_id, record, record_list_options) %></p>
     <% end %>
   </section>
 <% end %>

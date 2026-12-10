@@ -11,7 +11,7 @@
 <% if form %>
   <%= tag.details class: "record-addenda", open: form.errors.any? do %>
     <summary>自分の経験を追記する</summary>
-    <%= form_with model: form, scope: :addendum, url: team_record_addenda_path(record.team_id, record, sort: sort) do |f| %>
+    <%= form_with model: form, scope: :addendum, url: team_record_addenda_path(record.team_id, record, record_list_options) do |f| %>
       <%= f.hidden_field :submission_key, value: form.key_for_form %>
       <%= f.label :body, "追記の本文" %>
       <p id="addendum-hint">保存すると、元の対応結果の下にあなたの名前と日付を添えてチームに共有されます。</p>

@@ -3,7 +3,7 @@
 <main class="records-page consultation-page">
   <%= render "confirmation", category: @form.category.name, title: @form.title,
              body: @form.body, confirmation: @confirmation, photo: false %>
-  <%= form_with scope: :consultation, url: confirm_team_records_path(@team, sort: @sort), data: { turbo: false } do |f| %>
+  <%= form_with scope: :consultation, url: confirm_team_records_path(@team, record_list_options), data: { turbo: false } do |f| %>
     <% %i[category_id title body submission_key].each do |field| %>
       <%= f.hidden_field field, value: @form.public_send(field) %>
     <% end %>

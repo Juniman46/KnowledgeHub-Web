@@ -158,8 +158,8 @@ RSpec.describe "初回のチーム参加", type: :request do
 
   def expect_default_record_list(record)
     expect(response).to have_http_status(:ok)
-    selectors = [ "h1", ".records-category", "[aria-current='true']" ]
-    expect(selectors.map { |selector| page_text(selector) }).to eq(%w[チームの記録 すべて 更新順])
+    expect(page_text("h1")).to eq("チームの記録")
+    expect(page_html.css("a[aria-current]").map { |link| link.text.strip }).to contain_exactly("すべて", "更新順")
     expect(response.body).to include(record.title)
   end
 

@@ -26,6 +26,7 @@
 }
 
 .records-toolbar,
+.records-categories,
 .records-sort,
 .record-card-meta {
   display: flex;
@@ -48,8 +49,22 @@
 }
 
 .records-category {
-  background: #e1efe7;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  border: 1px solid var(--records-border);
   color: var(--records-ink);
+  text-decoration: none;
+}
+
+.records-category:hover,
+.records-category:focus-visible { text-decoration: underline; }
+
+.records-category[aria-current="true"] {
+  border-color: var(--records-ink);
+  background: #e1efe7;
+  font-weight: 700;
 }
 
 .records-sort a {

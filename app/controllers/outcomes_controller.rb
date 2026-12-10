@@ -10,7 +10,7 @@ class OutcomesController < TeamAccessController
     @body = outcome_body
     case @record.complete_consultation!(membership: @membership, body: @body)
     when :completed, :already_completed
-      redirect_to team_record_path(@team, @record, sort: @sort), status: :see_other, notice: "対応結果を記録し、相談を完結しました。"
+      redirect_to team_record_path(@team, @record, record_list_options), status: :see_other, notice: "対応結果を記録し、相談を完結しました。"
     when :blank
       render_error("対応結果を入力してください。", :unprocessable_content)
     when :conflict
@@ -22,7 +22,6 @@ class OutcomesController < TeamAccessController
 
   def load_record
     @record = @team.records.find(params[:record_id])
-    @sort = "title" if params[:sort] == "title"
   end
 
   def outcome_body

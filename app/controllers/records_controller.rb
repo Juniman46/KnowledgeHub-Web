@@ -1,14 +1,15 @@
 class RecordsController < TeamAccessController
   before_action :require_welcome_seen
-  before_action :set_sort
 
   def index
+    @category_id = record_list_options[:category_id]
     records = @team.records.includes(
       :primary_category, :photo,
       original_entry: :latest_version,
       outcome_entry: :latest_version,
       addenda: :latest_version
     )
+    records = records.where(id: RecordCategory.where(category_id: @category_id).select(:record_id)) if @category_id
     @records = order_records(records)
   end
 
@@ -34,7 +35,7 @@ class RecordsController < TeamAccessController
   def save_entry(form, notice)
     @record = @team.records.find(params[:record_id])
     if form.save(@record, @membership)
-      redirect_to team_record_path(@team, @record, sort: ("title" if @sort == "title")),
+      redirect_to team_record_path(@team, @record, record_list_options),
                   status: :see_other, notice: notice
     else
       load_detail
@@ -60,12 +61,8 @@ class RecordsController < TeamAccessController
     fields.is_a?(ActionController::Parameters) ? fields.permit(:body, :submission_key) : {}
   end
 
-  def set_sort
-    @sort = params[:sort] == "title" ? "title" : "updated"
-  end
-
   def order_records(records)
-    return records.order(Arel.sql('records.title COLLATE "ja-x-icu"'), :id) if @sort == "title"
+    return records.order(Arel.sql('records.title COLLATE "ja-x-icu"'), :id) if record_list_options[:sort] == "title"
 
     records.order(updated_at: :desc, id: :desc)
   end

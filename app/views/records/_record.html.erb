@@ -7,7 +7,7 @@
       <%= record.completed? ? "完結済み" : "相談中" %>
     </span>
   </div>
-  <h2><%= link_to record.title, team_record_path(@team, record, sort: (@sort if @sort == "title")) %></h2>
+  <h2><%= link_to record.title, team_record_path(@team, record, record_list_options) %></h2>
   <% if (photo = record.photo) %>
     <%= image_tag thumbnail_team_record_photo_path(@team, record, photo), alt: "相談写真のサムネイル",
                   class: "record-photo record-photo-thumbnail", loading: "lazy" %>

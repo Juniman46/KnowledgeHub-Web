@@ -13,10 +13,10 @@ class ProgressNotesController < TeamAccessController
   def update
     save_progress!
     if params[:operation] == "share"
-      redirect_to team_record_path(@team, @record, sort: @sort),
+      redirect_to team_record_path(@team, @record, record_list_options),
                   status: :see_other, notice: "対応経過をチームに共有しました。"
     else
-      redirect_to edit_team_record_progress_note_path(@team, @record, sort: @sort),
+      redirect_to edit_team_record_progress_note_path(@team, @record, record_list_options),
                   status: :see_other, notice: "下書きを保存しました。"
     end
   end
@@ -25,7 +25,6 @@ class ProgressNotesController < TeamAccessController
 
   def load_owner_record
     @record = @team.records.find(params[:record_id])
-    @sort = "title" if params[:sort] == "title"
     head :not_found unless @record.progress_editable_by?(@membership)
   end
 

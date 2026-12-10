@@ -5,7 +5,7 @@ class RecordPostsController < TeamAccessController
   before_action :load_confirmed_form, only: :create
 
   def new
-    @form = self.class::FORM_CLASS.new(category_id: params[:category_id], submission_key: issue_key)
+    @form = self.class::FORM_CLASS.new(category_id: record_list_options[:category_id], submission_key: issue_key)
   end
 
   private

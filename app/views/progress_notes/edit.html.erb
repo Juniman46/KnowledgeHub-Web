@@ -11,9 +11,9 @@
   <% if @stale %>
     <h2>今回入力した内容</h2>
     <p class="consultation-body"><%= @body %></p>
-    <%= link_to "最新の下書きを開く", edit_team_record_progress_note_path(@team, @record, sort: @sort) %>
+    <%= link_to "最新の下書きを開く", edit_team_record_progress_note_path(@team, @record, record_list_options) %>
   <% else %>
-    <%= form_with scope: :progress_note, url: team_record_progress_note_path(@team, @record, sort: @sort),
+    <%= form_with scope: :progress_note, url: team_record_progress_note_path(@team, @record, record_list_options),
                   method: :patch do |f| %>
       <%= f.hidden_field :revision, value: @revision %>
       <%= f.label :body, "対応メモ" %>
@@ -22,5 +22,5 @@
       <%= f.button "保存してチームに共有", name: "operation", value: "share" %>
     <% end %>
   <% end %>
-  <p><%= link_to "相談に戻る", team_record_path(@team, @record, sort: @sort), class: "records-back" %></p>
+  <p><%= link_to "相談に戻る", team_record_path(@team, @record, record_list_options), class: "records-back" %></p>
 </main>
