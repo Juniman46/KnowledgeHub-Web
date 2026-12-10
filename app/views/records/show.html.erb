@@ -60,5 +60,5 @@
   <% if @record.completed? %>
     <%= render "addenda", entries: @addenda, form: @addendum_form, record: @record %>
   <% end %>
-  <%= link_to "チームの記録に戻る", team_records_path(@team, record_list_options), class: "records-back" %>
+  <%= link_to "チームの記録に戻る", team_records_path(@team, record_list_options.merge(anchor: dom_id(@record))), class: "records-back" %>
 </main>

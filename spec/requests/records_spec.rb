@@ -222,6 +222,143 @@ RSpec.describe "チームの記録一覧", type: :request do
     end
   end
 
+  context "キーワードでチームの記録を探すとき" do
+    let(:equipment) { Category.find_or_create_by!(name: "設備・備品") }
+    let(:customer) { Category.find_or_create_by!(name: "お客様対応") }
+    let(:keyword) { "交換窓口" }
+
+    before do
+      team.memberships.create!(user: user, role: "member", joined_at: 1.day.ago, welcome_seen_at: Time.current)
+      record.update!(title: "B 備品の対応結果", origin: "direct_share", status: "completed")
+      record.record_categories.create!(category: equipment, is_primary: true)
+      add_entry(record, "original", "購入店に問い合わせ、交換窓口が分かりました。")
+      add_entry(record, "outcome", "購入店に問い合わせ、交換窓口が分かりました。")
+      sign_in
+    end
+
+    it "選んだカテゴリの相談文・返信・対応結果から該当する各記録を1件ずつ見つける" do
+      consultation = categorized_record("A 設備の不具合")
+      add_entry(consultation, "original", "交換窓口を教えてください。")
+      answered = categorized_record("C 型番の確認")
+      add_entry(answered, "original", "型番はどこに書いてありますか？")
+      add_entry(answered, "reply", "先に交換窓口に電話しました。")
+      add_entry(answered, "reply", "交換窓口で型番を調べてもらえます。")
+      add_entry(categorized_record("予約について", category: customer), "original", "交換窓口を確認しました。")
+      add_entry(categorized_record("別チームの相談", owner_team: other_team), "original", "交換窓口に連絡しました。")
+      categorized_record("一致しない設備の記録")
+
+      get team_records_path(team)
+      get link_to_text(equipment.name)["href"]
+      submit_record_search(keyword)
+
+      expect(card_titles).to contain_exactly(consultation.title, answered.title, record.title)
+    end
+
+    it "非公開の下書き、置き換え前の返信・対応結果、直接共有で表示しない原文を拾わない" do
+      author = record.opened_by_membership
+      Draft.create!(record: record, owner_membership: author, purpose: "progress", body: "非公開の連絡先")
+      record.outcome_entry.entry_versions.create!(version_no: 2, body: "受付先を訂正しました。", editor_membership: author)
+      answered = categorized_record("部品の相談")
+      first = add_entry(answered, "reply", "使わなくなった部品名")
+      first.entry.entry_versions.create!(version_no: 2, body: "今の部品名", editor_membership: answered.opened_by_membership)
+
+      [ "非公開の連絡先", "使わなくなった部品名", keyword ].each do |term|
+        get team_records_path(team), params: { q: term }
+        expect(card_titles).to be_empty
+      end
+      get team_records_path(team), params: { q: "今の部品名" }
+      expect(card_titles).to eq([ answered.title ])
+    end
+
+    it "相談の詳細で読める初版と、相談中のカードに載る最新版を探せる" do
+      consultation = categorized_record("ラベルの読み方")
+      first = add_entry(consultation, "original", "初版で確認した型番")
+      first.entry.entry_versions.create!(version_no: 2, body: "一覧で確認した型番",
+                                         editor_membership: consultation.opened_by_membership)
+      %w[初版で確認した 一覧で確認した].each do |term|
+        get team_records_path(team), params: { q: term }
+        expect(card_titles).to eq([ consultation.title ])
+      end
+
+      consultation.update!(status: "completed")
+      add_entry(consultation, "outcome", "現品を確認しました。")
+      get team_records_path(team), params: { q: "一覧で確認した" }
+      expect(card_titles).to be_empty
+      get team_records_path(team), params: { q: "初版で確認した" }
+      expect(card_titles).to eq([ consultation.title ])
+    end
+
+    it "パーセント・アンダースコア・バックスラッシュを本文の文字として検索する" do
+      matching = categorized_record("部品の管理記号")
+      add_entry(matching, "original", "表記は50%_A\\Bです。")
+      add_entry(categorized_record("似た記号"), "original", "表記は50XXABです。")
+
+      [ "%", "_", "\\", "50%_A\\B" ].each do |literal|
+        get team_records_path(team), params: { q: literal }
+        expect(card_titles).to eq([ matching.title ])
+      end
+    end
+
+    it "詳細から、同じカテゴリ・検索語・並び順で開いていたカードの位置へ戻る" do
+      earlier = categorized_record("A 最初の記録")
+      later = categorized_record("C 最後の記録")
+      [ earlier, later ].each { |item| add_entry(item, "original", "交換窓口を探しました。") }
+      get team_records_path(team)
+      get link_to_text(equipment.name)["href"]
+      get link_to_text("表題順")["href"]
+      submit_record_search(keyword)
+      expect(card_titles).to eq([ earlier.title, record.title, later.title ])
+      card_id = page_html.css(".record-card")[1]["id"]
+      expect(card_id).to be_present
+
+      get link_to_text(record.title)["href"]
+      back = URI.parse(link_to_text("チームの記録に戻る")["href"])
+      expect(back.fragment).to eq(card_id)
+      back.fragment = nil
+      get back.to_s
+      expect(link_to_text(equipment.name)["aria-current"]).to be_present
+      expect(link_to_text("表題順")["aria-current"]).to be_present
+      expect(page_html.at_css("input[name='q']")["value"]).to eq(keyword)
+      expect(page_html.css(".record-card")[1]["id"]).to eq(card_id)
+    end
+
+    it "該当0件の一覧から選択済みのカテゴリで相談を開始できる" do
+      get team_records_path(team)
+      get link_to_text(equipment.name)["href"]
+      submit_record_search("まだ記録されていない備品")
+      expect(card_titles).to be_empty
+
+      get link_to_text("みんなに聞く")["href"]
+      expect(page_html.at_css("h1").text).to eq("みんなに聞く")
+      selected = page_html.at_css("select[name='consultation[category_id]'] option[selected]")
+      expect(selected["value"]).to eq(equipment.id.to_s)
+    end
+
+    it "空白だけの検索や形式の異なるパラメータではカテゴリ一覧を表示する" do
+      another = categorized_record("電池の記録")
+      categorized_record("予約の記録", category: customer)
+
+      [ "   ", [ keyword ] ].each do |value|
+        get team_records_path(team), params: { category_id: equipment.id, q: value }
+        expect(response).to have_http_status(:ok)
+        expect(card_titles).to contain_exactly(record.title, another.title)
+      end
+    end
+
+    def categorized_record(title, category: equipment, owner_team: team)
+      item = create_record(owner_team, title)
+      item.record_categories.create!(category: category, is_primary: true)
+      item
+    end
+
+    def submit_record_search(query)
+      form = page_html.at_css("input[name='q']").ancestors("form").first
+      expect(form["method"].downcase).to eq("get")
+      params = form.css("input[type='hidden'][name]").to_h { |input| [ input["name"], input["value"] ] }
+      get form["action"], params: params.merge(q: query)
+    end
+  end
+
   context "相談と共有の入口" do
     let(:entrances) do
       { "みんなに聞く" => ask_team_records_path(team), "みんなに共有する" => share_team_records_path(team) }

@@ -22,6 +22,19 @@
     </nav>
   </div>
 
+  <%= form_with url: team_records_path(@team), method: :get, class: "records-search", html: { role: "search" } do |f| %>
+    <%= f.hidden_field :category_id, value: @category_id if @category_id %>
+    <%= f.hidden_field :sort, value: record_list_options[:sort] if record_list_options[:sort] %>
+    <%= f.label :q, "キーワード" %>
+    <div class="records-search-controls">
+      <%= f.search_field :q, value: record_list_options[:q], placeholder: "表題・相談文・返信・対応結果を検索", enterkeyhint: "search" %>
+      <%= f.submit "検索", name: nil %>
+    </div>
+    <% if record_list_options[:q] %>
+      <%= link_to "検索を解除", team_records_path(@team, record_list_options.except(:q)) %>
+    <% end %>
+  <% end %>
+
   <nav class="records-actions" aria-label="新しい記録">
     <%= link_to "みんなに聞く", ask_team_records_path(@team, record_list_options), class: "records-action" %>
     <%= link_to "みんなに共有する", share_team_records_path(@team, sort: record_list_options[:sort]), class: "records-action" %>
@@ -31,6 +44,8 @@
     <ul class="records-list" role="list">
       <%= render partial: "record", collection: @records %>
     </ul>
+  <% elsif record_list_options[:q] %>
+    <p role="status">「<%= record_list_options[:q] %>」に一致する記録はありません。</p>
   <% else %>
     <p><%= @category_id ? "このカテゴリの記録はまだありません。" : "チームの記録はまだありません。" %></p>
   <% end %>
