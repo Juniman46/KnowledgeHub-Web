@@ -2,6 +2,7 @@ require "rails_helper"
 
 RSpec.describe "相談者の退会後の代理完結", type: :request do
   let(:team) { Team.create!(name: "備品チーム") }
+  let(:password) { "team-test-passphrase" }
   let(:owner) { join("相談者") }
   let(:replier) { join("回答者") }
   let(:other) { join("別の回答者") }
@@ -111,13 +112,13 @@ RSpec.describe "相談者の退会後の代理完結", type: :request do
   end
 
   def join(name, role: "member")
-    user = create(:user, display_name: name, email_verified_at: Time.current)
+    user = create(:user, display_name: name, password: password, email_verified_at: Time.current)
     team.memberships.create!(role: role, user: user, joined_at: 1.day.ago, welcome_seen_at: Time.current)
   end
 
   def sign_in(member)
     delete session_path
-    post session_path, params: { email: member.user.email, password: member.user.password }
+    post session_path, params: { email: member.user.email, password: password }
     expect(response).to redirect_to(account_path)
   end
 
