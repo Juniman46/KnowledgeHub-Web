@@ -1,0 +1,22 @@
+<% content_for :title, "訂正履歴｜ナレハブ" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<main class="records-page consultation-page">
+  <p class="records-team"><%= @team.name %></p>
+  <h1>訂正履歴</h1>
+  <p><%= @record.title %></p>
+  <% if @published %>
+    <section>
+      <h2><%= @entry.kind == "outcome" ? "対応結果を確定した時の本文" : "投稿時の本文" %></h2>
+      <p><%= @entry.author_name %><%= @left_mark %> · <%= tag.time @entry.published_at.in_time_zone("Tokyo").strftime("%Y-%m-%d %H:%M"), datetime: @entry.published_at.iso8601 %> · 第<%= @published.version_no %>版</p>
+      <p class="consultation-body"><%= @published.body %></p>
+    </section>
+  <% end %>
+  <% @corrections.each do |version| %>
+    <section>
+      <h2>第<%= version.version_no %>版の訂正</h2>
+      <p><%= version.correction_author_name %><%= @left_mark %> · <%= tag.time version.created_at.in_time_zone("Tokyo").strftime("%Y-%m-%d %H:%M"), datetime: version.created_at.iso8601 %></p>
+      <p class="consultation-body"><%= version.body %></p>
+    </section>
+  <% end %>
+  <%= link_to "記録に戻る", team_record_path(@team, @record, record_list_options), class: "records-back" %>
+</main>

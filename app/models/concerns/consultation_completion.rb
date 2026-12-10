@@ -53,7 +53,7 @@ module ConsultationCompletion
   end
 
   def replay_outcome(body, selection)
-    version = outcome_entry&.latest_version
+    version = outcome_entry&.published_version
     version && version.body == body && selection.matches?(self) ? :already_completed : :conflict
   end
 end
