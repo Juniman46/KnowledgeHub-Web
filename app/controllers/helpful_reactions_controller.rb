@@ -19,10 +19,13 @@ class HelpfulReactionsController < TeamAccessController
     @membership.with_lock do
       raise ActiveRecord::RecordNotFound if @membership.left_at?
 
-      @record = @team.records.where(status: "completed").find(params[:record_id])
-      entry = @record.record_entries.where(kind: HelpfulReaction::TARGET_KINDS).find(params[:entry_id])
-      yield entry
+      yield reaction_target
     end
     redirect_to team_record_path(@team, @record, record_list_options), status: :see_other, notice: notice
+  end
+
+  def reaction_target
+    @record = @team.records.where(status: "completed").find(params[:record_id])
+    @record.record_entries.where(kind: HelpfulReaction::TARGET_KINDS).find(params[:entry_id])
   end
 end

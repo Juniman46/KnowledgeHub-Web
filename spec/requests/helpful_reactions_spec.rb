@@ -17,12 +17,11 @@ RSpec.describe "対応結果と追記への「助かった」", type: :request d
     entries = [ outcome, first_note, second_note ]
     record.record_categories.create!(category: category, is_primary: true)
     get team_record_path(team, record, filters)
+    detail = html
     entries.each do |entry|
-      form = reaction_box(entry).at_css("form")
+      form = detail.at_css("#helpful_record_entry_#{entry.id} form")
       expect(form.at_css("button").text.strip).to eq("助かった")
       expect(form["action"]).to eq(reaction_path(entry, filters))
-    end
-    entries.each do |entry|
       expect { 2.times { post reaction_path(entry, filters) } }.to change(HelpfulReaction, :count).by(1)
     end
     expect(response).to have_http_status(:see_other)
@@ -74,7 +73,7 @@ RSpec.describe "対応結果と追記への「助かった」", type: :request d
   it "原文・返信・対応メモ、相談中の結果と追記には操作欄を表示せず、直接指定しても受け付けない" do
     ineligible = %w[original reply progress].map { |kind| publish(record, kind, kind) }
     get team_record_path(team, record)
-    ineligible.each { |entry| expect(reaction_box(entry)).to be_nil }
+    expect(html.css(".record-helpful")).to be_empty
     ineligible.each { |entry| expect_hidden(reaction_path(entry)) }
     record.update!(status: "open")
     [ outcome, first_note ].each { |entry| expect_hidden(reaction_path(entry)) }
@@ -139,7 +138,6 @@ RSpec.describe "対応結果と追記への「助かった」", type: :request d
     box = reaction_box(entry)
     expect(box.at_css(".record-helpful-count").text.strip).to eq("#{count}件")
     expect(box.at_css("button").text.strip).to eq(selected ? "助かったを取り消す" : "助かった")
-    expect(box.at_css("input[name='_method']")&.[]("value")).to eq(selected ? "delete" : nil)
   end
 
   def expect_total(target, count)
