@@ -11,8 +11,7 @@ class OutcomesController < TeamAccessController
   def create
     case complete_outcome
     when :completed, :already_completed
-      redirect_to team_record_path(@team, @record, record_list_options),
-                  status: :see_other, notice: "対応結果を記録し、相談を完結しました。"
+      redirect_to_record
     when :blank
       render_error("対応結果を入力してください。", :unprocessable_content)
     when :invalid_categories
@@ -23,6 +22,11 @@ class OutcomesController < TeamAccessController
   end
 
   private
+
+  def redirect_to_record
+    redirect_to team_record_path(@team, @record, record_list_options),
+                status: :see_other, notice: "対応結果を記録し、相談を完結しました。"
+  end
 
   def load_record
     @record = @team.records.find(params[:record_id])

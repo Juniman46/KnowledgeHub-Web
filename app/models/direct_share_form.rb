@@ -2,6 +2,7 @@ class DirectShareForm < RecordPostForm
   class SubmissionConflict < StandardError; end
 
   attr_writer :additional_category_ids
+
   validates :submission_key, presence: true
   validate :available_additional_categories
 

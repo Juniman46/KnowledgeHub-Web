@@ -1,8 +1,9 @@
-"""Verify mobile record search, including the card position after a detail visit."""
+"""Verify mobile record search and opening a shared result from either category."""
 
 import os
 import re
 import subprocess
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from playwright.sync_api import expect, sync_playwright
@@ -84,6 +85,39 @@ def check_record_search(page):
     expect(selected).to_have_text(EQUIPMENT)
 
 
+def check_additional_category(page):
+    customer = "お客様対応"
+    title = "交換品の受け渡し案内"
+    body = "届いた備品の受け渡し方法をお客様に案内した。"
+    page.get_by_role("link", name="チームの記録に戻る", exact=True).click()
+    page.get_by_role("link", name="みんなに共有する", exact=True).click()
+    primary = page.get_by_role("combobox", name="主カテゴリ", exact=True)
+    equipment_box = page.get_by_role("checkbox", name=EQUIPMENT, exact=True)
+    customer_box = page.get_by_role("checkbox", name=customer, exact=True)
+    primary.select_option(label=EQUIPMENT)
+    expect(equipment_box).to_be_disabled()
+    customer_box.check()
+    primary.select_option(label=customer)
+    expect(customer_box).to_be_disabled()
+    expect(customer_box).not_to_be_checked()
+    equipment_box.check()
+
+    page.get_by_label("一覧の表題", exact=True).fill(title)
+    page.get_by_label("対応結果", exact=True).fill(body)
+    page.get_by_role("button", name="共有内容を確認", exact=True).click()
+    expect(page.get_by_text(f"主カテゴリ · {customer}", exact=True)).to_be_visible()
+    expect(page.get_by_text(f"追加カテゴリ · {EQUIPMENT}", exact=True)).to_be_visible()
+    page.get_by_role("button", name="この内容で共有する", exact=True).click()
+    expect(page.get_by_role("heading", name=title, exact=True)).to_be_visible()
+    saved_path = urlsplit(page.url).path
+    for category in (customer, EQUIPMENT):
+        page.get_by_role("link", name="チームの記録に戻る", exact=True).click()
+        page.get_by_role("link", name=category, exact=True).click()
+        page.get_by_role("link", name=title, exact=True).click()
+        expect(page.get_by_text(body, exact=True)).to_be_visible()
+        assert urlsplit(page.url).path == saved_path
+
+
 if __name__ == "__main__":
     email, password = seed_search_team()
     with sync_playwright() as playwright:
@@ -96,5 +130,6 @@ if __name__ == "__main__":
             page.get_by_role("button", name="ログイン").click()
             page.get_by_role("link", name=TEAM, exact=True).click()
             check_record_search(page)
+            check_additional_category(page)
         finally:
             browser.close()
