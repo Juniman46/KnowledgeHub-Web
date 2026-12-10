@@ -11,6 +11,7 @@ RSpec.describe "相談の取り下げ", type: :request do
   let(:filters) { { category_id: category.id, sort: "title", q: "電池" } }
   let(:detail_path) { team_record_path(team, record, filters) }
   let(:withdrawal_path) { team_record_withdrawal_path(team, record, filters) }
+  let(:advice) { "棚に予備があります。#{SecureRandom.hex(6)}" }
 
   before { sign_in(author) }
 
@@ -33,7 +34,7 @@ RSpec.describe "相談の取り下げ", type: :request do
               thumbnail_team_record_photo_path(team, record, photo) ]
     get paths.last
     expect(response).to have_http_status(:ok)
-    key = photo.image.blob.key
+    keys = [ photo.storage_key, photo.image.variant(:thumbnail).processed.key ]
     title = record.title
     token = confirmation
     perform_enqueued_jobs { delete withdrawal_path, params: { confirmation: token } }
@@ -41,7 +42,7 @@ RSpec.describe "相談の取り下げ", type: :request do
     follow_redirect!
     expect(response.body).to include("相談を取り下げました。")
     expect(response.body).not_to include(title)
-    expect(ActiveStorage::Blob.service.exist?(key)).to be(false)
+    expect(keys.map { |key| ActiveStorage::Blob.service.exist?(key) }).to eq([ false, false ])
     expect_erased
     sign_in(reader)
     expect_gone(paths, title)
@@ -49,6 +50,25 @@ RSpec.describe "相談の取り下げ", type: :request do
     expect(response.body).not_to include(title)
     get team_records_path(team, filters)
     expect(response.body).not_to include(title)
+  end
+
+  it "画像削除が一時的に失敗しても、取り下げ済みの相談を成功として返し、画像の削除を再試行する" do
+    photo = attach_photo
+    key = photo.storage_key
+    service = photo.image.blob.service
+    first_attempt = true
+    allow(service).to receive(:delete).and_wrap_original do |method, path|
+      if path == key && first_attempt
+        first_attempt = false
+        raise IOError, "temporary storage failure"
+      end
+      method.call(path)
+    end
+    delete withdrawal_path, params: { confirmation: confirmation }
+    expect(response).to redirect_to(team_records_path(team, filters))
+    expect(service.exist?(key)).to be(false)
+    get detail_path
+    expect(response).to have_http_status(:not_found)
   end
 
   it "別の相談の確認情報や新しい返信より前の確認情報では取り下げず、新しい確認を受け付ける" do
@@ -78,7 +98,7 @@ RSpec.describe "相談の取り下げ", type: :request do
     sign_in(reader)
     post team_record_replies_path(team, record), params: { reply: { body: "返信", submission_key: SecureRandom.uuid } }
     expect(response).to have_http_status(:not_found)
-    expect(team.records).to be_empty
+    expect(team.records.reload).to be_empty
     expect(record.record_entries.reload).to be_empty
   end
 
@@ -131,7 +151,7 @@ RSpec.describe "相談の取り下げ", type: :request do
   end
 
   def prepare_completed_consultation
-    publish("reply", reader, "棚に予備があります。")
+    publish("reply", reader, advice)
     publish("progress", author, "棚を確認しました。")
     publish("outcome", author, "予備を見つけました。")
     note = publish("addendum", reader, "別の時計でも使えました。")
@@ -156,8 +176,9 @@ RSpec.describe "相談の取り下げ", type: :request do
   end
 
   def expect_erased
-    expect(record.reload).to have_attributes(status: "withdrawn", title: "取り下げ済み", photo: nil)
-    expect([ record.record_entries, record.record_categories, Draft.where(record: record) ]).to all(be_empty)
+    expect(record.reload).to have_attributes(status: "withdrawn", title: "取り下げ済み", photo: nil,
+                                            record_entries: be_empty, record_categories: be_empty)
+    expect(Draft.where(record: record)).to be_empty
     expect([ EntryVersion.count, HelpfulReaction.count ]).to eq([ 0, 0 ])
   end
 
@@ -165,7 +186,7 @@ RSpec.describe "相談の取り下げ", type: :request do
     paths.each do |path|
       get path
       expect(response).to have_http_status(:not_found)
-      expect(response.body).not_to include(title, "棚に予備があります。")
+      expect(response.body).not_to include(title, advice)
     end
   end
 end

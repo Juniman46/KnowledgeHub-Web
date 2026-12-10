@@ -3,6 +3,8 @@ require "digest"
 require "stringio"
 
 RSpec.describe "相談への写真添付", type: :request do
+  include ActiveJob::TestHelper
+
   let(:team) { Team.create!(name: "写真テスト") }
   let(:category) { Category.find_or_create_by!(name: "設備・備品") }
   let(:user) { create(:user, email_verified_at: Time.current) }
@@ -269,9 +271,13 @@ RSpec.describe "相談への写真添付", type: :request do
         old_urls = [ photo_path, thumbnail_path ]
         get thumbnail_path
         expect(response).to have_http_status(:ok)
+        keys = [ record.photo.storage_key, record.photo.image.variant(:thumbnail).processed.key ]
         token = removal_token
-        delete team_record_photo_path(team, record, record.photo, sort: "title"), params: { confirmation: token }
+        perform_enqueued_jobs do
+          delete team_record_photo_path(team, record, record.photo, sort: "title"), params: { confirmation: token }
+        end
         expect(response).to redirect_to(team_record_path(team, record, sort: "title"))
+        expect(keys.map { |key| ActiveStorage::Blob.service.exist?(key) }).to eq([ false, false ])
         expect(record.reload.photo).to be_nil
         expect(record.original_entry.latest_version).to eq(original)
         expect(original.reload.body).to eq(draft.fetch(:body))
