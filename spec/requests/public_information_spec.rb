@@ -38,6 +38,38 @@ RSpec.describe "ログイン前のサービス案内", type: :request do
     expect(follow_link("新規登録に戻る")).to eq(new_registration_path)
   end
 
+  it "利用規約で「整う」を使う条件と採用・原文保存の選択肢を案内する" do
+    get terms_path
+    expect_heading("利用規約")
+    content = Nokogiri::HTML(response.body).at_css("main").text
+
+    expect(content).to include(
+      "文章を整理し、掲載案を作る機能",
+      "現在の本番環境では、OpenAIへの接続を無効にしています",
+      "「整う」を押したときだけ",
+      "相談完結で選んだ発言の本文、または直接共有で入力した対応結果の本文",
+      "原文と見比べて内容を確認し、必要に応じて編集してから採用",
+      "「整う」を使わず、原文のまま保存"
+    )
+  end
+
+  it "プライバシーポリシーでOpenAIへの送信条件・対象と本文内の個人情報の扱いを案内する" do
+    get privacy_path
+    expect_heading("プライバシーポリシー")
+    content = Nokogiri::HTML(response.body).at_css("main").text
+
+    expect(content).to include(
+      "現在の本番環境では、OpenAIへの接続を無効にしています",
+      "ご自身で「整う」を押したときだけ、文章を整理して掲載案を作るためにOpenAIへ本文を送信",
+      "相談完結で選んだ発言の本文、または直接共有で入力した対応結果の本文",
+      "写真、表題、カテゴリ、表示名などは別項目として添付しません",
+      "本文に書かれた氏名や連絡先などは、本文の一部として送信",
+      "個人情報や機密情報が含まれる文章は送信対象から外して",
+      "内容を確認し、必要に応じて編集してから採用",
+      "「整う」を使わず、原文のまま保存"
+    )
+  end
+
   it "お問い合わせはログインせずにGoogleフォームの回答用リンクを確認できる" do
     get contact_path
     expect_heading("お問い合わせ")

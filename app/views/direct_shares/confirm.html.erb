@@ -9,7 +9,7 @@
   <% end %>
   <h2><%= @form.title %></h2>
   <h3>対応結果</h3>
-  <p class="consultation-body"><%= @form.published_body %></p>
+  <%= formatted_outcome_body(@form.published_body) %>
   <p>共有すると、同じチームのメンバーが完結済みの記録として読めます。</p>
   <% if @form.adopted_body %>
     <p>掲載案と一緒に原文も保存されます。同じチームのメンバーは記録の詳細で原文を読めます。</p>

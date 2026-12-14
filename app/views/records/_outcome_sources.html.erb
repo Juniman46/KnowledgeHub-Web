@@ -12,7 +12,7 @@
         <p class="consultation-body"><%= version.body %></p>
         <% if source.adopted_text %>
           <p class="record-entry-meta">掲載時に採用した文</p>
-          <p class="consultation-body"><%= source.adopted_text %></p>
+          <%= formatted_outcome_body(source.adopted_text) %>
         <% end %>
       </li>
     <% end %>

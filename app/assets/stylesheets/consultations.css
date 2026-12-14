@@ -2,6 +2,13 @@
 .consultation-page input, .consultation-page select, .consultation-page textarea, .consultation-page button { font: inherit; padding: 12px; max-width: 100%; box-sizing: border-box; }
 .consultation-page textarea { width: 100%; }
 .consultation-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.consultation-page .publication-editor {
+  field-sizing: content;
+  min-block-size: 8rem;
+  max-block-size: 22rem;
+  resize: vertical;
+}
+.record-text-heading { color: var(--records-ink); font-weight: 750; }
 .consultation-updates:has(a:not([hidden])) {
   border-inline-start: 3px solid var(--records-ink);
   padding-inline-start: 0.65rem;

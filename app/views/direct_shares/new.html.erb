@@ -33,7 +33,9 @@
       <%= hidden_field_tag :proposal_body, @form.adopted_body %>
       <%= button_tag "編集した掲載案に戻る", name: "edit_proposal", value: "1" %>
     <% end %>
-    <p id="polish-hint">「整う」で掲載案を作るときに使うのは、対応結果の欄に入力した本文だけです。表題・カテゴリ・写真・表示名は添付されません。本文に氏名や連絡先があれば、先に取り除いてください。</p>
+    <%= render "records/text_polishing_notice",
+               target_body: "入力した対応結果の本文だけ",
+               privacy_hint: "個人情報や機密情報は、先に本文から取り除いてください。" %>
     <%= button_tag "整う", formaction: polish_share_team_records_path(@team, sort: @sort), aria: { describedby: "polish-hint" } %>
   <% end %>
   <%= link_to "チームの記録に戻る", team_records_path(@team, sort: @sort), class: "records-back" %>

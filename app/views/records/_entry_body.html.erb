@@ -2,7 +2,11 @@
   <%= entry.author_signature %> ·
   <%= tag.time l(entry.published_at.in_time_zone("Tokyo").to_date), datetime: entry.published_at.iso8601 %>
 </p>
-<p class="consultation-body"><%= body %></p>
+<% if entry.kind == "outcome" %>
+  <%= formatted_outcome_body(body) %>
+<% else %>
+  <p class="consultation-body"><%= body %></p>
+<% end %>
 <% if entry.public_correction_target? && (version = entry.latest_version) %>
   <% if version.correction_author_name? %>
     <p class="record-entry-meta">

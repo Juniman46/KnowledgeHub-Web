@@ -6,6 +6,15 @@ RSpec.describe TextPolisher do
       .to raise_error(TextPolisher::Unavailable)
   end
 
+  it "開発環境以外では有効化フラグとキーがあっても接続しない" do
+    allow(ENV).to receive(:[]).and_call_original
+    allow(ENV).to receive(:[]).with("TEXT_POLISHER_OPENAI_ENABLED").and_return("1")
+    allow(ENV).to receive(:[]).with("OPENAI_API_KEY").and_return("test-responses-key")
+    expect(TextPolisher::OpenAiResponses).not_to receive(:new)
+
+    expect { described_class.generate(texts: [ "入力本文" ]) }.to raise_error(TextPolisher::Unavailable)
+  end
+
   it "本文以外の情報や空欄を含む入力は呼び出し前に拒否する" do
     adapter = double("掲載案の生成")
     allow(described_class).to receive(:adapter).and_return(adapter)
@@ -18,16 +27,16 @@ RSpec.describe TextPolisher do
 
   {
     "未交換と記載した例" => [
-      [ "架空の備品について購入店に問い合わせ、交換窓口が分かりました。部品の交換はまだ行っていません。" ],
-      [ "架空の備品について購入店に問い合わせ、交換窓口が分かりました。部品はまだ交換していません。" ]
+      [ "架空の備品について購入店に問い合わせて交換窓口が分かりました。部品の交換はまだ行っていません" ],
+      [ "架空の備品について購入店に問い合わせて、交換窓口が分かりました。\n部品の交換はまだ行っていません。" ]
     ],
     "交換の実施状況は未記載の例" => [
-      [ "購入店に問い合わせて、交換窓口が分かった。" ],
-      [ "購入店に問い合わせたところ、交換窓口が分かった。" ]
+      [ "購入店に問い合わせて、交換窓口が分かった" ],
+      [ "購入店に問い合わせて、交換窓口が分かった。" ]
     ],
     "仲間の提案と本人の経過を別々に選んだ例" => [
-      [ "メーカーに交換を依頼してみてはどうでしょう。", "購入店に電話したら交換窓口を案内してもらえました。窓口からの回答を待っています。" ],
-      [ "メーカーに交換を依頼してみてはどうでしょうか。", "購入店に電話し、交換窓口を案内してもらいました。現在、窓口からの回答を待っています。" ]
+      [ "メーカーに交換を依頼してみてはどうでしょう？", "購入店に電話して交換窓口を案内してもらえました。窓口からの回答を待っています" ],
+      [ "メーカーに交換を依頼してみてはどうでしょう？", "購入店に電話して、交換窓口を案内してもらえました。\n窓口からの回答を待っています。" ]
     ]
   }.each do |scenario, (sources, proposals)|
     it "#{scenario}で本文だけを渡し、テスト用の掲載案を同じ順番で返す" do

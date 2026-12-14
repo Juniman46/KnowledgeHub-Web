@@ -9,7 +9,8 @@
       <p>発言の原文 · 第<%= version.version_no %>版</p>
       <p class="consultation-body"><%= version.body %></p>
       <%= label_tag "outcome_proposal_#{version.id}", "#{OutcomeProposal.source_label(version)}の掲載文" %>
-      <%= text_area_tag "outcome[proposed_texts][]", @proposal.texts[index], id: "outcome_proposal_#{version.id}", rows: 3 %>
+      <%= text_area_tag "outcome[proposed_texts][]", @proposal.texts[index], id: "outcome_proposal_#{version.id}",
+                        rows: 6, class: "publication-editor" %>
     </section>
   <% end %>
   <%= button_tag @originals ? "選んだ原文で相談を完結する" : "掲載案を採用して相談を完結する",

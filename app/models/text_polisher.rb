@@ -31,27 +31,47 @@ class TextPolisher
   end
 
   class << self
-    # No external adapter is installed until a provider and budget are chosen.
-    attr_reader :adapter
+    def external_sending_enabled?
+      Rails.env.development? && ENV["TEXT_POLISHER_OPENAI_ENABLED"] == "1"
+    end
+
+    def adapter
+      return unless external_sending_enabled?
+
+      api_key = ENV["OPENAI_API_KEY"].to_s.strip
+      return unless api_key.match?(/\A[!-~]+\z/)
+
+      OpenAiResponses.new(api_key: api_key)
+    end
 
     def generate(texts:)
       raise InvalidInput unless text_list?(texts)
-      raise Unavailable unless adapter
 
-      result = call_adapter(texts.map(&:dup))
-      raise Error unless text_list?(result) && result.length == texts.length
+      provider = adapter
+      raise Unavailable unless provider
+
+      result = call_adapter(provider, texts.map(&:dup))
+      return result.render(texts) if result.is_a?(SectionPlan)
+
+      raise Error unless valid_proposals?(texts, result)
 
       result
     end
 
     private
 
-    def call_adapter(texts)
-      adapter.call(texts: texts)
+    def valid_proposals?(originals, proposals)
+      return false unless text_list?(proposals) && proposals.length == originals.length
+
+      originals.zip(proposals).all? { |original, proposal| Formatting.valid?(original, proposal) }
+    end
+
+    def call_adapter(provider, texts)
+      provider.call(texts: texts)
     rescue ::Timeout::Error
-      raise Timeout
+      raise Timeout, cause: nil
     rescue IOError, SocketError, SystemCallError
-      raise ConnectionFailed
+      raise ConnectionFailed, cause: nil
     end
 
     def text_list?(list)
