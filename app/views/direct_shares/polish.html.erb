@@ -18,9 +18,9 @@
   <%= form_with model: @form, scope: :direct_share, url: confirm_share_team_records_path(@team, sort: @sort),
                 data: { turbo: false } do |f| %>
     <%= render "hidden_fields", form: f %>
-    <%= hidden_field_tag :source_token, proposal_token %>
+    <%= hidden_field_tag :source_token, @source_token %>
     <%= label_tag :proposal_body, "掲載案" %>
-    <%= text_area_tag :proposal_body, @form.adopted_body, rows: 6, class: "publication-editor",
+    <%= text_area_tag :proposal_body, @proposal_body, rows: 6, class: "publication-editor",
                       aria: { describedby: "proposal-hint" } %>
     <p id="proposal-hint">原文と意味が合っているか確かめてください。掲載案は編集できます。掲載案を共有すると、同じチームのメンバーは記録の詳細で原文も読めます。</p>
     <%= button_tag "原文で共有内容を確認", name: "use_original", value: "1", formnovalidate: true %>

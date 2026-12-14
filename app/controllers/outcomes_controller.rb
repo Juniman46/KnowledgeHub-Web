@@ -10,15 +10,14 @@ class OutcomesController < TeamAccessController
     return head :not_found unless @record.open_consultation_by?(@membership)
 
     @additional_category_ids = @record.additional_category_ids
-    load_review
-    issue_review_marker
+    load_review(refresh_marker: true)
   end
 
   def preview
     return head :not_found unless @record.open_consultation_by?(@membership)
 
-    @originals = @fields[:use_sources] == "1"
-    @proposal = OutcomeProposal.prepare(@record, @membership, @selected_ids, originals: @originals)
+    @proposal = OutcomeProposal.restore(@record, @membership, @fields) if @fields[:preview_token].present?
+    @proposal = OutcomeProposal.prepare(@record, @membership, @selected_ids, originals: @fields[:use_sources] == "1")
     load_review
     render :new
   end
@@ -65,7 +64,6 @@ class OutcomesController < TeamAccessController
     @additional_category_ids = @fields[:additional_category_ids]
     @selected_ids = Array(@fields[:source_version_ids]).map(&:to_s)
     @reply_review = @fields[:reply_review]
-    @originals = @fields[:originals] == "1"
   end
 
   def complete_outcome
@@ -87,6 +85,7 @@ class OutcomesController < TeamAccessController
 
     @preview_requested = true
     load_review
+    recover_previous_proposal if @proposal
     flash.now[:alert] = message
     render :new, status: :unprocessable_content
   end
@@ -95,15 +94,12 @@ class OutcomesController < TeamAccessController
     message, status = ERRORS.fetch(result)
     @conflict = %i[conflict changed_actor].include?(result) || @record.completed?
     @new_replies = result == :new_replies
-    load_review unless @conflict
-    review_changed_replies if @new_replies
+    unless @conflict
+      load_review(refresh_marker: @new_replies)
+      keep_edited_copy if @new_replies && @proposal && !@proposal.current?(@source_options)
+    end
     flash.now[:alert] = message
     render :new, status: status
-  end
-
-  def review_changed_replies
-    issue_review_marker
-    keep_edited_copy if @proposal && !@proposal.current?(@source_options)
   end
 
   def keep_edited_copy
@@ -112,12 +108,16 @@ class OutcomesController < TeamAccessController
     @preview_requested = true
   end
 
-  def load_review
-    @review_replies = @record.replies.preload(:latest_version, :author_membership).load
-    @source_options = OutcomeSource.options(@record)
+  def recover_previous_proposal
+    return keep_edited_copy unless @proposal.current?(@source_options)
+
+    @selected_ids = @proposal.source_ids.map(&:to_s)
+    @retained_proposal = true
   end
 
-  def issue_review_marker
-    @reply_review = OutcomeReplyReview.issue(@record, @membership, @review_replies)
+  def load_review(refresh_marker: false)
+    @review_replies = @record.replies.preload(:latest_version, :author_membership).load
+    @source_options = OutcomeSource.options(@record)
+    @reply_review = OutcomeReplyReview.issue(@record, @membership, @review_replies) if refresh_marker
   end
 end

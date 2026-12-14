@@ -1,6 +1,6 @@
 <% if @source_options.any? %>
   <details class="record-section" <%= "open" if @preview_requested || @proposal %>>
-    <summary>「整う」に使う文章を選ぶ</summary>
+    <summary>掲載に使う発言を選ぶ</summary>
     <p>掲載案の署名はナレハブが付けます。</p>
     <fieldset class="additional-categories">
       <legend>共有済みの対応メモ・仲間の返信</legend>
@@ -17,10 +17,8 @@
                privacy_hint: "個人情報や機密情報は先に取り除いてください。取り除けない発言は選ばないでください。" %>
     <%= button_tag "整う", name: nil, formaction: preview_team_record_outcome_path(@team, @record, record_list_options),
                    formnovalidate: true, aria: { describedby: "polish-hint" } %>
-    <% if @preview_requested && @proposal.nil? && @selected_ids.present? %>
-      <%= button_tag "選んだ原文を使う", name: "outcome[use_sources]", value: "1",
-                     formaction: preview_team_record_outcome_path(@team, @record, record_list_options),
-                     formnovalidate: true %>
-    <% end %>
+    <%= button_tag "選んだ原文を使う", name: "outcome[use_sources]", value: "1",
+                   formaction: preview_team_record_outcome_path(@team, @record, record_list_options),
+                   formnovalidate: true %>
   </details>
 <% end %>

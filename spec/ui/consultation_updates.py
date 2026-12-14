@@ -79,7 +79,7 @@ def review_notification(page, field, draft, notice, published_text):
 def complete_with_original_after_preview_error(page):
     result = page.get_by_label("対応結果", exact=True)
     result.fill(RESULT)
-    page.get_by_text("「整う」に使う文章を選ぶ", exact=True).click()
+    page.get_by_text("掲載に使う発言を選ぶ", exact=True).click()
     source = page.get_by_role("checkbox", name=CORRECTED_ADVICE)
     expect(source).not_to_be_checked()
     source.check()
@@ -87,7 +87,7 @@ def complete_with_original_after_preview_error(page):
     expect(page.get_by_role("alert")).to_contain_text("入力した原文で保存できます")
     expect(result).to_have_value(RESULT)
     expect(source).to_be_checked()
-    page.get_by_role("button", name="原文で相談を完結する", exact=True).click()
+    page.get_by_role("button", name="手入力した対応結果で完結する", exact=True).click()
     outcome = page.locator("section").filter(has=page.get_by_role("heading", name="対応結果", exact=True))
     expect(outcome).to_have_count(1)
     expect(outcome.get_by_text(RESULT, exact=True)).to_be_visible()

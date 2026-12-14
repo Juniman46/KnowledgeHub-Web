@@ -18,15 +18,20 @@ module OutcomeSourceSelection
     versions
   end
 
-  def issue(record, membership, versions)
-    verifier.generate(versions.map(&:id), purpose: source_purpose(record, membership))
+  def issue(record, membership, versions, originals:)
+    verifier.generate([ versions.map(&:id), originals ], purpose: source_purpose(record, membership))
   end
 
   def read(record, membership, token)
-    ids = verifier.verified(token, purpose: source_purpose(record, membership)) if token.is_a?(String)
-    raise OutcomeSource::InvalidSelection unless ids.is_a?(Array) && ids.present?
-
-    ids
+    selection = verifier.verified(token, purpose: source_purpose(record, membership)) if token.is_a?(String)
+    case selection
+    in [ Array => ids, (true | false) => originals ] if ids.present?
+      [ ids, originals ]
+    in Array => ids if ids.present? && ids.all?(Integer)
+      [ ids, nil ]
+    else
+      raise OutcomeSource::InvalidSelection
+    end
   end
 
   def speaker(version)

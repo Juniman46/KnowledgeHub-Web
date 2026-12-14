@@ -14,7 +14,9 @@
       </ul>
     </div>
   <% end %>
+  <%# The same fields can be posted to the confirmation or polishing action. %>
   <%= form_with model: @form, scope: :direct_share, url: confirm_share_team_records_path(@team, sort: @sort),
+                authenticity_token: form_authenticity_token,
                 data: { turbo: false, controller: "additional-categories" } do |f| %>
     <%= f.hidden_field :submission_key %>
     <%= f.label :category_id, "主カテゴリ" %>
@@ -27,11 +29,24 @@
     <%= f.label :body, "対応結果" %>
     <%= f.text_area :body, rows: 4, required: true, aria: { describedby: "share-hint" } %>
     <p id="share-hint">試したことと、どうなったかを一言で。個人情報やパスワードは入力しないでください。</p>
-    <%= f.submit "共有内容を確認" %>
-    <% if @form.adopted_body %>
+    <% proposal_body = @proposal_body || @form.adopted_body %>
+    <%= f.submit proposal_body.nil? ? "共有内容を確認" : "原文で共有内容を確認" %>
+    <% if proposal_body %>
       <%= hidden_field_tag :source_token, proposal_token %>
-      <%= hidden_field_tag :proposal_body, @form.adopted_body %>
-      <%= button_tag "編集した掲載案に戻る", name: "edit_proposal", value: "1" %>
+      <% if proposal_current? %>
+        <%= hidden_field_tag :proposal_body, proposal_body %>
+        <%= button_tag "編集した掲載案に戻る", name: "edit_proposal", value: "1" %>
+      <% else %>
+        <details open>
+          <summary>編集した掲載案の控え</summary>
+          <p id="previous-proposal-hint">この控えは変更前の原文に対応しています。現在の原文で共有するか、「整う」で新しい掲載案を作ってください。</p>
+          <p>変更前の原文</p>
+          <p class="consultation-body"><%= @proposal_original %></p>
+          <%= label_tag :proposal_body, "編集した掲載案の控え" %>
+          <%= text_area_tag :proposal_body, proposal_body, rows: 4, class: "publication-editor",
+                            aria: { describedby: "previous-proposal-hint" } %>
+        </details>
+      <% end %>
     <% end %>
     <%= render "records/text_polishing_notice",
                target_body: "入力した対応結果の本文だけ",

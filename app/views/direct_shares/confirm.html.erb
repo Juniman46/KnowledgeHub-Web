@@ -13,6 +13,11 @@
   <p>共有すると、同じチームのメンバーが完結済みの記録として読めます。</p>
   <% if @form.adopted_body %>
     <p>掲載案と一緒に原文も保存されます。同じチームのメンバーは記録の詳細で原文を読めます。</p>
+  <% elsif @proposal_body %>
+    <p>現在の原文で共有します。編集した掲載案は「戻って修正」から確認できます。</p>
+    <% unless proposal_current? %>
+      <p>編集控えは変更前の原文に対応しています。</p>
+    <% end %>
   <% end %>
   <%= form_with url: publish_share_team_records_path(@team, sort: @sort) do |f| %>
     <%= f.hidden_field :confirmation, value: @confirmation %>
@@ -21,9 +26,11 @@
   <%= form_with model: @form, scope: :direct_share, url: confirm_share_team_records_path(@team, sort: @sort),
                 data: { turbo: false } do |f| %>
     <%= render "hidden_fields", form: f %>
+    <% if @proposal_body %>
+      <%= hidden_field_tag :source_token, @source_token %>
+      <%= hidden_field_tag :proposal_body, @proposal_body %>
+    <% end %>
     <% if @form.adopted_body %>
-      <%= hidden_field_tag :source_token, proposal_token %>
-      <%= hidden_field_tag :proposal_body, @form.adopted_body %>
       <%= button_tag "戻って修正", name: "edit_proposal", value: "1" %>
     <% else %>
       <%= button_tag "戻って修正", name: "edit", value: "1" %>

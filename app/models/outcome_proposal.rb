@@ -9,14 +9,20 @@ class OutcomeProposal
 
     originals_text = versions.map(&:body)
     texts = originals ? originals_text : TextPolisher.generate(texts: originals_text)
-    new(versions, texts, OutcomeSource.issue(record, membership, versions))
+    token = OutcomeSource.issue(record, membership, versions, originals: originals)
+    new(versions, texts, token, originals: originals)
   end
 
   def self.restore(record, membership, fields)
     token = fields[:preview_token]
-    ids = OutcomeSource.read(record, membership, token)
+    ids, originals = OutcomeSource.read(record, membership, token)
     versions = OutcomeSource.select_versions(record, ids, current: false)
-    new(versions, fields[:proposed_texts] || [], token)
+    if originals.nil?
+      originals = fields[:originals] == "1"
+      token = OutcomeSource.issue(record, membership, versions, originals: originals)
+    end
+    texts = originals ? versions.map(&:body) : (fields[:proposed_texts] || [])
+    new(versions, texts, token, originals: originals)
   end
 
   def self.source_label(version)
@@ -24,18 +30,27 @@ class OutcomeProposal
     "#{OutcomeSource.speaker(version)}（#{kind}）"
   end
 
-  def initialize(versions, texts, token)
+  def initialize(versions, texts, token, originals:)
     @versions = versions
     @texts = texts
     @token = token
+    @originals = originals
+  end
+
+  def originals?
+    @originals
+  end
+
+  def source_ids
+    versions.map(&:id)
   end
 
   def verify_selection!(selected_ids)
-    raise OutcomeSource::InvalidSelection unless versions.map { |version| version.id.to_s }.sort == selected_ids.sort
+    raise OutcomeSource::InvalidSelection unless source_ids.map(&:to_s).sort == selected_ids.sort
   end
 
   def current?(options)
-    (versions.map(&:id) - options.map(&:id)).empty?
+    (source_ids - options.map(&:id)).empty?
   end
 
   def body
@@ -45,11 +60,11 @@ class OutcomeProposal
   end
 
   def capture!(outcome)
-    OutcomeSource.capture!(outcome, versions.map(&:id), adopted_texts: texts)
+    OutcomeSource.capture!(outcome, source_ids, adopted_texts: texts)
   end
 
   def matches?(outcome)
-    OutcomeSource.matches?(outcome, versions.map(&:id), adopted_texts: texts)
+    OutcomeSource.matches?(outcome, source_ids, adopted_texts: texts)
   end
 
   private
