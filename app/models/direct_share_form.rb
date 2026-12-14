@@ -1,8 +1,10 @@
 class DirectShareForm < RecordPostForm
   class SubmissionConflict < StandardError; end
 
+  attr_accessor :adopted_body
   attr_writer :additional_category_ids
 
+  validates :adopted_body, presence: { message: "掲載案の本文を入力してください。" }, unless: -> { adopted_body.nil? }
   validates :submission_key, presence: true
   validate :available_additional_categories
 
@@ -14,8 +16,12 @@ class DirectShareForm < RecordPostForm
     category_selection.ids
   end
 
+  def published_body
+    adopted_body || body
+  end
+
   def attributes_for_confirmation
-    super.merge("additional_category_ids" => additional_category_ids)
+    super.merge("additional_category_ids" => additional_category_ids, "adopted_body" => adopted_body)
   end
 
   def save!(membership)
@@ -35,7 +41,8 @@ class DirectShareForm < RecordPostForm
   def publish!(membership)
     record = create_record_with_original!(membership, origin: "direct_share", status: "completed")
     record.additional_categories = additional_categories
-    RecordEntry.publish!(record: record, membership: membership, kind: "outcome", body: body)
+    outcome = RecordEntry.publish!(record: record, membership: membership, kind: "outcome", body: published_body)
+    OutcomeSource.capture_direct!(outcome, record.original_entry.published_version) if adopted_body
     record
   end
 
@@ -57,6 +64,19 @@ class DirectShareForm < RecordPostForm
 
   def same_content?(record)
     record.title == title && record.primary_category == category && category_selection.matches?(record) &&
-      record.original_entry.entry_versions.find_by(version_no: 1)&.body == body
+      same_publication?(record)
+  end
+
+  def same_publication?(record)
+    original = record.original_entry.published_version
+    return false unless original&.body == body
+
+    outcome = record.outcome_entry
+    return adopted_body.nil? unless outcome
+
+    was_adopted = OutcomeSource.exists?(outcome: outcome, source_version: original)
+    return !was_adopted if adopted_body.nil?
+
+    was_adopted && outcome.published_version&.body == adopted_body
   end
 end

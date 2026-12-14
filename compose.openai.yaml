@@ -1,0 +1,5 @@
+services:
+  web:
+    environment:
+      TEXT_POLISHER_OPENAI_ENABLED: "1"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"

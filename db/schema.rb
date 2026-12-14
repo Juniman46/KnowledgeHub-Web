@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_020000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -119,6 +119,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_010000) do
     t.check_constraint "role = ANY (ARRAY['member'::text, 'representative'::text])", name: "memberships_valid_role"
   end
 
+  create_table "outcome_sources", force: :cascade do |t|
+    t.bigint "outcome_id", null: false
+    t.bigint "source_version_id", null: false
+    t.integer "position", null: false
+    t.text "speaker_name", null: false
+    t.text "adopted_text"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["outcome_id", "position"], name: "index_outcome_sources_on_outcome_id_and_position", unique: true
+    t.index ["outcome_id", "source_version_id"], name: "index_outcome_sources_on_outcome_id_and_source_version_id", unique: true
+    t.index ["source_version_id"], name: "index_outcome_sources_on_source_version_id"
+  end
+
   create_table "photos", force: :cascade do |t|
     t.bigint "record_id", null: false
     t.text "storage_key", null: false
@@ -196,6 +209,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_010000) do
   add_foreign_key "login_sessions", "users", on_delete: :cascade
   add_foreign_key "memberships", "teams"
   add_foreign_key "memberships", "users"
+  add_foreign_key "outcome_sources", "entry_versions", column: "source_version_id", on_delete: :cascade
+  add_foreign_key "outcome_sources", "record_entries", column: "outcome_id", on_delete: :cascade
   add_foreign_key "photos", "records"
   add_foreign_key "record_categories", "categories"
   add_foreign_key "record_categories", "records"

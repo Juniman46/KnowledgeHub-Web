@@ -67,6 +67,8 @@
       <%= render "entry_body", entry: outcome, body: outcome.latest_version&.body %>
       <%= render "helpful_reaction", record: @record, entry: outcome %>
     </section>
+    <% sources = outcome.outcome_sources.preload(source_version: { entry: :author_membership }).load %>
+    <%= render "outcome_sources", sources: sources if sources.any? %>
   <% end %>
   <% if @record.completed? %>
     <%= render "addenda", entries: @addenda, form: @addendum_form, record: @record %>

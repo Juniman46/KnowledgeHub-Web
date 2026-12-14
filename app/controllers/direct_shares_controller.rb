@@ -1,9 +1,28 @@
 class DirectSharesController < RecordPostsController
   FORM_CLASS = DirectShareForm
 
-  def confirm
-    return render :new if params[:edit]
+  before_action :load_form, only: %i[confirm polish]
+  before_action :load_proposal, only: %i[confirm polish]
+  helper_method :proposal_current?, :proposal_token
+
+  def polish
     return render :new, status: :unprocessable_content unless @form.valid?
+
+    @proposal_body = TextPolisher.generate(texts: [ @form.body ]).first
+    @proposal_original = @form.body
+    @source_token = verifier.generate(@proposal_original, purpose: polish_purpose)
+  rescue TextPolisher::Error => e
+    @form.errors.add(:base, e.message)
+    render :new, status: :unprocessable_content
+  end
+
+  def confirm
+    return render :new if returning_to_input?
+    return render_unavailable_proposal if unavailable_proposal_requested?
+    return render :polish if editing_proposal?
+
+    @form.adopted_body = @proposal_body if adopting_proposal?
+    return render_invalid_confirmation unless @form.valid?
 
     @confirmation = verifier.generate(@form.attributes_for_confirmation)
   end
@@ -20,6 +39,56 @@ class DirectSharesController < RecordPostsController
   end
 
   private
+
+  def polish_purpose
+    "direct-share-preview/#{@membership.id}/#{@form.submission_key}"
+  end
+
+  def proposal_current?
+    @form.adopted_body.present? || (@source_token.present? && @proposal_original == @form.body)
+  end
+
+  def proposal_token
+    @source_token || verifier.generate(@form.body, purpose: polish_purpose)
+  end
+
+  def returning_to_input?
+    params[:edit] || params[:edit_fields] == "1"
+  end
+
+  def unavailable_proposal_requested?
+    (editing_proposal? || adopting_proposal?) && !proposal_current?
+  end
+
+  def editing_proposal?
+    params[:edit_proposal] == "1"
+  end
+
+  def adopting_proposal?
+    params[:use_proposal] == "1"
+  end
+
+  def load_proposal
+    token = params[:source_token]
+    body = params[:proposal_body]
+    return unless token.is_a?(String) && body.is_a?(String)
+
+    original = verifier.verified(token, purpose: polish_purpose)
+    return unless original.is_a?(String) && original.present?
+
+    @source_token = token
+    @proposal_body = body
+    @proposal_original = original
+  end
+
+  def render_unavailable_proposal
+    @form.errors.add(:base, "原文を確認し、もう一度「整う」を押してください。")
+    render :new, status: :unprocessable_content
+  end
+
+  def render_invalid_confirmation
+    render(@form.adopted_body.nil? ? :new : :polish, status: :unprocessable_content)
+  end
 
   def permitted_fields
     super + [ { additional_category_ids: [] } ]
