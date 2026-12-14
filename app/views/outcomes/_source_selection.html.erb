@@ -12,11 +12,12 @@
         </label>
       <% end %>
     </fieldset>
-    <%= render "records/text_polishing_notice",
-               target_body: "選んだ発言の本文だけ",
-               privacy_hint: "個人情報や機密情報は先に取り除いてください。取り除けない発言は選ばないでください。" %>
-    <%= button_tag "整う", name: nil, formaction: preview_team_record_outcome_path(@team, @record, record_list_options),
-                   formnovalidate: true, aria: { describedby: "polish-hint" } %>
+    <% polishing_available = TextPolisher.available_for?(@membership) %>
+    <%= render "records/text_polishing_notice", available: polishing_available, target_body: "選んだ発言の本文だけ" %>
+    <% if polishing_available %>
+      <%= button_tag "整う", name: nil, formaction: preview_team_record_outcome_path(@team, @record, record_list_options),
+                     formnovalidate: true, aria: { describedby: "polish-hint" } %>
+    <% end %>
     <%= button_tag "選んだ原文を使う", name: "outcome[use_sources]", value: "1",
                    formaction: preview_team_record_outcome_path(@team, @record, record_list_options),
                    formnovalidate: true %>

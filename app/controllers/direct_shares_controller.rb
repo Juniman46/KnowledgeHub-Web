@@ -8,7 +8,7 @@ class DirectSharesController < RecordPostsController
   def polish
     return render :new, status: :unprocessable_content unless @form.valid?
 
-    @proposal_body = TextPolisher.generate(texts: [ @form.body ]).first
+    @proposal_body = TextPolisher.generate(texts: [ @form.body ], membership: @membership).first
     @proposal_original = @form.body
     @source_token = verifier.generate(@proposal_original, purpose: polish_purpose)
   rescue TextPolisher::Error => e

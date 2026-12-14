@@ -3,6 +3,9 @@ require "rails_helper"
 RSpec.describe "直接共有で入力と確認を往復する", type: :request do
   let(:team) { Team.create!(name: "設備の担当チーム") }
   let(:user) { create(:user, display_name: "ユイ", email_verified_at: Time.current) }
+  let(:membership) do
+    team.memberships.create!(user: user, role: "member", joined_at: 1.day.ago, welcome_seen_at: Time.current)
+  end
   let(:category) { Category.find_or_create_by!(name: "設備・備品") }
   let(:other_category) { Category.find_or_create_by!(name: "お客様対応") }
   let(:original) { "購入店へ問い合わせました。" }
@@ -14,10 +17,12 @@ RSpec.describe "直接共有で入力と確認を往復する", type: :request d
   end
 
   before do
-    team.memberships.create!(user: user, role: "member", joined_at: 1.day.ago, welcome_seen_at: Time.current)
+    membership
     post session_path, params: { email: user.email, password: user.password }
     expect(response).to redirect_to(account_path)
-    allow(TextPolisher).to receive(:generate).with(texts: [ original ]).and_return([ "■ 試したこと\n#{original}" ])
+    allow(TextPolisher).to receive(:available_for?).with(membership).and_return(true)
+    proposal = [ "■ 試したこと\n#{original}" ]
+    allow(TextPolisher).to receive(:generate).with(texts: [ original ], membership: membership).and_return(proposal)
   end
 
   { "表題" => :title, "カテゴリ" => :category_id }.each do |label, field|
