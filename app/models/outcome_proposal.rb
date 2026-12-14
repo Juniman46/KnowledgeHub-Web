@@ -46,7 +46,11 @@ class OutcomeProposal
   end
 
   def verify_selection!(selected_ids)
-    raise OutcomeSource::InvalidSelection unless source_ids.map(&:to_s).sort == selected_ids.sort
+    raise OutcomeSource::InvalidSelection unless matches_selection?(selected_ids)
+  end
+
+  def matches_selection?(selected_ids)
+    source_ids.map(&:to_s).sort == selected_ids.sort
   end
 
   def current?(options)

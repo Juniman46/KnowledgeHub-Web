@@ -131,6 +131,59 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
     expect(adapter).to have_received(:call).once
   end
 
+  it "選び直した発言の生成に失敗しても選択を保ち、再試行ではその発言だけを送る" do
+    previous, current = selected
+    preview("選んだ原文を使う", versions: [ previous ])
+    fail_regeneration([ current ])
+
+    expect(checked_source_ids).to eq([ current.id.to_s ])
+    expect_previous_copy([ previous.body ], heading: "選んだ原文の控え")
+    retry_stale_proposal(versions: [ current ], texts: [ previous.body ])
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(checked_source_ids).to eq([ current.id.to_s ])
+    expect_no_saved_outcome
+
+    allow(adapter).to receive(:call).with(texts: [ current.body ]).and_return([ current.body ])
+    submit_button("整う")
+
+    expect(response).to have_http_status(:ok)
+    expect(values("outcome[proposed_texts][]")).to eq([ current.body ])
+    expect(adapter).to have_received(:call).with(texts: [ current.body ]).twice
+    expect(adapter).to have_received(:call).twice
+  end
+
+  it "全選択を解除して原文確認した場合に、以前の選択を復活させない" do
+    previous = selected.first
+    preview("選んだ原文を使う", versions: [ previous ])
+    submit_button("選んだ原文を使う", source_version_ids: [])
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(checked_source_ids).to be_empty
+    expect(page.text).to include("使いたい対応メモか返信を選んでください。")
+    expect_previous_copy([ previous.body ], heading: "選んだ原文の控え")
+    expect(adapter).not_to have_received(:call)
+  end
+
+  {
+    "追加" => [ [ 0 ], [ 0, 1 ] ],
+    "一部解除" => [ [ 0, 1 ], [ 0 ] ]
+  }.each do |change, (previous_indices, current_indices)|
+    it "選択の#{change}後に生成に失敗しても、変更後の選択と以前の編集文を保持する" do
+      previous = selected.values_at(*previous_indices)
+      current = selected.values_at(*current_indices)
+      original_texts = previous.map(&:body)
+      previous_edits = edited.values_at(*previous_indices)
+      allow(adapter).to receive(:call).with(texts: original_texts).and_return(original_texts)
+      preview("整う", versions: previous)
+      fail_regeneration(current, proposed_texts: previous_edits)
+
+      expect(checked_source_ids).to eq(current.map { |version| version.id.to_s })
+      expect(values("outcome[body]")).to eq([ manual ])
+      expect_previous_copy(previous_edits, heading: "今回編集した掲載文")
+      expect(adapter).to have_received(:call).with(texts: current.map(&:body)).once
+    end
+  end
+
   def join(name)
     user = create(:user, display_name: name, password: password, email_verified_at: Time.current)
     team.memberships.create!(user: user, role: "member", joined_at: 1.day.ago, welcome_seen_at: Time.current)
@@ -140,9 +193,20 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
     RecordEntry.publish!(record: record, membership: member, kind: kind, body: body)
   end
 
-  def preview(label, body: manual)
-    submit_button(label, body: body, source_version_ids: selected.map(&:id))
+  def preview(label, body: manual, versions: selected)
+    submit_button(label, body: body, source_version_ids: versions.map(&:id))
     expect(response).to have_http_status(:ok)
+  end
+
+  def fail_regeneration(versions, **overrides)
+    allow(adapter).to receive(:call).with(texts: versions.map(&:body)).and_raise(Timeout::Error)
+    submit_button("整う", source_version_ids: versions.map(&:id), **overrides)
+    expect(response).to have_http_status(:unprocessable_content)
+  end
+
+  def expect_previous_copy(texts, heading:)
+    expect(page.text).to include(heading, *texts)
+    expect(page.at_css("button[name='outcome[adopt]']")).to be_nil
   end
 
   def expect_reply_review(added_reply, draft: manual)
@@ -184,12 +248,12 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
     end
   end
 
-  def retry_stale_proposal
+  def retry_stale_proposal(versions: selected, texts: edited)
     token = page.at_css("input[name='outcome[preview_token]']")["value"]
     review = page.at_css("input[name='outcome[reply_review]']")["value"]
     post team_record_outcome_path(team, record), params: {
-      outcome: { body: manual, source_version_ids: selected.map(&:id), reply_review: review,
-                 adopt: "1", preview_token: token, proposed_texts: edited }
+      outcome: { body: manual, source_version_ids: versions.map(&:id), reply_review: review,
+                 adopt: "1", preview_token: token, proposed_texts: texts }
     }
   end
 

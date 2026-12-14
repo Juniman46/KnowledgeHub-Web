@@ -109,9 +109,8 @@ class OutcomesController < TeamAccessController
   end
 
   def recover_previous_proposal
-    return keep_edited_copy unless @proposal.current?(@source_options)
+    return keep_edited_copy unless @proposal.matches_selection?(@selected_ids) && @proposal.current?(@source_options)
 
-    @selected_ids = @proposal.source_ids.map(&:to_s)
     @retained_proposal = true
   end
 
