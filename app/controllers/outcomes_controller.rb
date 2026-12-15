@@ -75,14 +75,14 @@ class OutcomesController < TeamAccessController
 
   def invalid_sources
     keep_edited_copy
-    # Source validation may have rolled back a completion transaction.
-    @record.reload
     render_preview_error("選んだ発言が変更されたか、掲載案と選択が一致しません。使う文章を選び直してください。")
   end
 
   def render_preview_error(message)
-    return head :not_found unless @record.open_consultation_by?(@membership)
+    completion = ConsultationAccess.current_completion(@record, @membership)
+    return head :not_found unless completion
 
+    @record, @membership = completion
     @preview_requested = true
     load_review
     recover_previous_proposal if @proposal

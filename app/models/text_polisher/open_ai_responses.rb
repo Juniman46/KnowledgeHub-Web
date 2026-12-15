@@ -54,8 +54,9 @@ class TextPolisher
     }.freeze
     private_constant :ENDPOINT, :MODEL, :MAX_OUTPUT_TOKENS, :REQUEST_TIMEOUT, :INSTRUCTIONS, :FORMAT
 
-    def initialize(api_key:)
+    def initialize(api_key:, before_send: nil)
       @api_key = api_key
+      @before_send = before_send
     end
 
     def call(texts:)
@@ -79,7 +80,9 @@ class TextPolisher
       post.body = JSON.generate(model: MODEL, store: false, instructions: INSTRUCTIONS,
                                 input: JSON.generate(sources), text: { format: FORMAT },
                                 reasoning: { effort: "none" }, max_output_tokens: MAX_OUTPUT_TOKENS)
-      ::Timeout.timeout(REQUEST_TIMEOUT) { http_client.request(post) }
+      http = http_client
+      @before_send&.call
+      ::Timeout.timeout(REQUEST_TIMEOUT) { http.request(post) }
     end
 
     def http_client

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_020000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -185,6 +185,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_020000) do
     t.text "name", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "text_polisher_daily_quotas", primary_key: ["quota_date", "scope", "subject_id"], force: :cascade do |t|
+    t.date "quota_date", null: false
+    t.string "scope", null: false
+    t.bigint "subject_id", null: false
+    t.integer "attempts", default: 0, null: false
+    t.check_constraint "attempts >= 0", name: "text_polisher_daily_quotas_nonnegative"
+    t.check_constraint "scope::text = 'app'::text AND subject_id = 0 OR scope::text = 'user'::text AND subject_id > 0", name: "text_polisher_daily_quotas_valid_subject"
   end
 
   create_table "users", force: :cascade do |t|

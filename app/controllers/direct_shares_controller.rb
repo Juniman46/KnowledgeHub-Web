@@ -8,7 +8,7 @@ class DirectSharesController < RecordPostsController
   def polish
     return render :new, status: :unprocessable_content unless @form.valid?
 
-    @proposal_body = TextPolisher.generate(texts: [ @form.body ]).first
+    @proposal_body = TextPolisher.generate(texts: [ @form.body ], membership: @membership).first
     @proposal_original = @form.body
     @source_token = verifier.generate(@proposal_original, purpose: polish_purpose)
   rescue TextPolisher::Error => e
@@ -82,7 +82,12 @@ class DirectSharesController < RecordPostsController
   end
 
   def render_unavailable_proposal
-    @form.errors.add(:base, "原文を確認し、もう一度「整う」を押してください。")
+    message = if TextPolisher.available_for?(@membership)
+                "原文を確認し、もう一度「整う」を押してください。"
+              else
+                "この掲載案は利用できません。入力した原文を確認して共有してください。"
+              end
+    @form.errors.add(:base, message)
     render :new, status: :unprocessable_content
   end
 

@@ -3,6 +3,9 @@ require "rails_helper"
 RSpec.describe "直接共有で入力と確認を往復する", type: :request do
   let(:team) { Team.create!(name: "設備の担当チーム") }
   let(:user) { create(:user, display_name: "ユイ", email_verified_at: Time.current) }
+  let(:membership) do
+    team.memberships.create!(user: user, role: "member", joined_at: 1.day.ago, welcome_seen_at: Time.current)
+  end
   let(:category) { Category.find_or_create_by!(name: "設備・備品") }
   let(:other_category) { Category.find_or_create_by!(name: "お客様対応") }
   let(:original) { "購入店へ問い合わせました。" }
@@ -14,10 +17,12 @@ RSpec.describe "直接共有で入力と確認を往復する", type: :request d
   end
 
   before do
-    team.memberships.create!(user: user, role: "member", joined_at: 1.day.ago, welcome_seen_at: Time.current)
+    membership
     post session_path, params: { email: user.email, password: user.password }
     expect(response).to redirect_to(account_path)
-    allow(TextPolisher).to receive(:generate).with(texts: [ original ]).and_return([ "■ 試したこと\n#{original}" ])
+    allow(TextPolisher).to receive(:available_for?).with(membership).and_return(true)
+    proposal = [ "■ 試したこと\n#{original}" ]
+    allow(TextPolisher).to receive(:generate).with(texts: [ original ], membership: membership).and_return(proposal)
   end
 
   { "表題" => :title, "カテゴリ" => :category_id }.each do |label, field|
@@ -57,11 +62,37 @@ RSpec.describe "直接共有で入力と確認を往復する", type: :request d
 
     post confirm_share_team_records_path(team), params: draft_data(page).merge(direct_share: updated, use_proposal: "1")
     expect(response).to have_http_status(:unprocessable_content)
+    expect(page.at_css("[role='alert']").text).to include("もう一度「整う」を押してください")
     expect(page.at_css("input[name='confirmation']")).to be_nil
     expect_stale_copy
 
     submit("原文で共有内容を確認", updated)
     publish_twice
+    record = team.records.sole
+    expect(record.original_entry.published_version.body).to eq(updated.fetch(:body))
+    expect(record.outcome_entry.published_version.body).to eq(updated.fetch(:body))
+    expect(record.outcome_entry.outcome_sources).to be_empty
+    expect(TextPolisher).to have_received(:generate).once
+  end
+
+  it "AIが無効になった場合は古い掲載案を拒否し、現在の原文で共有できるよう案内する" do
+    return_to_input_with_edit
+    allow(TextPolisher).to receive(:available_for?).with(membership).and_return(false)
+    updated = fields.merge(body: "メーカーへ問い合わせました。")
+
+    post confirm_share_team_records_path(team), params: draft_data(page).merge(direct_share: updated, use_proposal: "1")
+
+    expect(response).to have_http_status(:unprocessable_content)
+    alert = page.at_css("[role='alert']").text
+    expect(alert).to include("入力した原文を確認して共有してください")
+    expect(alert).not_to include("整う")
+    expect(form_button("整う")).to be_nil
+    expect(page.at_css("input[name='confirmation']")).to be_nil
+    expect_stale_copy
+
+    submit("原文で共有内容を確認", updated)
+    publish_twice
+
     record = team.records.sole
     expect(record.original_entry.published_version.body).to eq(updated.fetch(:body))
     expect(record.outcome_entry.published_version.body).to eq(updated.fetch(:body))

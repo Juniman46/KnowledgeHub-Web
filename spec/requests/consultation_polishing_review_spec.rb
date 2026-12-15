@@ -16,10 +16,12 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
   let(:originals) { selected.map(&:body) }
   let(:fixed_proposal) { [ originals.first.sub("。", "。\n"), originals.last ] }
   let(:adapter) { spy("文章を整える固定応答") }
+  let(:polishing_available) { true }
   let(:manual) { "手入力欄に残っていた途中の下書きです。" }
   let(:edited) { [ "受付に予備が一つあります。", "交換窓口に連絡し、返事を待っています。" ] }
 
   before do
+    allow(TextPolisher).to receive(:available_for?).with(owner).and_return(polishing_available)
     allow(TextPolisher).to receive(:adapter).and_return(adapter)
     allow(adapter).to receive(:call).with(texts: originals).and_return(fixed_proposal)
     post session_path, params: { email: owner.user.email, password: password }
@@ -41,19 +43,23 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
     expect(adapter).to have_received(:call).once
   end
 
-  it "外部送信なしで選んだ原文も新着返信の確認後に版と署名を保持して保存する" do
-    allow(TextPolisher).to receive(:adapter).and_return(nil)
-    preview("選んだ原文を使う", body: "")
-    other = publish(colleague, "reply", "追加の返信です。")
-    submit_button("選んだ原文で相談を完結する")
+  context "外部送信が無効の場合" do
+    let(:polishing_available) { false }
 
-    expect_reply_review(other, draft: "")
-    expect(values("outcome[proposed_texts][]")).to eq(originals)
-    expect(button("このまま完結する")).to be_nil
-    submit_button("選んだ原文でこのまま完結する")
+    it "選んだ原文を新着返信の確認後に版と署名を保持して保存する" do
+      expect(button("整う")).to be_nil
+      preview("選んだ原文を使う", body: "")
+      other = publish(colleague, "reply", "追加の返信です。")
+      submit_button("選んだ原文で相談を完結する")
 
-    expect_saved(originals)
-    expect(adapter).not_to have_received(:call)
+      expect_reply_review(other, draft: "")
+      expect(values("outcome[proposed_texts][]")).to eq(originals)
+      expect(button("このまま完結する")).to be_nil
+      submit_button("選んだ原文でこのまま完結する")
+
+      expect_saved(originals)
+      expect(adapter).not_to have_received(:call)
+    end
   end
 
   it "選択済みの返信自体が訂正された場合は控えを示し、古い版の採用操作を出さない" do
