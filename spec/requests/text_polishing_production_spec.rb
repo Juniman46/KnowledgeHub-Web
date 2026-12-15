@@ -326,6 +326,73 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
     expect(TextPolisher::DailyQuota).to have_received(:reserve!).with(user_id: user.id).twice
   end
 
+  context "相談完結のHTTP 429後" do
+    let(:record) { consultation(member) }
+    let(:colleague) { join_team(team, create(:user, display_name: "検証用の仲間")) }
+    let!(:selected) do
+      memo = publish_version(record, member, body)
+      reply = publish_version(record, colleague, "訂正前の返信です。", kind: "reply").entry
+      expect(reply.correct_body!(member: colleague, body: "販売店に確認してください。", base_version: 1)).to eq(:corrected)
+      [ memo, reply.reload.latest_version ]
+    end
+    let(:originals) { selected.map(&:body) }
+    let(:selected_ids) { selected.map(&:id) }
+    let(:manual) { "保存前の手入力です。" }
+    let(:fields) do
+      { source_version_ids: selected_ids, body: manual, reply_review: input_value("outcome[reply_review]") }
+    end
+
+    before do
+      sign_in
+      get new_team_record_outcome_path(team, record)
+      stub_openai_response(originals, response: Net::HTTPTooManyRequests.new("1.1", "429", "Too Many Requests"))
+      post polishing_button["formaction"], params: { outcome: fields }
+    end
+
+    it "選んだ原文で相談を完結し、確定を再送しても署名と版を一件だけ保存する" do
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page.text).to include("「整う」の利用上限に達しました。入力した原文で保存できます。")
+      checked_sources = page.css("input[name='outcome[source_version_ids][]'][checked]")
+      expect(checked_sources.map { |box| box["value"] }).to eq(selected_ids.map(&:to_s))
+      expect(page.at_css("textarea[name='outcome[body]']").text.delete_prefix("\n")).to eq(manual)
+      expect(record.reload).to have_attributes(status: "open", outcome_entry: nil)
+
+      preview_selected_originals
+      expect(response).to have_http_status(:ok)
+      proposals = page.css("textarea[name='outcome[proposed_texts][]']").map { |field| field.text.delete_prefix("\n") }
+      expect(proposals).to eq(originals)
+      adopt = page.at_css("button[name='outcome[adopt]']")
+      expect(adopt.text.strip).to eq("選んだ原文で相談を完結する")
+      adopted = fields.merge(adopt: adopt["value"], reply_review: input_value("outcome[reply_review]"),
+                             preview_token: input_value("outcome[preview_token]"), proposed_texts: proposals)
+      2.times do
+        post adopt.ancestors("form").first["action"], params: { outcome: adopted }
+        expect(response).to have_http_status(:see_other)
+      end
+
+      expect(record.reload).to be_completed
+      outcome = record.record_entries.where(kind: "outcome").sole
+      signatures = [ "#{user.display_name}（対応メモ）", "#{colleague.user.display_name}（仲間の返信）" ]
+      signed_body = signatures.zip(originals).map { |signature, text| "#{signature}\n#{text}" }.join("\n\n")
+      expect(outcome.published_version.body).to eq(signed_body)
+      expect_saved_original_sources(outcome)
+      expect_single_transport
+    end
+
+    def preview_selected_originals
+      button = page.at_css("button[name='outcome[use_sources]']")
+      expect(button.text.strip).to eq("選んだ原文を使う")
+      fallback = fields.merge(use_sources: button["value"], reply_review: input_value("outcome[reply_review]"))
+      post button["formaction"], params: { outcome: fallback }
+    end
+
+    def expect_saved_original_sources(outcome)
+      speakers = [ user.display_name, colleague.user.display_name ]
+      sources = outcome.outcome_sources.pluck(:position, :source_version_id, :speaker_name, :adopted_text)
+      expect(sources).to eq([ 0, 1 ].zip(selected_ids, speakers, originals))
+    end
+  end
+
   it "選択変更後のタイムアウトでも今の選択だけを保持して再試行できる" do
     record = consultation(member)
     previous = publish_version(record, member, body)
@@ -509,9 +576,9 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
     expect(http).to have_received(:request).once
   end
 
-  def stub_openai_response(texts, error: nil)
+  def stub_openai_response(texts, error: nil, response: nil)
     sources = TextPolisher::SectionPlan.sources(texts)
-    fixed = successful_response(sources) unless error
+    fixed = response || successful_response(sources) unless error
     expected = [ "/v1/responses", sources.as_json ]
     allow(http).to receive(:request) do |request|
       transport << :request
