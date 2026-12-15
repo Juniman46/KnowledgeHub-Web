@@ -8,7 +8,11 @@ class OutcomeProposal
     raise Incomplete, "使いたい対応メモか返信を選んでください。" if versions.empty?
 
     originals_text = versions.map(&:body)
-    texts = originals ? originals_text : TextPolisher.generate(texts: originals_text, membership: membership)
+    texts = if originals
+              originals_text
+            else
+              TextPolisher.generate(texts: originals_text, membership: membership, consultation: record)
+            end
     token = OutcomeSource.issue(record, membership, versions, originals: originals)
     new(versions, texts, token, originals: originals)
   end

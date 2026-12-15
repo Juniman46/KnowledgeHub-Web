@@ -93,6 +93,54 @@ RSpec.describe TextPolisher, "本番の送信を開始する前の確定済み�
     expect(counts).to eq(reserved(1))
   end
 
+  it "利用枠の確保中に別接続で所属が解除された場合は確定した枠を保持して送信を止める" do
+    allow(http).to receive(:request).and_return(fixed_response)
+    membership = memberships.first
+    membership_keys = { id: membership.id, team_id: membership.team_id, user_id: membership.user_id }
+    TextPolisher::DailyQuota.connection_pool.with_connection do |sender|
+      sender_pid = sender.select_value("SELECT pg_backend_pid()")
+      RSpec::Mocks.with_temporary_scope do
+        expect(sender).to receive(:commit_db_transaction).once.and_wrap_original do |commit|
+          expect(Membership.active.exists?(**membership_keys)).to be(true)
+          observer_pid, = from_other_connection do
+            Membership.find(membership.id).update!(left_at: Time.current)
+          end
+          expect(observer_pid).not_to eq(sender_pid)
+          commit.call
+        end
+
+        Membership.cache do
+          expect { generate }.to raise_error(TextPolisher::Unavailable)
+        end
+      end
+    end
+
+    expect(membership.reload.left_at).to be_present
+    expect(counts).to eq(reserved(1))
+    expect(http).not_to have_received(:request)
+  end
+
+  it "枠の確保後に所属を確認できなければDBの詳細を出さず確定した枠を保持する" do
+    allow(http).to receive(:request).and_return(fixed_response)
+    TextPolisher::DailyQuota.connection_pool.with_connection do |connection|
+      allow(connection).to receive(:select_rows).and_wrap_original do |query, arel, name = nil, **options|
+        if name == "Membership Exists?" && counts == reserved(1)
+          raise ActiveRecord::ConnectionFailed, "fictional membership lookup failure"
+        end
+
+        query.call(arel, name, **options)
+      end
+
+      expect { generate }.to raise_error(TextPolisher::Unavailable) do |error|
+        expect(error.message).to eq(TextPolisher::Unavailable::MESSAGE)
+        expect(error.cause).to be_nil
+      end
+    end
+
+    expect(counts).to eq(reserved(1))
+    expect(http).not_to have_received(:request)
+  end
+
   it "HTTP 429とタイムアウトでも確定した枠を戻さず、再送しない" do
     attempts = 0
     allow(http).to receive(:request) do
@@ -114,11 +162,15 @@ RSpec.describe TextPolisher, "本番の送信を開始する前の確定済み�
   end
 
   def committed_rows_from_other_connection
+    from_other_connection do |connection|
+      connection.transaction { counts(rows.lock("FOR UPDATE NOWAIT")) }
+    end
+  end
+
+  def from_other_connection
     observer = Thread.new do
       TextPolisher::DailyQuota.connection_pool.with_connection do |connection|
-        connection.transaction do
-          [ connection.select_value("SELECT pg_backend_pid()"), counts(rows.lock("FOR UPDATE NOWAIT")) ]
-        end
+        [ connection.select_value("SELECT pg_backend_pid()"), yield(connection) ]
       end
     end
     Timeout.timeout(5) { observer.value }

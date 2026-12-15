@@ -51,18 +51,18 @@ class TextPolisher
       Settings.api_key_for(membership).present?
     end
 
-    def adapter(membership = nil)
+    def adapter(membership = nil, consultation: nil)
       api_key = Settings.api_key_for(membership)
       return unless api_key
 
-      before_send = -> { reserve_attempt!(membership) } if Rails.env.production?
+      before_send = -> { authorize_send!(membership, consultation) } if consultation || Rails.env.production?
       OpenAiResponses.new(api_key: api_key, before_send: before_send)
     end
 
-    def generate(texts:, membership: nil)
+    def generate(texts:, membership: nil, consultation: nil)
       raise InvalidInput unless text_list?(texts)
 
-      provider = adapter(membership)
+      provider = adapter(membership, consultation: consultation)
       raise Unavailable unless provider
 
       check_input_length!(texts)
@@ -82,13 +82,30 @@ class TextPolisher
       raise InputTooLong, limit if texts.sum(&:length) > limit
     end
 
-    def reserve_attempt!(membership)
-      active = Membership.active.exists?(id: membership.id, team_id: membership.team_id, user_id: membership.user_id)
-      raise Unavailable unless active
+    def authorize_send!(membership, consultation)
+      production = Rails.env.production?
+      reserve_attempt!(membership) if production
 
-      DailyQuota.reserve!(user_id: membership.user_id)
-    rescue ActiveRecord::ActiveRecordError
+      # Recheck after the quota transaction has committed and released its locks.
+      if consultation
+        raise Unavailable unless ConsultationAccess.current_completion(consultation, membership)
+      elsif production
+        ensure_active_membership!(membership)
+      end
+    rescue ActiveRecord::ActiveRecordError, PG::Error
       raise Unavailable, cause: nil
+    end
+
+    def reserve_attempt!(membership)
+      ensure_active_membership!(membership)
+      DailyQuota.reserve!(user_id: membership.user_id)
+    end
+
+    def ensure_active_membership!(membership)
+      active = Membership.uncached do
+        Membership.active.exists?(id: membership.id, team_id: membership.team_id, user_id: membership.user_id)
+      end
+      raise Unavailable unless active
     end
 
     def valid_proposals?(originals, proposals)

@@ -82,7 +82,12 @@ class DirectSharesController < RecordPostsController
   end
 
   def render_unavailable_proposal
-    @form.errors.add(:base, "原文を確認し、もう一度「整う」を押してください。")
+    message = if TextPolisher.available_for?(@membership)
+                "原文を確認し、もう一度「整う」を押してください。"
+              else
+                "この掲載案は利用できません。入力した原文を確認して共有してください。"
+              end
+    @form.errors.add(:base, message)
     render :new, status: :unprocessable_content
   end
 
