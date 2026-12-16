@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "仮TOPページ", type: :request do
+RSpec.describe "ナレハブのトップページ", type: :request do
   it "ルートURLにサービス名を表示する" do
     get root_path
 

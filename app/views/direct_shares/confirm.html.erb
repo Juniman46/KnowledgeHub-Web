@@ -1,16 +1,16 @@
 <% content_for :title, "共有内容を確認｜ナレハブ" %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
-<main class="records-page consultation-page">
-  <p class="records-team"><%= @team.name %></p>
-  <h1>共有内容を確認</h1>
-  <p>主カテゴリ · <%= @form.category.name %></p>
-  <% if @form.additional_category_ids.any? %>
-    <p>追加カテゴリ · <%= @form.additional_categories.map(&:name).join("、") %></p>
-  <% end %>
-  <h2><%= @form.title %></h2>
-  <h3>対応結果</h3>
-  <%= formatted_outcome_body(@form.published_body) %>
-  <p>共有すると、同じチームのメンバーが完結済みの記録として読めます。</p>
+<main class="records-page composer">
+  <h1 class="studio-heading"><%= studio_icon(:clipboard_check) %>共有内容を確認</h1>
+  <article class="composer-card">
+    <p class="composer-category">主カテゴリ · <%= @form.category.name %></p>
+    <% if @form.additional_category_ids.any? %>
+      <p class="composer-hint">追加カテゴリ · <%= @form.additional_categories.map(&:name).join("、") %></p>
+    <% end %>
+    <h2><%= @form.title %></h2>
+    <h3>対応結果</h3>
+    <%= formatted_outcome_body(@form.published_body) %>
+  </article>
   <% if @form.adopted_body %>
     <p>掲載案と一緒に原文も保存されます。同じチームのメンバーは記録の詳細で原文を読めます。</p>
   <% elsif @proposal_body %>
@@ -19,21 +19,23 @@
       <p>編集控えは変更前の原文に対応しています。</p>
     <% end %>
   <% end %>
-  <%= form_with url: publish_share_team_records_path(@team, sort: @sort) do |f| %>
+  <p class="composer-notice"><%= studio_icon(:users) %><%= @team.name %>のメンバー全員に完結済みの記録として共有されます。</p>
+  <%= form_with url: publish_share_team_records_path(@team, record_list_options) do |f| %>
     <%= f.hidden_field :confirmation, value: @confirmation %>
-    <%= f.submit "この内容で共有する" %>
+    <div class="composer-publish">
+      <%= studio_icon(:send) %>
+      <%= f.submit "この内容で共有する", class: "studio-action" %>
+    </div>
   <% end %>
-  <%= form_with model: @form, scope: :direct_share, url: confirm_share_team_records_path(@team, sort: @sort),
+  <%= form_with model: @form, scope: :direct_share, url: confirm_share_team_records_path(@team, record_list_options),
                 data: { turbo: false } do |f| %>
     <%= render "hidden_fields", form: f %>
     <% if @proposal_body %>
       <%= hidden_field_tag :source_token, @source_token %>
       <%= hidden_field_tag :proposal_body, @proposal_body %>
     <% end %>
-    <% if @form.adopted_body %>
-      <%= button_tag "戻って修正", name: "edit_proposal", value: "1" %>
-    <% else %>
-      <%= button_tag "戻って修正", name: "edit", value: "1" %>
+    <%= button_tag name: (@form.adopted_body ? "edit_proposal" : "edit"), value: "1", class: "studio-action studio-action--outline" do %>
+      <%= studio_icon(:arrow_left) %>戻って修正
     <% end %>
   <% end %>
 </main>

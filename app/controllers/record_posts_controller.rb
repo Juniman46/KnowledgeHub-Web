@@ -1,5 +1,4 @@
 class RecordPostsController < TeamAccessController
-  before_action :load_sort
   before_action :require_welcome_seen
   before_action :load_form, only: :confirm
   before_action :load_confirmed_form, only: :create
@@ -9,10 +8,6 @@ class RecordPostsController < TeamAccessController
   end
 
   private
-
-  def load_sort
-    @sort = "title" if params[:sort] == "title"
-  end
 
   def load_form
     input = params[post_scope]

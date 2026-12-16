@@ -1,36 +1,39 @@
+<% detail_path = team_record_path(@team, record, record_list_options) %>
 <li class="record-card" id="<%= dom_id(record) %>" tabindex="-1">
   <div class="record-card-meta">
-    <% if record.primary_category %>
-      <span><%= record.primary_category.name %></span>
-    <% end %>
-    <span class="record-status <%= "record-status-completed" if record.completed? %>">
-      <%= record.completed? ? "完結済み" : "相談中" %>
+    <%= render "records/record_tags", record: record %>
+    <span class="record-updated">
+      更新 <%= tag.time l(record.updated_at.in_time_zone("Tokyo").to_date), datetime: record.updated_at.iso8601 %>
     </span>
   </div>
-  <h2><%= link_to record.title, team_record_path(@team, record, record_list_options) %></h2>
-  <% if (photo = record.photo) %>
-    <%= image_tag thumbnail_team_record_photo_path(@team, record, photo), alt: "相談写真のサムネイル",
-                  class: "record-photo record-photo-thumbnail", loading: "lazy" %>
-  <% end %>
-  <% if (summary = record.summary_entry&.latest_version&.body).present? %>
-    <p class="record-summary"><%= summary %></p>
-  <% end %>
-  <% if record.completed? && (outcome = record.outcome_entry) %>
-    <p class="record-entry-meta">
-      記録 <%= tag.time l(outcome.published_at.in_time_zone("Tokyo").to_date), datetime: outcome.published_at.iso8601 %>
-      · <%= outcome.author_signature %>
-    </p>
-  <% end %>
-  <% if record.completed? %>
-    <p class="record-helpful-total">助かった 合計<%= @helpful_totals.fetch(record.id, 0) %>件</p>
-  <% end %>
-  <% unless record.completed? %>
-    <p class="record-pending">結果の記録待ち</p>
-  <% end %>
-  <p class="record-updated">
-    更新 <%= tag.time l(record.updated_at.in_time_zone("Tokyo").to_date), datetime: record.updated_at.iso8601 %>
-  </p>
-
+  <h2><%= link_to safe_join([record.title, studio_icon(:chevron_right)]), detail_path %></h2>
+  <div class="record-overview">
+    <% if (photo = record.photo) %>
+      <%= link_to detail_path, class: "record-photo-link", aria: { label: "写真から「#{record.title}」を開く" } do %>
+        <%= image_tag thumbnail_team_record_photo_path(@team, record, photo), alt: "相談写真のサムネイル",
+                      class: "record-photo record-photo-thumbnail", loading: "lazy" %>
+      <% end %>
+    <% end %>
+    <% if (summary = record.summary_entry&.latest_version&.body).present? %>
+      <div>
+        <% if record.completed? %><span class="record-result-label">対応結果</span><% end %>
+        <p class="record-summary"><%= summary %></p>
+      </div>
+    <% end %>
+  </div>
+  <div class="record-footer">
+    <% if record.completed? %>
+      <% if (outcome = record.outcome_entry) %>
+        <p class="record-entry-meta">
+          記録 <%= tag.time l(outcome.published_at.in_time_zone("Tokyo").to_date), datetime: outcome.published_at.iso8601 %>
+          · <%= outcome.author_signature %>
+        </p>
+      <% end %>
+      <p class="record-helpful-total">助かった 合計<%= @helpful_totals.fetch(record.id, 0) %>件</p>
+    <% else %>
+      <p class="record-pending">結果の記録待ち</p>
+    <% end %>
+  </div>
   <% if record.addenda.any? %>
     <details class="record-addenda">
       <summary>

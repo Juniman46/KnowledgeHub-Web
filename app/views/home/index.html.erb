@@ -1,9 +1,15 @@
 <main class="narehub-home">
-  <h1>ナレハブ</h1>
-  <p>写真と一言でチームに相談</p>
+  <div class="home-hero">
+    <%= image_tag "studio-reformer.jpg", alt: "ピラティスのリフォーマーの写真を囲む、チームの会話",
+                  fetchpriority: "high" %>
+    <%= render "shared/studio_header", home: true %>
+  </div>
+  <p class="home-title">写真と一言で、<br>チームに相談。</p>
+  <p class="home-tagline">仲間の経験を、次のレッスンに。</p>
   <nav class="home-account-links" aria-label="アカウント">
-    <%= link_to "ログイン", new_session_path, class: "signup-action" %>
-    <%= link_to "アカウントを作成", new_registration_path %>
+    <%= link_to safe_join(["ログイン", studio_icon(:chevron_right)]), new_session_path, class: "studio-action" %>
+    <%= link_to safe_join(["アカウントを作成", studio_icon(:chevron_right)]), new_registration_path,
+                class: "studio-action studio-action--outline" %>
+    <%= link_to "サイトマップ", sitemap_path, class: "home-sitemap" %>
   </nav>
-  <p><%= link_to "サイトマップ", sitemap_path %></p>
 </main>

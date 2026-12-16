@@ -1,0 +1,185 @@
+/* The progress note and outcome forms share a single, narrow reading column. */
+.completion-page :where(h2, h3, p, form) { margin: 0; }
+.completion-page :is(form, .completion-stack, .completion-sources) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .875rem;
+}
+.completion-page > * + * { margin-top: .875rem; }
+.completion-page :is(h2, form > label, .completion-stack > label) {
+  color: var(--pine);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.completion-page .consultation-updates:has(a[hidden]) { display: none; }
+.completion-page .consultation-updates:has(a:not([hidden])) {
+  border-color: var(--green);
+  padding: .6rem;
+  background: var(--sage);
+}
+.completion-page textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: .9rem 1rem;
+  color: var(--ink);
+  border: 1px solid #719a7c;
+  border-radius: .75rem;
+  background: #fff;
+  line-height: 1.6;
+  resize: vertical;
+}
+.completion-page .studio-action { padding-inline: .5rem; }
+.completion-page input.studio-action { white-space: normal; }
+.completion-page summary {
+  min-height: 2.75rem;
+  padding-block: .6rem;
+  color: var(--pine);
+  cursor: pointer;
+}
+.completion-page .completion-tip {
+  display: flex;
+  gap: .6rem;
+  align-items: center;
+  padding: .65rem .875rem;
+  color: var(--ink);
+  background: var(--sage);
+  border-radius: .75rem;
+  font-size: .90625rem;
+}
+.completion-tip .studio-icon { flex: none; color: var(--pine); font-size: 1.15rem; }
+.completion-caption { color: var(--muted); font-size: .875rem; }
+.completion-back,
+.completion-page :is(.completion-reselect, .completion-manual) > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  gap: .6rem;
+  color: var(--pine);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+.completion-page :is(.completion-reselect, .completion-manual) > summary::-webkit-details-marker { display: none; }
+.completion-page :is(.completion-reselect, .completion-manual)[open] > summary { margin-bottom: .5rem; }
+.completion-reselect[open] > summary .studio-icon { transform: rotate(90deg); }
+
+/* Draft context and privacy. */
+.completion-context,
+.completion-card,
+.completion-sources label,
+.completion-review li {
+  background: #fff;
+  border: 1px solid #bdd1ba;
+  border-radius: .875rem;
+  padding: .875rem 1rem;
+}
+.completion-context {
+  display: flex;
+  align-items: center;
+  gap: .875rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.completion-context img {
+  width: min(33%, 7rem);
+  flex: none;
+  aspect-ratio: 1.1;
+  border-radius: .7rem;
+  object-fit: cover;
+}
+.completion-context .record-status { display: inline-block; margin-bottom: .45rem; font-size: .875rem; }
+
+/* The source name and the entire body are part of the checkbox label. */
+.completion-subject { font-size: 1.25rem; font-weight: 700; }
+.completion-page .completion-categories { font-size: .875rem; }
+.completion-categories fieldset { min-width: 0; }
+.completion-source-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+.completion-source-header output { color: var(--muted); font-size: .875rem; }
+.completion-page .completion-sources { padding: 0; margin: 0; min-width: 0; border: 0; }
+.completion-sources label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .8rem;
+  cursor: pointer;
+}
+.completion-sources label:has(:checked) {
+  border-color: var(--green);
+  background: linear-gradient(145deg, #fff, #f6fbf4);
+}
+.completion-sources input,
+.completion-categories input[type="checkbox"] {
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: .1rem 0 0;
+  accent-color: var(--green);
+}
+.completion-sources strong { display: block; margin-bottom: .4rem; }
+.completion-sources + .studio-action { margin-top: .25rem; }
+.completion-page .completion-history { font-size: .875rem; border-block: 1px solid var(--line); }
+.completion-review ol { padding: 0; margin: .75rem 0; list-style-type: none; }
+.completion-review li + li { margin-top: .65rem; }
+.completion-review .record-entry-meta { color: var(--muted); font-size: .875rem; }
+
+/* Proposal review stays fully usable as a plain form without Stimulus. */
+.completion-brand {
+  display: inline-flex;
+  gap: .25em;
+  align-items: center;
+  font-size: 1.3em;
+  white-space: nowrap;
+}
+.completion-brand .studio-icon { color: var(--gold); width: .8em; }
+.completion-switch:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: .75rem;
+  background: var(--sage);
+}
+.completion-switch button {
+  min-height: 3rem;
+  border: 0;
+  border-radius: .75rem;
+  background: transparent;
+  color: var(--pine);
+  font-weight: 700;
+  cursor: pointer;
+}
+.completion-switch [aria-pressed="true"] { background: var(--green); color: #fff; }
+.completion-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .6rem;
+  align-items: center;
+}
+.completion-card h3 { font-size: 1.0625rem; }
+.completion-card > :not(h3, button) { grid-column: 1 / -1; }
+.completion-card label { font-size: .875rem; color: var(--pine); font-weight: 600; }
+.completion-card .publication-editor { field-sizing: content; min-height: 6rem; max-height: 24rem; }
+.completion-preview .record-text-heading { color: var(--green); }
+.completion-edit {
+  min-height: 2.75rem;
+  align-items: center;
+  gap: .25rem;
+  padding-inline: .2rem;
+  color: var(--green);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-underline-offset: .2em;
+  text-decoration: underline;
+}
+.completion-page :is(.completion-edit, .completion-preview),
+.completion-page [data-reading="draft"] .completion-original,
+.completion-page [data-reading="draft"] .is-preview > :is(label, textarea),
+.completion-page [data-reading="original"] .completion-card > :is(label, textarea),
+.completion-page [data-reading="original"] .completion-adopt { display: none; }
+.completion-page [data-reading="draft"] .is-preview .completion-edit { display: flex; }
+.completion-page [data-reading="draft"] .is-preview .completion-preview { display: block; }

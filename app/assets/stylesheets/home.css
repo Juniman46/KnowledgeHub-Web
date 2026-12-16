@@ -1,22 +1,67 @@
-.narehub-home {
-  box-sizing: border-box;
-  max-width: 38rem;
-  margin: clamp(3rem, 12vh, 8rem) auto;
-  padding: 0 clamp(1rem, 5vw, 2.5rem);
-  color: #173c33;
-  font-family: system-ui, sans-serif;
-  overflow-wrap: anywhere;
+.studio-entrance {
+  max-width: 30rem;
+  text-align: center;
+  color: var(--pine);
+  background: linear-gradient(#fffbf2, #fff8eb);
 }
-
-.narehub-home h1 {
-  margin: 0 0 0.75rem;
-  font-size: clamp(2.25rem, 7vw, 4rem);
-  line-height: 1.2;
+.home-hero {
+  position: relative;
+  margin-inline: calc(-1 * var(--gutter));
+  aspect-ratio: 1;
 }
-
-.narehub-home p {
+.home-hero img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.home-hero .studio-header {
+  position: absolute;
+  top: 8.5%;
+  left: 7%;
+  padding: 0;
   margin: 0;
-  color: #344940;
-  font-size: 1.125rem;
-  line-height: 1.6;
+  border: none;
+}
+.home-hero .studio-logo { font-size: clamp(1.5rem, 7.6vw, 2.2rem); }
+.home-title {
+  margin: clamp(1.15rem, 5.7vw, 1.7rem) auto .6rem;
+  font-size: clamp(1.95rem, 10.7vw, 3.15rem);
+  line-height: 1.32;
+  font-weight: 800;
+  letter-spacing: .025em;
+  text-indent: .5em;
+}
+.home-tagline {
+  font-size: clamp(.975rem, 4.8vw, 1.35rem);
+  font-weight: 600;
+  letter-spacing: .035em;
+  margin: 0;
+}
+.home-account-links {
+  margin-top: clamp(1.5rem, 8vw, 2.3rem);
+  display: grid;
+  gap: 1.05rem;
+}
+.home-account-links .studio-action { min-height: 3.6rem; font-size: 1.3rem; }
+.home-sitemap { min-height: 2.75rem; padding: .5rem; font-weight: 600; justify-self: center; }
+@media (min-width: 42rem) {
+  .home-hero img { border-radius: 1.5rem 1.5rem 0 0; }
+}
+@media (min-width: 56rem) and (min-height: 30rem) {
+  .studio-entrance {
+    max-width: none;
+    width: min(66rem, 92%);
+    padding: 0;
+    min-height: 0;
+    margin-block: max(2rem, (100svh - min(33rem, 46vw)) / 2);
+  }
+  .narehub-home {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr auto 1.55fr;
+  }
+  .home-hero { grid-row: 1 / 4; margin: 0; min-height: 100%; aspect-ratio: auto; }
+  .home-hero img { position: absolute; inset: 0; border-radius: 1.5rem 0 0 1.5rem; }
+  .home-hero .studio-logo { font-size: 1.9rem; }
+  .home-title { align-self: end; font-size: clamp(2rem, 3.9vw, 2.95rem); margin-top: 3rem; }
+  .home-tagline { font-size: clamp(1rem, 1.7vw, 1.25rem); }
+  .home-account-links { padding-inline: 10%; align-content: start; margin-block: 2.5rem 1.5rem; }
+  .home-account-links .studio-action { font-size: 1.125rem; }
+  .narehub-home { min-height: min(33rem, 46vw); }
 }

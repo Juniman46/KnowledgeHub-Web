@@ -1,0 +1,8 @@
+<section class="completion-review">
+  <h2>仲間の返信</h2>
+  <ol>
+    <% @review_replies.each do |reply| %>
+      <li><%= render "records/entry_body", entry: reply, body: reply.latest_version&.body %></li>
+    <% end %>
+  </ol>
+</section>

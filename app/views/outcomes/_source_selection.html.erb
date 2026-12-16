@@ -1,25 +1,29 @@
-<% if @source_options.any? %>
-  <details class="record-section" <%= "open" if @preview_requested || @proposal %>>
-    <summary>掲載に使う発言を選ぶ</summary>
-    <p>掲載案の署名はナレハブが付けます。</p>
-    <fieldset class="additional-categories">
-      <legend>共有済みの対応メモ・仲間の返信</legend>
-      <% @source_options.each do |version| %>
-        <label class="consultation-body">
-          <%= check_box_tag "outcome[source_version_ids][]", version.id, Array(@selected_ids).include?(version.id.to_s),
-                            id: "outcome_source_#{version.id}" %>
-          <%= OutcomeProposal.source_label(version) %> · <%= version.body %>
-        </label>
-      <% end %>
-    </fieldset>
-    <% polishing_available = TextPolisher.available_for?(@membership) %>
-    <%= render "records/text_polishing_notice", available: polishing_available, target_body: "選んだ発言の本文だけ" %>
-    <% if polishing_available %>
-      <%= button_tag "整う", name: nil, formaction: preview_team_record_outcome_path(@team, @record, record_list_options),
-                     formnovalidate: true, aria: { describedby: "polish-hint" } %>
+<div class="completion-stack">
+  <div class="completion-source-header">
+    <h2 id="outcome-sources">掲載に使う発言を選ぶ</h2>
+    <output data-outcome-target="count" hidden></output>
+  </div>
+  <fieldset class="completion-sources" aria-labelledby="outcome-sources">
+    <% @source_options.each do |version| %>
+      <label>
+        <%= check_box_tag "outcome[source_version_ids][]", version.id, Array(@selected_ids).include?(version.id.to_s),
+                          id: "outcome_source_#{version.id}", data: { outcome_target: "source", action: "change->outcome#count" } %>
+        <span>
+          <strong><%= OutcomeProposal.source_label(version) %></strong>
+          <span class="consultation-body"><%= version.body %></span>
+        </span>
+      </label>
     <% end %>
-    <%= button_tag "選んだ原文を使う", name: "outcome[use_sources]", value: "1",
-                   formaction: preview_team_record_outcome_path(@team, @record, record_list_options),
-                   formnovalidate: true %>
-  </details>
-<% end %>
+  </fieldset>
+  <% if TextPolisher.available_for?(@membership) %>
+    <%= render "records/text_polishing_notice", selecting: true %>
+    <%= button_tag name: nil, formaction: preview_team_record_outcome_path(@team, @record, record_list_options),
+                   formnovalidate: true, class: "studio-polish", aria: { describedby: "polish-hint" } do %>
+      <%= studio_icon(:sparkles) %>整う<%= studio_icon(:chevron_right) %>
+    <% end %>
+  <% end %>
+  <%= button_tag "選んだ原文を使う", name: "outcome[use_sources]", value: "1",
+                 formaction: preview_team_record_outcome_path(@team, @record, record_list_options),
+                 formnovalidate: true, class: "studio-action studio-action--outline" %>
+  <p class="completion-caption">発言者の名前はナレハブが付けます。</p>
+</div>

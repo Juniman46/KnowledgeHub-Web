@@ -1,11 +1,19 @@
-<% content_for :title, "対応結果を記録する｜ナレハブ" %>
+<% reviewing = @proposal && !@conflict %>
+<% title = reviewing ? (@proposal.originals? ? "選んだ原文の確認" : "掲載案の確認") : "対応結果を記録する" %>
+<% content_for :title, "#{title}｜ナレハブ" %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
-<main class="records-page consultation-page">
-  <p class="records-team"><%= @team.name %></p>
-  <h1>対応結果を記録する</h1>
-  <p><%= @record.title %></p>
+<main class="records-page completion-page">
+  <h1 class="studio-heading">
+    <% if reviewing && !@proposal.originals? %>
+      <span class="completion-brand"><%= studio_icon(:sparkles) %>整う</span>
+    <% else %>
+      <%= studio_icon(:book_check) %>
+    <% end %>
+    <%= title %>
+  </h1>
+  <p class="completion-subject"><%= @record.title %></p>
   <% if !@conflict && @record.opened_by_membership_id != @membership.id %>
-    <p>この相談は代理で完結します。対応結果にはあなたの名前が記録されます。</p>
+    <p class="completion-tip">この相談は代理で完結します。対応結果にはあなたの名前が記録されます。</p>
   <% end %>
   <% if flash[:alert] %><p id="outcome-error" role="alert"><%= flash[:alert] %></p><% end %>
   <% if @conflict %>
@@ -15,44 +23,54 @@
     <% end %>
     <%= render "edited_copy", proposal: @proposal if @proposal %>
   <% else %>
-    <% if @review_replies.any? %>
-      <section class="record-section">
-        <h2>仲間の返信</h2>
-        <ol class="record-replies">
-          <% @review_replies.each do |reply| %>
-            <li><%= render "records/entry_body", entry: reply, body: reply.latest_version&.body %></li>
-          <% end %>
-        </ol>
-      </section>
+    <% if @new_replies %>
+      <%= render "reply_review" %>
+      <%= link_to "内容を見直す", @proposal ? "#outcome-proposal" : "#outcome_body" %>
     <% end %>
-    <%# This form posts to both the completion and preview actions. %>
+    <%# Both preview buttons reuse the completion form with a different action. %>
     <%= form_with scope: :outcome, url: team_record_outcome_path(@team, @record, record_list_options),
-                  authenticity_token: form_authenticity_token, data: { turbo: false } do |f| %>
+                  authenticity_token: form_authenticity_token, data: { turbo: false, controller: "outcome" } do |f| %>
       <%= f.hidden_field :reply_review, value: @reply_review %>
-      <% primary = @record.primary_category %>
-      <% if primary %><p>主カテゴリ · <%= primary.name %></p><% end %>
-      <%= render "records/additional_categories", form: f,
-                 categories: list_categories.reject { |category| category == primary }, selected: @additional_category_ids %>
+      <%# Never send selected text to the AI or adopt a proposal on implicit Enter. %>
+      <% if @source_options.any? %><button type="submit" hidden disabled></button><% end %>
       <%= render "records/consultation_updates", replies: @review_replies %>
-      <% if @new_replies %>
-        <p><%= link_to "内容を見直す", @proposal ? "#outcome-proposal" : "#outcome_body" %></p>
-      <% end %>
-      <%= f.label :body, "対応結果" %>
-      <%= f.text_area :body, value: @body, rows: 4, required: true,
-                      aria: { describedby: flash[:alert] ? "outcome-hint outcome-error" : "outcome-hint" } %>
-      <p id="outcome-hint">試したことと、その結果を一言で。確定するとチームに共有され、相談が完結します。</p>
-      <% if @new_replies && !@proposal && !@previous_proposal %>
-        <p>手入力した対応結果を確定します。</p>
-        <%= f.submit "このまま完結する" %>
-      <% elsif @preview_requested || @proposal %>
-        <%= f.submit "手入力した対応結果で完結する" %>
-      <% else %>
-        <%= f.submit "対応結果を確定して相談を完結する" %>
+      <% primary = @record.primary_category %>
+      <% categories = list_categories.reject { |category| category == primary } %>
+      <% if categories.any? %>
+        <details class="completion-categories" <%= "open" if flash[:alert] && !@preview_requested %>>
+          <summary><%= [ primary&.name, "カテゴリを追加" ].compact.join(" · ") %></summary>
+          <%= render "records/additional_categories", form: f, categories: categories, selected: @additional_category_ids %>
+        </details>
+      <% elsif primary %>
+        <p class="completion-caption">主カテゴリ · <%= primary.name %></p>
       <% end %>
       <%= render "edited_copy", proposal: @previous_proposal, preserve: true if @previous_proposal %>
-      <%= render "source_selection" %>
-      <%= render "proposal", form: f if @proposal %>
+      <% if @proposal %>
+        <%= render "proposal", form: f %>
+        <details class="completion-reselect">
+          <summary><%= studio_icon(:arrow_left) %>発言を選び直す</summary>
+          <%= render "source_selection" %>
+        </details>
+      <% elsif @source_options.any? %>
+        <%= render "source_selection" %>
+      <% end %>
+      <% if @source_options.any? %>
+        <details class="completion-manual" <%= "open" if @body.present? || @new_replies || (flash[:alert] && !@preview_requested && !@proposal) %>>
+          <summary>手入力で記録する</summary>
+          <%= render "manual", form: f %>
+        </details>
+      <% else %>
+        <%= render "manual", form: f %>
+      <% end %>
+    <% end %>
+    <% if !@new_replies && @review_replies.any? %>
+      <details class="completion-history">
+        <summary>仲間の返信と訂正履歴を確認</summary>
+        <%= render "reply_review" %>
+      </details>
     <% end %>
   <% end %>
-  <p><%= link_to "相談に戻る", team_record_path(@team, @record, record_list_options), class: "records-back" %></p>
+  <%= link_to team_record_path(@team, @record, record_list_options), class: "completion-back" do %>
+    <%= studio_icon(:arrow_left) %>相談に戻る
+  <% end %>
 </main>

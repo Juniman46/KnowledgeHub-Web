@@ -1,10 +1,17 @@
 <% content_for :title, "対応メモの下書き｜ナレハブ" %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
-<main class="records-page consultation-page">
-  <p class="records-team"><%= @team.name %></p>
-  <h1>対応メモの下書き</h1>
-  <p><%= @record.title %></p>
-  <p>下書きは自分だけが読めます。チームに共有すると、相談の「対応経過」に残ります。</p>
+<main class="records-page completion-page">
+  <h1 class="studio-heading"><%= studio_icon(:note) %>対応メモの下書き</h1>
+  <div class="completion-context">
+    <% if (photo = @record.photo) %>
+      <%= image_tag thumbnail_team_record_photo_path(@team, @record, photo), alt: "相談に添えた写真" %>
+    <% end %>
+    <div>
+      <span class="record-status">相談中</span>
+      <p><%= @record.title %></p>
+    </div>
+  </div>
+  <p class="completion-tip"><%= studio_icon(:lock) %>下書きは自分だけが読めます。</p>
   <% if flash[:notice] %><p role="status"><%= flash[:notice] %></p><% end %>
   <% if flash[:alert] %><p role="alert"><%= flash[:alert] %></p><% end %>
 
@@ -18,10 +25,17 @@
       <%= f.hidden_field :revision, value: @revision %>
       <%= render "records/consultation_updates", replies: nil %>
       <%= f.label :body, "対応メモ" %>
-      <%= f.text_area :body, value: @body, rows: 5, required: true %>
-      <%= f.button "下書きを保存", name: "operation", value: "draft" %>
-      <%= f.button "保存してチームに共有", name: "operation", value: "share" %>
+      <%= f.text_area :body, value: @body, rows: 7, required: true, aria: { describedby: "progress-share-hint" } %>
+      <p id="progress-share-hint" class="completion-tip">共有すると、相談の「対応経過」に残ります。</p>
+      <%= f.button name: "operation", value: "draft", class: "studio-action studio-action--outline" do %>
+        <%= studio_icon(:save) %>下書きを保存
+      <% end %>
+      <%= f.button name: "operation", value: "share", class: "studio-action" do %>
+        <%= studio_icon(:send) %>保存してチームに共有
+      <% end %>
     <% end %>
   <% end %>
-  <p><%= link_to "相談に戻る", team_record_path(@team, @record, record_list_options), class: "records-back" %></p>
+  <%= link_to team_record_path(@team, @record, record_list_options), class: "completion-back" do %>
+    <%= studio_icon(:arrow_left) %>相談に戻る
+  <% end %>
 </main>

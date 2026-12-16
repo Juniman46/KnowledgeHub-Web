@@ -82,7 +82,16 @@ def check_account_forms(page):
     password = uuid4().hex
     new_password = uuid4().hex
 
-    page.goto(f"{BASE_URL}/registration/new")
+    page.goto(BASE_URL)
+    expect(page.get_by_role("heading", name="ナレハブ", exact=True)).to_be_visible()
+    hero = page.get_by_role("img", name="ピラティスのリフォーマーの写真を囲む、チームの会話")
+    hero.evaluate("img => img.decode()")
+    for width in (320, 390, 1024):
+        page.set_viewport_size({"width": width, "height": 844})
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), width
+        expect(page.get_by_role("link", name="ログイン", exact=True)).to_be_visible()
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.get_by_role("link", name="アカウントを作成", exact=True).click()
     check_public_information(page, "新規登録")
     page.get_by_label("表示名", exact=True).fill("架空の利用者")
     page.get_by_label("メールアドレス", exact=True).fill(email)

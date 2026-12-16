@@ -1,86 +1,112 @@
-.signup-page {
-  box-sizing: border-box;
-  max-width: 32rem;
-  margin: clamp(2rem, 8vh, 5rem) auto;
-  padding: 0 clamp(1rem, 5vw, 2.5rem);
-  color: #173c33;
-  font: 1rem/1.5 system-ui, sans-serif;
-  overflow-wrap: anywhere;
-}
-
+.signup-page { width: 100%; }
 .signup-page h1 {
   margin: 0 0 1.5rem;
-  font-size: clamp(1.75rem, 6vw, 2.25rem);
+  color: var(--pine);
+  font-size: clamp(1.75rem, 6vw, 2.1rem);
 }
-
 .signup-page form { margin-bottom: 1.5rem; }
-.signup-page a { color: #185748; }
-.signup-page dd { margin: 0.25rem 0 0; }
-.signup-page dt, .signup-field label { font-weight: 600; }
-
+.signup-page dd { margin: .25rem 0 .95rem; }
+.signup-page dt, .signup-field label { font-weight: 700; color: var(--pine); }
 .signup-field {
   display: grid;
-  gap: 0.35rem;
-  margin-bottom: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .55rem;
+  margin-bottom: 1.25rem;
 }
-
+.signup-field label { font-size: 1.1rem; }
 .signup-field input {
   width: 100%;
-  box-sizing: border-box;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid #70847c;
-  border-radius: 0.35rem;
-  font: inherit;
-}
-
-.signup-field input[aria-invalid="true"] { border-color: #963b32; }
-.password-field {
-  display: flex;
-  gap: 0.35rem;
-  align-items: stretch;
-}
-
-.password-field input { min-width: 0; }
-
-.password-toggle {
-  flex: none;
-  min-height: 2.75rem;
-  padding: 0.35rem 0.75rem;
-  border: 1px solid #70847c;
-  border-radius: 0.35rem;
+  min-width: 0;
+  padding: .75rem .875rem;
   background: white;
-  color: #185748;
-  font: inherit;
-  cursor: pointer;
+  color: var(--ink);
+  border: 1px solid #719579;
+  border-radius: .65rem;
+  min-height: 3.3rem;
+  font-size: 1.0625rem;
 }
-
-.password-toggle:focus-visible {
-  outline: 2px solid #185748;
-  outline-offset: 2px;
-}
-
-.signup-errors, .signup-errors a { color: #963b32; }
-
-.signup-action {
-  display: inline-block;
-  box-sizing: border-box;
-  padding: 0.75rem 1.25rem;
-  border: 0;
-  border-radius: 0.4rem;
-  background: #173c33;
-  color: white;
-  font: 600 1rem/1.5 system-ui, sans-serif;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.home-account-links {
+.signup-field input[aria-invalid="true"] { border-color: #963b32; }
+.password-field, .email-field {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
-  margin-top: 1.5rem;
+  padding-inline-start: .95rem;
+  gap: .65rem;
+  color: var(--muted);
+  background: white;
+  border: 1px solid #719579;
+  border-radius: .65rem;
 }
-
-.home-account-links a:not(.signup-action) { color: #185748; }
-.signup-page .signup-action { width: 100%; }
+.password-field input, .email-field input {
+  flex: 1 1 0;
+  border: none;
+  padding-left: 0;
+}
+.password-field:has(input[aria-invalid="true"]) { border-color: #963b32; }
+.password-toggle {
+  align-self: stretch;
+  flex: none;
+  padding: .35rem .85rem;
+  border: 0;
+  border-radius: .65rem;
+  background: white;
+  color: var(--pine);
+  font-weight: 600;
+}
+.password-toggle::before {
+  content: "";
+  display: inline-block;
+  vertical-align: .04em;
+  width: 1em;
+  height: 1em;
+  margin-right: .55em;
+  border-radius: 80% 8%;
+  background: radial-gradient(circle, currentColor 0 29%, transparent 32%);
+  border: 1.6px solid currentColor;
+  transform: rotate(45deg);
+}
+.signup-errors, .signup-errors a { color: #963b32; }
+.studio-shell:has(.signup-page) { max-width: 30rem; }
+.studio-shell:has(.login-page) .studio-header { border: none; margin-bottom: 0; padding-bottom: 0; }
+.login-intro {
+  display: grid;
+  grid-template-columns: 46% 54%;
+  align-items: center;
+  margin-block: 0 1.45rem;
+}
+.login-intro h1 { margin: 0; font-size: clamp(1.9rem, 9.45vw, 2.8rem); font-weight: 800; }
+.login-intro img {
+  width: 100%;
+  aspect-ratio: 1.32;
+  object-fit: cover;
+  object-position: bottom;
+  mask-image: radial-gradient(ellipse 60% 61% at 49% 50%, black 64%, transparent);
+}
+.login-page .signup-field:has(.password-field) { margin-bottom: .3rem; }
+.forgot-password {
+  display: block;
+  padding-block: .55rem;
+  margin: 0 0 1rem auto;
+  width: fit-content;
+  min-height: 2.75rem;
+  font-size: .94rem;
+}
+.login-page form { border-bottom: 1px solid #c7beaf; padding-bottom: 1.45rem; }
+.login-page .public-links {
+  justify-content: center;
+  gap: 0;
+  font-size: .9rem;
+  margin: 1.45rem auto 0;
+}
+.login-page .public-links a {
+  display: grid;
+  min-height: 2.75rem;
+  align-items: center;
+  padding-inline: .9rem;
+  text-align: center;
+}
+.login-page .public-links a:nth-child(2) { border-left: 1px solid var(--line); }
+.login-page .public-links a:last-child { flex-basis: 100%; }
+@media (max-width: 22rem) {
+  .login-page .public-links a { padding-inline: .5rem; }
+  .password-toggle::before { display: none; }
+}

@@ -4,7 +4,7 @@ class RecordsController < TeamAccessController
   def index
     @category_id = record_list_options[:category_id]
     records = @team.records.matching_keyword(record_list_options[:q]).includes(
-      :primary_category, :photo,
+      :primary_category, :additional_categories, :photo,
       original_entry: :latest_version,
       outcome_entry: %i[latest_version author_membership],
       addenda: %i[latest_version author_membership]

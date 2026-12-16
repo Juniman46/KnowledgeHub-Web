@@ -24,6 +24,9 @@
   </head>
 
   <body>
-    <%= content_for?(:page_body) ? yield(:page_body) : yield %>
+    <div class="studio-shell <%= "studio-entrance" if controller_name == "home" %>">
+      <%= render "shared/studio_header" unless controller_name == "home" %>
+      <%= content_for?(:page_body) ? yield(:page_body) : yield %>
+    </div>
   </body>
 </html>

@@ -5,7 +5,7 @@ class PhotoFeedback extends Error {}
 
 export default class extends Controller {
   static targets = [
-    "editor", "fields", "picker", "file", "remove", "error", "confirmButton",
+    "editor", "fields", "picker", "file", "fileLabel", "thumbnail", "remove", "error", "confirmButton",
     "preview", "heading", "confirmedCategory", "confirmedTitle", "confirmedBody", "image", "token"
   ]
 
@@ -18,14 +18,33 @@ export default class extends Controller {
   disconnect() {
     this.request?.abort()
     this.clearPreview()
+    this.clearThumbnail()
     this.fileTarget.disabled = true
     this.pickerTarget.hidden = true
   }
 
   change() {
     const file = this.fileTarget.files[0]
+    const error = file ? this.fileError(file) : ""
     this.removeTarget.hidden = !file
-    this.showError(file ? this.fileError(file) : "")
+    this.fileLabelTarget.textContent = file ? "写真を変更" : "写真を選ぶ"
+    this.showError(error)
+    this.clearThumbnail()
+    if (file && !error) {
+      this.thumbnailUrl = URL.createObjectURL(file)
+      this.thumbnailTarget.src = this.thumbnailUrl
+    }
+  }
+
+  showThumbnail() {
+    this.thumbnailTarget.hidden = !this.thumbnailTarget.naturalWidth
+  }
+
+  clearThumbnail() {
+    if (this.thumbnailUrl) URL.revokeObjectURL(this.thumbnailUrl)
+    this.thumbnailUrl = null
+    this.thumbnailTarget.hidden = true
+    this.thumbnailTarget.removeAttribute("src")
   }
 
   removePhoto() {

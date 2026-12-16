@@ -95,7 +95,7 @@ def check_additional_category(page):
     primary = page.get_by_role("combobox", name="主カテゴリ", exact=True)
     equipment_box = page.get_by_role("checkbox", name=EQUIPMENT, exact=True)
     customer_box = page.get_by_role("checkbox", name=customer, exact=True)
-    primary.select_option(label=EQUIPMENT)
+    expect(primary.locator("option:checked")).to_have_text(EQUIPMENT)
     expect(equipment_box).to_be_disabled()
     customer_box.check()
     primary.select_option(label=customer)
@@ -108,7 +108,7 @@ def check_additional_category(page):
     title_field.fill(title)
     body_field.fill(body)
     expect(page.get_by_role("button", name="整う", exact=True)).to_have_count(0)
-    expect(page.locator("#polish-hint")).to_contain_text("原文のまま保存できます。")
+    expect(page.locator("#polish-hint")).to_have_count(0)
     expect(title_field).to_have_value(title)
     expect(body_field).to_have_value(body)
     expect(primary.locator("option:checked")).to_have_text(customer)
@@ -122,10 +122,15 @@ def check_additional_category(page):
     saved_path = urlsplit(page.url).path
     for category in (customer, EQUIPMENT):
         page.get_by_role("link", name="チームの記録に戻る", exact=True).click()
+        if category == customer:
+            expect(page.get_by_role("searchbox", name="キーワード")).to_have_value("見つからない架空の備品")
+            expect(page.get_by_role("link", name=EQUIPMENT, exact=True)).to_have_attribute("aria-current", "true")
+            page.get_by_role("link", name="検索を解除", exact=True).click()
         page.get_by_role("link", name=category, exact=True).click()
         expect(page.get_by_role("link", name=category, exact=True)).to_have_attribute("aria-current", "true")
         saved_link = page.get_by_role("link", name=title, exact=True)
         expect(saved_link).to_have_count(1)
+        expect(page.locator(".record-card").filter(has=saved_link).locator(".record-category-extra")).to_have_text(EQUIPMENT)
         saved_link.click()
         expect(page).to_have_url(re.compile(rf"{re.escape(saved_path)}(?:\?.*)?$"))
         expect(page.get_by_text(body, exact=True)).to_be_visible()
