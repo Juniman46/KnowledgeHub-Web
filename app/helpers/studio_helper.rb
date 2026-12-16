@@ -1,7 +1,6 @@
 module StudioHelper
   # Decorative strokes in a 24 × 24 viewBox. The surrounding text names each action.
   STUDIO_PATHS = {
-    book: "M2 4Q7 3 12 6Q17 3 22 4V20Q17 19 12 22Q7 19 2 20ZM12 6V22M4 17Q8 17 12 20Q16 17 20 17",
     user: "M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12Z" \
           "M15.2 9A3.2 3.2 0 1 1 8.8 9A3.2 3.2 0 1 1 15.2 9ZM5.5 19.5C6 12 18 12 18.5 19.5",
     mail: "M4 4H20Q22 4 22 6V18Q22 20 20 20H4Q2 20 2 18V6Q2 4 4 4ZM3 6L12 13L21 6",

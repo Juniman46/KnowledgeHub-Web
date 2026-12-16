@@ -1,9 +1,9 @@
 <header class="studio-header">
+  <% brand = safe_join([image_tag("/icon.svg?v=2", alt: "", class: "studio-mark", width: 44, height: 44), "ナレハブ"]) %>
   <% if local_assigns[:home] %>
-    <h1 class="studio-logo"><%= studio_icon(:book) %>ナレハブ</h1>
+    <h1 class="studio-logo"><%= brand %></h1>
   <% else %>
-    <%= link_to safe_join([studio_icon(:book), "ナレハブ"]), @team ? team_records_path(@team) : root_path,
-                class: "studio-logo" %>
+    <%= link_to brand, @team ? team_records_path(@team) : root_path, class: "studio-logo" %>
     <% if @team %>
       <span class="studio-team"><%= @team.name %></span>
       <%= link_to studio_icon(:user), account_path, aria: { label: "アカウント" }, class: "studio-account" %>

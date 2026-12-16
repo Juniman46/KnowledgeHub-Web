@@ -9,7 +9,7 @@
   margin-inline: calc(-1 * var(--gutter));
   aspect-ratio: 1;
 }
-.home-hero img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.home-hero > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .home-hero .studio-header {
   position: absolute;
   top: 8.5%;
@@ -41,7 +41,7 @@
 .home-account-links .studio-action { min-height: 3.6rem; font-size: 1.3rem; }
 .home-sitemap { min-height: 2.75rem; padding: .5rem; font-weight: 600; justify-self: center; }
 @media (min-width: 42rem) {
-  .home-hero img { border-radius: 1.5rem 1.5rem 0 0; }
+  .home-hero > img { border-radius: 1.5rem 1.5rem 0 0; }
 }
 @media (min-width: 56rem) and (min-height: 30rem) {
   .studio-entrance {
@@ -57,7 +57,7 @@
     grid-template-rows: 1fr auto 1.55fr;
   }
   .home-hero { grid-row: 1 / 4; margin: 0; min-height: 100%; aspect-ratio: auto; }
-  .home-hero img { position: absolute; inset: 0; border-radius: 1.5rem 0 0 1.5rem; }
+  .home-hero > img { position: absolute; inset: 0; border-radius: 1.5rem 0 0 1.5rem; }
   .home-hero .studio-logo { font-size: 1.9rem; }
   .home-title { align-self: end; font-size: clamp(2rem, 3.9vw, 2.95rem); margin-top: 3rem; }
   .home-tagline { font-size: clamp(1rem, 1.7vw, 1.25rem); }

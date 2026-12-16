@@ -126,6 +126,7 @@ def check_additional_category(page):
             expect(page.get_by_role("searchbox", name="キーワード")).to_have_value("見つからない架空の備品")
             expect(page.get_by_role("link", name=EQUIPMENT, exact=True)).to_have_attribute("aria-current", "true")
             page.get_by_role("link", name="検索を解除", exact=True).click()
+            expect(page.get_by_role("searchbox", name="キーワード")).to_have_value("")
         page.get_by_role("link", name=category, exact=True).click()
         expect(page.get_by_role("link", name=category, exact=True)).to_have_attribute("aria-current", "true")
         saved_link = page.get_by_role("link", name=title, exact=True)

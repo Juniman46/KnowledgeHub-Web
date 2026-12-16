@@ -1,10 +1,12 @@
 """Exercise mobile account forms, password fields, and public information links."""
 
+from io import BytesIO
 import json
 import os
 import subprocess
 from uuid import uuid4
 
+from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
 BASE_URL = "http://127.0.0.1:3000"
@@ -77,6 +79,20 @@ def check_public_information(page, origin):
         expect(page.get_by_role("heading", name=origin, exact=True, level=1)).to_be_visible()
 
 
+def check_brand_icons(page):
+    mark = page.locator(".studio-logo img")
+    mark.evaluate("img => img.decode()")
+    favicon = page.locator('link[rel="icon"][type="image/svg+xml"]')
+    expect(favicon).to_have_attribute("href", mark.get_attribute("src"))
+    for selector, size in (('link[rel="icon"][type="image/png"]', 512), ('link[rel="apple-touch-icon"]', 180)):
+        href = page.locator(selector).get_attribute("href")
+        response = page.request.get(BASE_URL + href)
+        assert response.ok
+        with Image.open(BytesIO(response.body())) as image:
+            assert image.format == "PNG" and image.size == (size, size)
+            image.verify()
+
+
 def check_account_forms(page):
     email = f"visibility-{uuid4().hex}@example.test"
     password = uuid4().hex
@@ -84,6 +100,7 @@ def check_account_forms(page):
 
     page.goto(BASE_URL)
     expect(page.get_by_role("heading", name="ナレハブ", exact=True)).to_be_visible()
+    check_brand_icons(page)
     hero = page.get_by_role("img", name="ピラティスのリフォーマーの写真を囲む、チームの会話")
     hero.evaluate("img => img.decode()")
     for width in (320, 390, 1024):

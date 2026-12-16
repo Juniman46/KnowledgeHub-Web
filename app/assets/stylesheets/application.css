@@ -109,14 +109,10 @@ img { max-inline-size: 100%; }
   vertical-align: middle;
   pointer-events: none;
 }
-.studio-logo .icon-book {
-  height: 1.6em;
+.studio-mark {
   width: 1.6em;
-  padding: .18em;
-  border-radius: 27%;
-  color: #fff;
-  background: linear-gradient(145deg, #20763d, #08401f);
-  stroke-width: 1.35;
+  height: 1.6em;
+  flex: none;
 }
 .studio-action, .signup-action, .studio-polish {
   position: relative;
