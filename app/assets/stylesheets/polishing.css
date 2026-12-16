@@ -39,6 +39,10 @@
   gap: .9em;
 }
 .studio-polish .icon-sparkles { fill: #fff397; stroke: none; font-size: 1.28em; }
+@media (max-width: 24rem) {
+  .polish-safety .icon-shield { display: none; }
+  .polish-safety { font-size: clamp(.8125rem, 4vw, .875rem); }
+}
 @media (forced-colors: active) {
   .studio-polish .icon-sparkles, .polish-info .icon-sparkles { fill: currentColor; }
 }

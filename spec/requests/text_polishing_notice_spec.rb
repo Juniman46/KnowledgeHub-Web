@@ -65,9 +65,8 @@ RSpec.describe "「整う」の送信前の案内", type: :request do
 
   def expect_disabled_notice
     expect(response).to have_http_status(:ok)
-    expect(page.at_css("#polish-hint")).to be_nil
+    expect(page.css("#polish-hint, button[aria-describedby='polish-hint']")).to be_empty
     expect(page.text).not_to include("このチームでは「整う」を利用できません")
-    expect(page.at_css("button[aria-describedby='polish-hint']")).to be_nil
   end
 
   def expect_active_notice(target)
