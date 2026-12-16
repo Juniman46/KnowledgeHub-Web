@@ -1,0 +1,14 @@
+<div class="completion-stack">
+  <%= form.label :body, "対応結果" %>
+  <%= form.text_area :body, value: @body, rows: 5, required: true,
+                     aria: { describedby: flash[:alert] ? "outcome-hint outcome-error" : "outcome-hint" } %>
+  <p id="outcome-hint" class="completion-tip">試したことと、その結果を一言で。確定するとチームに共有され、相談が完結します。</p>
+  <% if @new_replies && !@proposal && !@previous_proposal %>
+    <p>手入力した対応結果を確定します。</p>
+    <%= form.submit "このまま完結する", class: "studio-action" %>
+  <% elsif @preview_requested || @proposal %>
+    <%= form.submit "手入力した対応結果で完結する", class: "studio-action" %>
+  <% else %>
+    <%= form.submit "対応結果を確定して相談を完結する", class: "studio-action" %>
+  <% end %>
+</div>

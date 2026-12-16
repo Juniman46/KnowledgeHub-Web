@@ -1,10 +1,153 @@
-/*
- * This is a manifest file that'll be compiled into application.css.
- *
- * With Propshaft, assets are served efficiently without preprocessing steps. You can still include
- * application-wide styles in this file, but keep in mind that CSS precedence will follow the standard
- * cascading order, meaning styles declared later in the document or manifest will override earlier ones,
- * depending on specificity.
- *
- * Consider organizing styles into separate files for maintainability.
- */
+:root {
+  --pine: #124f30;
+  --green: #126334;
+  --ink: #17291f;
+  --muted: #4e6556;
+  --line: #d7dfcf;
+  --sage: #edf2df;
+  --paper: #fffdf7;
+  --gold: #a3690b;
+  --radius: 1rem;
+  --records-border: var(--line);
+  --records-ink: var(--pine);
+  --gutter: clamp(1rem, 4.6vw, 1.75rem);
+  font: 100%/1.6 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+  color: var(--ink);
+  background: #eff1eb;
+  -webkit-text-size-adjust: 100%;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+a { color: var(--pine); text-underline-offset: .22em; }
+button, summary, input[type="submit"] { cursor: pointer; }
+button, input, select, textarea { font: inherit; accent-color: var(--green); }
+input:disabled, button:disabled { cursor: default; }
+img { max-inline-size: 100%; }
+:focus-visible { outline: 3px solid #a66312; outline-offset: 3px; }
+[role="alert"] { color: #8c302c; }
+[role="status"]:is(p) {
+  padding: .7rem 1rem;
+  border-radius: .75rem;
+  background: var(--sage);
+  color: var(--pine);
+}
+.studio-shell {
+  width: min(100%, 38rem);
+  min-height: 100svh;
+  margin-inline: auto;
+  padding: 0 var(--gutter) max(2rem, env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+  background: linear-gradient(145deg, #fff8ee, var(--paper) 40rem);
+  box-shadow: 0 0 2rem #152d1f0b;
+}
+
+.studio-header, .studio-logo, .studio-account, .studio-heading {
+  display: flex;
+  align-items: center;
+  color: var(--pine);
+}
+.studio-header {
+  position: relative;
+  isolation: isolate;
+  gap: .6rem;
+  margin-bottom: 1.35rem;
+  border-bottom: 1px solid #dcd5c7;
+  padding-block: clamp(1.15rem, 5vw, 1.75rem);
+}
+.studio-shell > .studio-header::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(-1 * var(--gutter));
+  background: url("studio-reformer.jpg") center top / 100% auto no-repeat;
+  opacity: .45;
+  mask-image: linear-gradient(#000, transparent);
+}
+.studio-logo {
+  flex: none;
+  margin: 0;
+  gap: .42em;
+  font-size: clamp(1.32rem, 6.6vw, 1.85rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: .035em;
+  text-decoration: none;
+}
+.studio-team {
+  margin-left: auto;
+  font-weight: 600;
+  font-size: clamp(.875rem, 4vw, 1.05rem);
+  text-align: end;
+  line-height: 1.35;
+}
+.studio-account {
+  justify-content: center;
+  flex: 0 0 44px;
+  height: 44px;
+  font-size: 1.7rem;
+  border-radius: 50%;
+}
+.studio-heading {
+  gap: .4em;
+  margin: 0;
+  line-height: 1.35;
+  font-size: clamp(1.35rem, 6.5vw, 2rem);
+  font-weight: 750;
+  letter-spacing: .01em;
+}
+.studio-icon {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+  pointer-events: none;
+}
+.studio-mark {
+  width: 1.6em;
+  height: 1.6em;
+  flex: none;
+}
+.studio-action, .signup-action, .studio-polish {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: .7rem .9rem;
+  gap: .5em;
+  border: 1.5px solid var(--green);
+  border-radius: .65rem;
+  background: linear-gradient(110deg, #166437, #0e5029);
+  color: #fff;
+  font-size: clamp(1rem, 4.7vw, 1.24rem);
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: center;
+  text-decoration: none;
+  white-space: normal;
+  appearance: none;
+}
+.studio-action--outline { color: var(--pine); background: transparent; }
+.studio-action:has(.icon-chevron_right) { padding-inline: 2.15rem; }
+:is(.studio-action, .studio-polish) .icon-chevron_right { position: absolute; right: .7rem; }
+@media (hover: hover) {
+  :is(.studio-action, .signup-action, .studio-polish):enabled:hover,
+  a.studio-action:hover { box-shadow: 0 3px 9px #10432123; filter: brightness(.94); }
+  .studio-action--outline:hover { background: var(--sage); }
+}
+@media (min-width: 42rem) {
+  .studio-shell {
+    margin-block: 2rem;
+    border-radius: 1.5rem;
+    min-height: min(43rem, 100svh - 4rem);
+  }
+  .studio-shell > .studio-header::before { border-radius: 1.5rem 1.5rem 0 0; }
+}

@@ -45,12 +45,16 @@ RSpec.describe "「整う」の送信前の案内", type: :request do
       get share_team_records_path(team)
 
       expect_active_notice("入力した対応結果の本文だけ")
+      expect(page.at_css(".polish-safety").text).to include("押すと、入力した対応結果の文章を整えます。")
     end
 
     it "相談完結では押したときだけ選択した発言本文が対象になると案内する" do
       open_consultation
 
       expect_active_notice("選んだ発言の本文だけ")
+      expect(page.at_css(".polish-info").text).to include("選んだ本文だけをOpenAIに送信します。")
+      explanation = page.at_css("#polish-hint .polish-safety span")
+      expect(explanation.children.map(&:text)).to eq([ "押すと、選んだ本文を合わせて文章を整えます。", "", "個人情報は含めないでください" ])
     end
   end
 
@@ -61,8 +65,8 @@ RSpec.describe "「整う」の送信前の案内", type: :request do
 
   def expect_disabled_notice
     expect(response).to have_http_status(:ok)
-    expect(page.at_css("#polish-hint").text.strip).to eq("このチームでは「整う」を利用できません。原文のまま保存できます。")
-    expect(page.at_css("button[aria-describedby='polish-hint']")).to be_nil
+    expect(page.css("#polish-hint, button[aria-describedby='polish-hint']")).to be_empty
+    expect(page.text).not_to include("このチームでは「整う」を利用できません")
   end
 
   def expect_active_notice(target)

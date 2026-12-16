@@ -1,0 +1,48 @@
+#polish-hint {
+  display: grid;
+  gap: .45rem;
+  font-size: .875rem;
+  line-height: 1.55;
+}
+#polish-hint p { margin: 0; }
+.polish-info, .polish-safety {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+.polish-info {
+  border-radius: .8rem;
+  padding: .6rem .7rem;
+  justify-content: center;
+  text-align: center;
+  background: linear-gradient(110deg, #edf3dc, #fff7dc, #ecf4da);
+}
+.polish-info strong { font-size: 1rem; color: var(--pine); }
+.polish-info .icon-sparkles { fill: #d8a71c; stroke: none; width: 1.85rem; height: 1.85rem; }
+#polish-hint summary {
+  cursor: pointer;
+  color: var(--pine);
+  padding-block: .35rem;
+  font-size: .85rem;
+  text-align: center;
+}
+#polish-hint details[open] p { margin-block: .5rem; }
+.polish-safety { justify-content: center; }
+.polish-safety .icon-shield { color: var(--green); font-size: 1.25rem; }
+.studio-polish {
+  background: linear-gradient(125deg, #2c8652 0, #247646 53%, #4e9757 70%, #87b360 78%, #2e8351 91%);
+  border-color: #398550;
+  font-size: 1.5rem;
+  min-height: 4.15rem;
+  text-shadow: 0 1px 2px #16522d8f;
+  letter-spacing: .08em;
+  gap: .9em;
+}
+.studio-polish .icon-sparkles { fill: #fff397; stroke: none; font-size: 1.28em; }
+@media (max-width: 24rem) {
+  .polish-safety .icon-shield { display: none; }
+  .polish-safety { font-size: clamp(.8125rem, 4vw, .875rem); }
+}
+@media (forced-colors: active) {
+  .studio-polish .icon-sparkles, .polish-info .icon-sparkles { fill: currentColor; }
+}

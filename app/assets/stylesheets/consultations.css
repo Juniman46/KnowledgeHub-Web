@@ -2,7 +2,8 @@
 .consultation-page input, .consultation-page select, .consultation-page textarea, .consultation-page button { font: inherit; padding: 12px; max-width: 100%; box-sizing: border-box; }
 .consultation-page textarea { width: 100%; }
 .consultation-body { white-space: pre-wrap; overflow-wrap: anywhere; }
-.consultation-page .publication-editor {
+.consultation-page .publication-editor,
+.composer .publication-editor {
   field-sizing: content;
   min-block-size: 8rem;
   max-block-size: 22rem;
@@ -13,8 +14,177 @@
   border-inline-start: 3px solid var(--records-ink);
   padding-inline-start: 0.65rem;
 }
-.consultation-fields { display: grid; gap: 12px; border: 0; min-width: 0; margin: 0; padding: 0; }
 .additional-categories { margin: 0; border: 1px solid var(--records-border); border-radius: 0.4rem; }
 .additional-categories label { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
-.consultation-photo-preview { margin: 1rem 0; }
-.consultation-photo-preview img { display: block; max-width: 100%; max-height: 65vh; object-fit: contain; }
+
+/* Consultation and direct-share editors */
+.composer .composer-lead { margin: .5rem 0 1.25rem; }
+.composer form,
+.consultation-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-width: 0;
+}
+.composer form { margin-block: 1rem .75rem; }
+.composer form + form { margin-block-start: .75rem; }
+.composer fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
+.composer-field > label,
+.composer legend {
+  display: block;
+  margin: 0 0 .38rem;
+  padding: 0;
+  color: var(--pine);
+  font-weight: 700;
+}
+.composer-field :is(input[type="text"], select, textarea) {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  min-height: 2.85rem;
+  padding: .55rem .8rem;
+  border: 1px solid #72987a;
+  border-radius: .55rem;
+  color: var(--ink);
+  background-color: white;
+}
+.composer-field textarea { line-height: 1.55; resize: vertical; }
+.composer .composer-hint {
+  margin: .3rem 0 0;
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.5;
+}
+.composer .additional-categories {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1rem;
+}
+.composer .additional-categories label:has(input:disabled) { color: var(--muted); }
+.composer .additional-categories input[type="checkbox"] {
+  margin: 0;
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  accent-color: var(--green);
+}
+.composer-notice {
+  display: flex;
+  gap: .6rem;
+  align-items: center;
+  margin: 0;
+  padding: .7rem .8rem;
+  background: var(--sage);
+  border-radius: .75rem;
+  color: var(--ink);
+  font-size: .9rem;
+  line-height: 1.5;
+}
+.composer-notice .studio-icon { flex: none; color: var(--green); font-size: 1.12rem; }
+.composer-link {
+  padding: .45rem 0;
+  min-height: 2.75rem;
+  border: 0;
+  color: var(--pine);
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+  cursor: pointer;
+}
+.composer .composer-clear { display: block; margin: .6rem auto; }
+.composer-forward,
+.composer-publish { position: relative; }
+.composer-forward .studio-action,
+.composer-publish .studio-action {
+  padding-inline: 2.1rem;
+  white-space: normal;
+  line-height: 1.4;
+}
+.composer-forward .studio-icon,
+.composer-publish .studio-icon {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: white;
+  pointer-events: none;
+}
+.composer-forward .studio-icon { right: .75rem; }
+.composer-publish .studio-icon { left: max(.65rem, calc(50% - 7em)); }
+
+/* Keep the native file input operable without letting a long filename size the grid. */
+.composer-picker {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+.composer-thumbnail {
+  width: min(31%, 8rem);
+  max-height: 8rem;
+  object-fit: contain;
+  border-radius: .8rem;
+}
+.composer-file-actions {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: .15rem .7rem;
+  flex-wrap: wrap;
+  font-size: .9rem;
+}
+.composer-file {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  border: 1px solid var(--green);
+  border-radius: .55rem;
+  color: var(--pine);
+  background: white;
+  min-height: 2.75rem;
+  padding: .45rem .6rem;
+  font-weight: 700;
+}
+.composer-file:focus-within { outline: 3px solid var(--pine); outline-offset: 3px; }
+.composer-file input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* The final preview preserves the complete photo, including portrait images. */
+.composer-card {
+  background: white;
+  border: 1px solid #b0c6aa;
+  border-radius: var(--radius);
+  margin-block: 1.1rem;
+  padding: clamp(.8rem, 4vw, 1.25rem);
+}
+.composer-card > * { margin: 0; }
+.composer-card > * + * { margin-top: .85rem; }
+.composer-card h2 { font-size: 1.22rem; line-height: 1.45; }
+.composer-card h3,
+.composer-card summary { color: var(--pine); font-size: 1rem; font-weight: 700; }
+.composer-card summary { cursor: pointer; }
+.composer-category {
+  display: inline-block;
+  padding: .25rem .9rem;
+  border-radius: 2rem;
+  color: var(--pine);
+  background: var(--sage);
+  font-weight: 700;
+  font-size: .9rem;
+}
+.consultation-photo-preview img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 65vh;
+  margin: auto;
+  border-radius: .85rem;
+}

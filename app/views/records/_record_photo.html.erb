@@ -1,0 +1,5 @@
+<% photo_path = team_record_photo_path(@team, @record, photo) %>
+<%= link_to photo_path, class: "record-photo-link", target: "_blank", rel: "noopener",
+            aria: { label: "相談に添えた写真を別タブで開く" } do %>
+  <%= image_tag photo_path, alt: "相談に添えた写真", class: "record-photo" %>
+<% end %>

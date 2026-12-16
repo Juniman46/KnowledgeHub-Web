@@ -1,36 +1,36 @@
 <% content_for :title, "チームの記録｜ナレハブ" %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 
-<main class="records-page">
+<main class="records-page records-index">
   <header class="records-header">
-    <p class="records-team"><%= @team.name %></p>
     <h1>チームの記録</h1>
+    <nav class="records-sort" aria-label="記録の並び順">
+      <%= link_to "更新順", team_records_path(@team, record_list_options.except(:sort)), aria: { current: ("true" unless record_list_options[:sort]) } %>
+      <%= link_to "表題順", team_records_path(@team, record_list_options.merge(sort: "title")), aria: { current: ("true" if record_list_options[:sort]) } %>
+    </nav>
   </header>
   <% if flash[:notice].present? %>
     <p role="status"><%= flash[:notice] %></p>
   <% end %>
 
-  <div class="records-toolbar">
-    <nav class="records-categories" aria-label="記録のカテゴリ">
-      <%= link_to "すべて", team_records_path(@team, record_list_options.except(:category_id)),
-                  class: "records-category", aria: { current: ("true" unless @category_id) } %>
-      <% list_categories.each do |category| %>
-        <%= link_to category.name, team_records_path(@team, record_list_options.merge(category_id: category.id)),
-                    class: "records-category", aria: { current: ("true" if @category_id == category.id) } %>
-      <% end %>
-    </nav>
-    <nav class="records-sort" aria-label="記録の並び順">
-      <%= link_to "更新順", team_records_path(@team, record_list_options.except(:sort)), aria: { current: ("true" unless record_list_options[:sort]) } %>
-      <%= link_to "表題順", team_records_path(@team, record_list_options.merge(sort: "title")), aria: { current: ("true" if record_list_options[:sort]) } %>
-    </nav>
-  </div>
+  <nav class="records-categories" aria-label="記録のカテゴリ">
+    <%= link_to "すべて", team_records_path(@team, record_list_options.except(:category_id)),
+                class: "records-category", aria: { current: ("true" unless @category_id) } %>
+    <% list_categories.each do |category| %>
+      <%= link_to category.name, team_records_path(@team, record_list_options.merge(category_id: category.id)),
+                  class: "records-category", aria: { current: ("true" if @category_id == category.id) } %>
+    <% end %>
+  </nav>
 
   <%= form_with url: team_records_path(@team), method: :get, class: "records-search", html: { role: "search" } do |f| %>
     <%= f.hidden_field :category_id, value: @category_id if @category_id %>
     <%= f.hidden_field :sort, value: record_list_options[:sort] if record_list_options[:sort] %>
-    <%= f.label :q, "キーワード" %>
     <div class="records-search-controls">
-      <%= f.search_field :q, value: record_list_options[:q], placeholder: "表題・相談文・返信・対応結果を検索", enterkeyhint: "search" %>
+      <div class="records-search-field">
+        <%= studio_icon(:search) %>
+        <%= f.search_field :q, value: record_list_options[:q], placeholder: "キーワードで検索",
+                           aria: { label: "キーワード" }, enterkeyhint: "search" %>
+      </div>
       <%= f.submit "検索", name: nil %>
     </div>
     <% if record_list_options[:q] %>
@@ -39,8 +39,10 @@
   <% end %>
 
   <nav class="records-actions" aria-label="新しい記録">
-    <%= link_to "みんなに聞く", ask_team_records_path(@team, record_list_options), class: "records-action" %>
-    <%= link_to "みんなに共有する", share_team_records_path(@team, sort: record_list_options[:sort]), class: "records-action" %>
+    <%= link_to safe_join([studio_icon(:message), "みんなに聞く", studio_icon(:chevron_right)]),
+                ask_team_records_path(@team, record_list_options), class: "studio-action" %>
+    <%= link_to safe_join([studio_icon(:send), "みんなに共有する", studio_icon(:chevron_right)]),
+                share_team_records_path(@team, record_list_options), class: "studio-action studio-action--outline" %>
   </nav>
 
   <% if @records.present? %>

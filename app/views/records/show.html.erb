@@ -1,37 +1,72 @@
 <% content_for :title, "#{@record.title}｜ナレハブ" %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 <% outcome = @record.outcome_entry if @record.completed? %>
-<main class="records-page consultation-page">
+<% original = @record.original_entry if @record.consultation? || outcome.nil? %>
+<% photo = @record.photo %>
+<% if photo && @record.opened_by_membership_id == @membership.id %>
+  <% remove_photo = link_to "写真を外す", removal_team_record_photo_path(@team, @record, photo, record_list_options) %>
+<% end %>
+<main class="records-page consultation-page record-detail">
   <% if flash[:notice].present? %>
     <p role="status"><%= flash[:notice] %></p>
   <% end %>
-  <p class="records-team"><%= @team.name %></p>
-  <p><%= @record.primary_category&.name %> · <%= @record.completed? ? "完結済み" : "相談中" %></p>
-  <h1><%= @record.title %></h1>
+  <header class="record-heading <%= "record-completed-heading" if @record.completed? %>">
+    <div>
+      <div class="record-card-meta"><%= render "records/record_tags", record: @record %></div>
+      <h1><%= @record.title %></h1>
+    </div>
+    <% if photo && (@record.completed? || !original) %>
+      <div class="record-heading-photo">
+        <%= render "record_photo", photo: photo %>
+        <%= remove_photo %>
+      </div>
+    <% end %>
+  </header>
+
+  <% if outcome %>
+    <section class="record-section record-outcome">
+      <h2>対応結果</h2>
+      <div class="record-panel">
+        <% if @record.consultation? && outcome.author_membership_id != @record.opened_by_membership_id %>
+          <p>代理で完結した人</p>
+        <% end %>
+        <%= render "entry_body", entry: outcome, body: outcome.latest_version&.body %>
+        <%= render "helpful_reaction", record: @record, entry: outcome %>
+      </div>
+    </section>
+    <% sources = outcome.outcome_sources.preload(source_version: { entry: :author_membership }).load %>
+    <%= render "outcome_sources", sources: sources if sources.any? %>
+  <% end %>
+  <% if @record.completed? %>
+    <%= render "addenda", entries: @addenda, form: @addendum_form, record: @record %>
+  <% end %>
   <% if @record.consultation? && @record.status == "open" && !@reply_form %>
     <%= render "records/consultation_updates", replies: @replies %>
   <% end %>
-  <% if (@record.consultation? || outcome.nil?) && (entry = @record.original_entry) %>
-    <section class="record-section">
+  <% if original %>
+    <section class="record-section record-panel record-original">
       <h2><%= @record.consultation? ? "相談の原文" : "共有の原文" %></h2>
-      <%= render "entry_body", entry: entry, body: entry.displayed_version&.body %>
+      <%= render "entry_body", entry: original, body: original.displayed_version&.body,
+                 photo: (photo unless @record.completed?) %>
+      <% if remove_photo && !@record.completed? %><p class="record-remove-photo"><%= remove_photo %></p><% end %>
     </section>
   <% end %>
-  <% if (photo = @record.photo) %>
-    <%= image_tag team_record_photo_path(@team, @record, photo), alt: "相談に添えた写真", class: "record-photo" %>
-    <% if @record.opened_by_membership_id == @membership.id %>
-      <p><%= link_to "写真を外す", removal_team_record_photo_path(@team, @record, photo, record_list_options) %></p>
-    <% end %>
-  <% end %>
   <% if @record.consultation? %>
-    <section class="record-section">
-      <h2>仲間の返信</h2>
+    <section class="record-section record-discussion">
+      <div class="record-reply-heading">
+        <%= studio_icon(:message) %>
+        <h2>仲間の返信</h2>
+        <span class="record-reply-count"><%= @replies.size %></span>
+      </div>
       <% if @replies.empty? %>
         <p>まだ返信はありません。</p>
       <% else %>
-        <ol class="record-replies">
+        <ol class="record-replies" role="list">
           <% @replies.each do |reply| %>
-            <li><%= render "entry_body", entry: reply, body: reply.latest_version&.body %></li>
+            <li>
+              <%= studio_icon(:user) %>
+              <div><%= render "entry_body", entry: reply, body: reply.latest_version&.body %></div>
+            </li>
           <% end %>
         </ol>
       <% end %>
@@ -44,37 +79,21 @@
             <p id="reply-error" role="alert"><%= @reply_form.errors.messages.values.flatten.join(" ") %></p>
           <% end %>
           <%= f.text_area :body, required: true, rows: 3, aria: { describedby: ("reply-error" if @reply_form.errors.any?) } %>
-          <%= f.submit "返信する" %>
+          <%= f.submit "返信する", class: "studio-action" %>
         <% end %>
       <% end %>
     </section>
-  <% end %>
-  <% if @record.consultation? %>
     <%= render "records/progress_notes", record: @record, membership: @membership %>
   <% end %>
   <% if @record.open_consultation_by?(@membership) %>
     <% if @record.opened_by_membership_id != @membership.id %>
       <p>相談者が退会したため、代理で完結できます。</p>
     <% end %>
-    <p><%= link_to "対応結果を記録する", new_team_record_outcome_path(@team, @record, record_list_options) %></p>
-  <% end %>
-  <% if outcome %>
-    <section class="record-section">
-      <h2>対応結果</h2>
-      <% if @record.consultation? && outcome.author_membership_id != @record.opened_by_membership_id %>
-        <p>代理で完結した人</p>
-      <% end %>
-      <%= render "entry_body", entry: outcome, body: outcome.latest_version&.body %>
-      <%= render "helpful_reaction", record: @record, entry: outcome %>
-    </section>
-    <% sources = outcome.outcome_sources.preload(source_version: { entry: :author_membership }).load %>
-    <%= render "outcome_sources", sources: sources if sources.any? %>
-  <% end %>
-  <% if @record.completed? %>
-    <%= render "addenda", entries: @addenda, form: @addendum_form, record: @record %>
-  <% end %>
-  <% if @record.withdrawable_by?(@membership) %>
-    <p><%= link_to "この相談を取り下げる", team_record_withdrawal_path(@team, @record, record_list_options) %></p>
+    <%= link_to "対応結果を記録する", new_team_record_outcome_path(@team, @record, record_list_options),
+                class: "studio-action studio-action--outline" %>
   <% end %>
   <%= link_to "チームの記録に戻る", team_records_path(@team, record_list_options.merge(anchor: dom_id(@record))), class: "records-back" %>
+  <% if @record.withdrawable_by?(@membership) %>
+    <p class="record-withdrawal"><%= link_to "この相談を取り下げる", team_record_withdrawal_path(@team, @record, record_list_options) %></p>
+  <% end %>
 </main>

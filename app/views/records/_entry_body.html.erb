@@ -1,9 +1,14 @@
 <p class="record-entry-meta">
-  <%= entry.author_signature %> ·
+  <strong><%= entry.author_signature %></strong>
   <%= tag.time l(entry.published_at.in_time_zone("Tokyo").to_date), datetime: entry.published_at.iso8601 %>
 </p>
 <% if entry.kind == "outcome" %>
   <%= formatted_outcome_body(body) %>
+<% elsif local_assigns[:photo] %>
+  <div class="record-overview">
+    <%= render "records/record_photo", photo: photo %>
+    <p class="consultation-body"><%= body %></p>
+  </div>
 <% else %>
   <p class="consultation-body"><%= body %></p>
 <% end %>
@@ -15,6 +20,6 @@
     </p>
   <% end %>
   <% if entry.correctable_by?(@membership) %>
-    <p><%= link_to "この投稿を訂正する", edit_team_record_entry_correction_path(@team, @record, entry, record_list_options) %></p>
+    <p class="record-correct"><%= link_to "この投稿を訂正する", edit_team_record_entry_correction_path(@team, @record, entry, record_list_options) %></p>
   <% end %>
 <% end %>

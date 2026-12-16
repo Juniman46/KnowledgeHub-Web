@@ -48,6 +48,43 @@ def enter_consultation(page, title, category=CATEGORY):
     page.get_by_label("相談文").fill(BODY)
 
 
+def check_editor_widths(page):
+    form = page.locator("form").filter(has=page.get_by_label("写真を添付（任意）"))
+    original_size = page.viewport_size
+    for width in (320, 360, 375, 390, 414):
+        page.set_viewport_size({"width": width, "height": original_size["height"]})
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), width
+        overflow = form.evaluate("""form => {
+            const bounds = form.getBoundingClientRect()
+            return [...form.querySelectorAll('input, textarea, select, button, img, p, label')]
+                .filter(el => {
+                    const rect = el.getBoundingClientRect()
+                    return rect.width && (rect.left < bounds.left - 1 || rect.right > bounds.right + 1)
+                })
+                .map(el => el.id || el.name || el.tagName)
+        }""")
+        assert not overflow, (width, overflow)
+    page.set_viewport_size(original_size)
+
+
+def check_photo_picker(page):
+    picker = page.get_by_label("写真を添付（任意）")
+    thumbnail = page.get_by_alt_text("選んだ写真のサムネイル")
+    expect(picker).to_be_enabled()
+    expect(thumbnail).to_be_hidden()
+    check_editor_widths(page)
+    picker.set_input_files({
+        "name": "equipment_" + "a" * 180 + ".png",
+        "mimeType": "image/png",
+        "buffer": PORTRAIT.read_bytes(),
+    })
+    expect(thumbnail).to_be_visible()
+    check_editor_widths(page)
+    page.get_by_role("button", name="写真を外す", exact=True).click()
+    expect(picker).to_have_value("")
+    expect(thumbnail).to_be_hidden()
+
+
 def confirm_photo(page, fixture):
     picker = page.get_by_label("写真を添付（任意）")
     expect(picker).to_be_enabled()
@@ -97,7 +134,9 @@ def remove_published_photo(page, title):
     thumbnail = card.get_by_alt_text("相談写真のサムネイル")
     verify_portrait(thumbnail, thumbnail=True)
     thumbnail_url = thumbnail.evaluate("(img) => img.currentSrc")
-    card.get_by_role("link", name=title, exact=True).click()
+    detail = card.get_by_role("link", name=title, exact=True).evaluate("(link) => link.href")
+    thumbnail.click()
+    expect(page).to_have_url(detail)
     photo = page.get_by_alt_text("相談に添えた写真")
     verify_portrait(photo)
     photo_url = photo.evaluate("(img) => img.currentSrc")
@@ -157,6 +196,7 @@ def check_consultation_photos():
 
             text_title = "写真を外した相談"
             enter_consultation(page, text_title)
+            check_photo_picker(page)
             verify_portrait(confirm_photo(page, PORTRAIT))
             page.get_by_role("button", name="戻って修正").click()
             expect(page.get_by_label("一覧の表題")).to_have_value(text_title)
