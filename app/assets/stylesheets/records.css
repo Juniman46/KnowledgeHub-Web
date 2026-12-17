@@ -271,7 +271,7 @@
   font-weight: 700;
 }
 
-.record-summary, .record-addendum p:last-child { white-space: pre-line; }
+.record-summary, .record-addendum-body { white-space: pre-line; }
 .record-summary {
   line-height: 1.55;
   display: -webkit-box;
@@ -280,7 +280,26 @@
   overflow: hidden;
 }
 .record-footer { margin-top: 0.5rem; gap: 0.2rem 0.65rem; }
-.record-footer .record-helpful-total { margin-inline-start: auto; }
+.record-card .record-helpful {
+  margin: 0 0 0 auto;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+.record-footer > div:first-child { flex: 1 1 8rem; }
+.record-card .record-helpful button {
+  min-width: 6.25rem;
+  padding-inline: 0.7rem;
+  border-radius: 2rem;
+  border-color: var(--green);
+}
+.record-card .record-helpful button.record-reacted {
+  color: var(--pine);
+  background: #e1ead2;
+}
+.record-card .record-helpful button:disabled { opacity: .6; }
+.record-card .record-helpful-count { font-variant-numeric: tabular-nums; }
+.record-card:not(:has(.record-addenda)) .record-footer .record-helpful-count { display: none; }
+.record-addendum .record-helpful { margin-top: 0.4rem; }
 .record-pending { color: #764a0b; }
 .record-card .record-addenda { border-top: 1px solid var(--line); margin-top: 0.6rem; }
 .record-addendum { margin: 0.5rem 0; }

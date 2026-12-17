@@ -137,6 +137,22 @@ def check_additional_category(page):
         expect(page.get_by_text(body, exact=True)).to_be_visible()
 
 
+def check_list_reaction(page, card, entry, before, after):
+    adding = before < after
+    add, undo = "助かった", "助かったを取り消す"
+    button = entry.get_by_role("button", name=add if adding else undo, exact=True)
+    expect(card.locator(".record-helpful-total")).to_have_text(f"助かった 合計{before}件")
+    button.scroll_into_view_if_needed()
+    previous_url = page.url
+    position = page.evaluate("window.scrollY")
+    button.click()
+    expect(entry.get_by_role("button", name=undo if adding else add, exact=True)).to_be_visible()
+    expect(card.locator(".record-helpful-total")).to_have_text(f"助かった 合計{after}件")
+    expect(page).to_have_url(previous_url)
+    assert abs(page.evaluate("window.scrollY") - position) <= 1
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
 def check_helpful_reactions(page):
     back = page.get_by_role("link", name="チームの記録に戻る", exact=True)
     keyword = page.get_by_role("searchbox", name="キーワード", exact=True)
@@ -149,6 +165,9 @@ def check_helpful_reactions(page):
     page.get_by_role("button", name="検索", exact=True).click()
     expect(page.locator(".record-card")).to_have_count(15)
     expect(card.get_by_text("助かった 合計0件", exact=True)).to_be_visible()
+    result = card.locator(".record-footer")
+    check_list_reaction(page, card, result, 0, 1)
+    check_list_reaction(page, card, result, 1, 0)
     link.click()
 
     body = "交換部品が届きました。"
@@ -173,6 +192,13 @@ def check_helpful_reactions(page):
     expect(addendum.get_by_role("button", name="助かったを取り消す", exact=True)).to_be_visible()
     back.click()
     expect(card.get_by_text("助かった 合計1件", exact=True)).to_be_visible()
+    card.get_by_text("追記1件を見る", exact=True).click()
+    note = card.locator(".record-addendum")
+    check_list_reaction(page, card, note, 1, 0)
+    check_list_reaction(page, card, result, 0, 1)
+    expect(note.get_by_text(body, exact=True)).to_be_visible()
+    expect(note.locator(".record-helpful-count")).to_have_text("0件")
+    expect(result.locator(".record-helpful-count")).to_have_text("1件")
     expect(keyword).to_have_value(KEYWORD)
     expect(category).to_have_attribute("aria-current", "true")
 

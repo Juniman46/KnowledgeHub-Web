@@ -21,7 +21,27 @@ class HelpfulReactionsController < TeamAccessController
 
       yield reaction_target
     end
-    redirect_to team_record_path(@team, @record, record_list_options), status: :see_other, notice: notice
+    if params[:from] == "list"
+      respond_to_list(notice)
+    else
+      redirect_to team_record_path(@team, @record, record_list_options), status: :see_other, notice: notice
+    end
+  end
+
+  def respond_to_list(notice)
+    respond_to do |format|
+      format.turbo_stream { render_list_reactions }
+      format.html do
+        options = record_list_options.merge(anchor: helpers.dom_id(@record))
+        redirect_to team_records_path(@team, options), status: :see_other, notice: notice
+      end
+    end
+  end
+
+  def render_list_reactions
+    @entries = @record.record_entries.where(kind: HelpfulReaction::TARGET_KINDS).select(:id)
+    @helpful = HelpfulReactionSummary.new(@record.id, @membership)
+    render :update
   end
 
   def reaction_target
