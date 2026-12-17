@@ -8,7 +8,7 @@ module CorrectableEntry
   end
 
   def correctable_by?(member)
-    public_correction_target? && author_membership_id == member.id && !member.left_at?
+    !ai_summary? && public_correction_target? && author_membership_id == member.id && !member.left_at?
   end
 
   def published_version

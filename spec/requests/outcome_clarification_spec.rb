@@ -11,9 +11,9 @@ RSpec.describe "「整う」の確認から一つの対応結果を掲載する"
     ConsultationForm.new(category_id: category.id, title: "時計の不調", body: "受付の時計が止まりました。",
                          submission_key: SecureRandom.uuid).save!(owner)
   end
-  let(:reply) { "時計を点検しました。電池を入れ直したら動きました。" }
+  let(:reply) { "担当者に相談し、設定を変更しました。" }
   let(:suggestion) { "次は予備の電池も確認してはどうでしょう。" }
-  let(:memo) { "今は動いています。" }
+  let(:memo) { "時計を点検しました。電池を入れ直したら動きました。" }
   let(:originals) { [ reply, suggestion, suggestion, memo ] }
   let!(:versions) do
     members = [ colleague, join("リオ"), join(other_name), owner ]
@@ -26,10 +26,10 @@ RSpec.describe "「整う」の確認から一つの対応結果を掲載する"
     get new_team_record_outcome_path(team, record)
     { body: manual, source_version_ids: versions.map(&:id), reply_review: value("outcome[reply_review]") }
   end
-  let(:answers) { { "0_0_actor" => "staff", "0_1_battery" => "same" } }
+  let(:answers) { { "3_0_actor" => "staff", "3_1_battery" => "same" } }
   let(:clarified) { "担当スタッフが時計を点検しました。同じ電池を入れ直したら動きました。" }
-  let(:adopted) { [ clarified, suggestion, suggestion, memo ] }
-  let(:paragraph) { "#{memo}（ユイ）#{clarified}（ミナ）#{suggestion}（リオ・ナオ）" }
+  let(:adopted) { [ reply, suggestion, suggestion, clarified ] }
+  let(:paragraph) { "#{clarified}（ユイ）#{reply}（ミナ）#{suggestion}（リオ・ナオ）" }
 
   before do
     adapter = double("固定応答")
@@ -52,7 +52,7 @@ RSpec.describe "「整う」の確認から一つの対応結果を掲載する"
     expect(page.text).not_to include("今回の結果を補う")
     expect_collapsed_manual_draft
     expect(record.reload.outcome_entry).to be_nil
-    texts = page.css("textarea[name='outcome[proposed_texts][]']").map { |node| node.text.strip }
+    texts = page.css("textarea[readonly][name='outcome[proposed_texts][]']").map { |node| node.text.strip }
     expect(texts).to eq(adopted)
 
     final = fields.merge(adopt: "1", preview_token: value("outcome[preview_token]"),
@@ -92,13 +92,27 @@ RSpec.describe "「整う」の確認から一つの対応結果を掲載する"
   end
 
   it "新品を選んだ場合だけ交換と明記し、ほかの発言には補足しない" do
-    resolve(choices: answers.merge("0_1_battery" => "new"))
+    resolve(choices: answers.merge("3_1_battery" => "new"))
 
     expect(response).to have_http_status(:ok)
     expected = "担当スタッフが時計を点検しました。新品の電池に交換したら動きました。"
-    texts = page.css("textarea[name='outcome[proposed_texts][]']").map { |node| node.text.strip }
-    expect(texts).to eq([ expected, suggestion, suggestion, memo ])
+    texts = page.css("textarea[readonly][name='outcome[proposed_texts][]']").map { |node| node.text.strip }
+    expect(texts).to eq([ reply, suggestion, suggestion, expected ])
     expect(record.reload.outcome_entry).to be_nil
+  end
+
+  it "仲間の主語を代わりに選ぶ回答を追加しても掲載案を作れない" do
+    expect(page.css(".polish-excerpt strong").map(&:text).uniq).to eq([ "ユイの原文" ])
+    expect(page.css("input[name='answers[0_0_actor]']")).to be_empty
+    resolve(choices: answers.merge("0_0_actor" => "staff"))
+
+    expect_rejected
+  end
+
+  it "本人分の回答が揃っていても仲間の主語への補足を拒否する" do
+    resolve(supplements: { "0_0_actor" => "受付担当" })
+
+    expect_rejected
   end
 
   it "確認中に選択した発言を減らすと、元の回答で別の掲載案を作れない" do
@@ -118,10 +132,10 @@ RSpec.describe "「整う」の確認から一つの対応結果を掲載する"
 
   def plan
     items = [
-      { source_index: 0, parts: [ part(0, "tried", %w[actor]), part(1, "found", %w[battery]) ] },
+      { source_index: 0, parts: [ part(0, "tried", %w[actor]) ] },
       { source_index: 1, parts: [ part(0, "advice") ] },
       { source_index: 2, parts: [ part(0, "advice") ] },
-      { source_index: 3, parts: [ part(0, "status") ] }
+      { source_index: 3, parts: [ part(0, "tried", %w[actor]), part(1, "found", %w[battery]) ] }
     ]
     TextPolisher::SectionPlan.new(items)
   end
@@ -143,9 +157,9 @@ RSpec.describe "「整う」の確認から一つの対応結果を掲載する"
     page.at_css("input[name='#{name}']")["value"]
   end
 
-  def resolve(choices: answers, selection: fields)
+  def resolve(choices: answers, selection: fields, supplements: {})
     post resolve_team_record_outcome_path(team, record), params: {
-      outcome: selection, review_token: value("review_token"), answers: choices
+      outcome: selection, review_token: value("review_token"), answers: choices, supplements: supplements
     }
   end
 
@@ -156,14 +170,14 @@ RSpec.describe "「整う」の確認から一つの対応結果を掲載する"
   end
 
   def expect_questions
-    expect(page.css(".polish-clarify legend").map(&:text)).to eq(%w[誰が対応しましたか？ どの電池を使いましたか？])
-    expect(page.at_css("input[name='answers[0_0_actor]'][value='staff']")).to be_present
+    expect(page.css(".polish-clarify legend").map(&:text)).to eq(%w[時計を点検したのは誰ですか？ どの電池を使いましたか？])
+    expect(page.at_css("input[name='answers[3_0_actor]'][value='staff']")).to be_present
     expect_battery_options
     expect_no_proposal
   end
 
   def expect_battery_options
-    options = page.css("input[name='answers[0_1_battery]']").map { |node| node["value"] }
+    options = page.css("input[name='answers[3_1_battery]']").map { |node| node["value"] }
     expect(options).to contain_exactly("same", "new", "keep")
   end
 

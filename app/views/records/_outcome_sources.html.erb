@@ -1,9 +1,21 @@
+<% evidence = outcome.summary_evidence if outcome.ai_summary? %>
 <section class="record-section record-outcome-sources">
   <details>
-    <summary><h2>掲載時に採用した原文</h2><%= studio_icon(:chevron_right) %></summary>
+    <summary><h2><%= evidence ? "原文と要約を見比べる" : "掲載時に採用した原文" %></h2><%= studio_icon(:chevron_right) %></summary>
+    <% if evidence %>
+      <p class="completion-caption">要約に使った箇所に印を付けています。</p>
+      <% if evidence["result_input"].present? %>
+        <div class="completion-original">
+          <p class="record-entry-meta">今回の対応・結果（<%= evidence.fetch("recorder_name") %>）</p>
+          <p class="consultation-body"><%= marked_outcome_source(evidence.fetch("result_input"), evidence.fetch("parts").last) %></p>
+          <p class="record-entry-meta">要約</p>
+          <p class="consultation-body"><%= evidence.fetch("proposed_result") %></p>
+        </div>
+      <% end %>
+    <% end %>
     <ol class="record-replies" role="list">
       <% labels = OutcomeSignatures.new(sources.map { |source| [ source.speaker_name, source.source_version.entry.author_membership_id ] }) %>
-      <% sources.each do |source| %>
+      <% sources.each_with_index do |source, index| %>
         <% version = source.source_version %>
         <li>
           <p class="record-entry-meta">
@@ -11,13 +23,21 @@
             · <%= labels.signature(source.speaker_name, version.entry.author_membership_id) %><%= "（退会）" if version.entry.author_membership.left_at? %>
             · 第<%= version.version_no %>版
           </p>
-          <p class="consultation-body"><%= version.body %></p>
-          <% if source.adopted_text %>
-            <p class="record-entry-meta">掲載時に採用した文</p>
+          <p class="consultation-body"><%= evidence ? marked_outcome_source(version.body, evidence.fetch("parts").fetch(index)) : version.body %></p>
+          <% if source.adopted_text.present? %>
+            <p class="record-entry-meta"><%= evidence ? "要約" : "掲載時に採用した文" %></p>
             <%= formatted_outcome_body(source.adopted_text) %>
+          <% elsif evidence %>
+            <p class="record-entry-meta">要約には含めていません</p>
           <% end %>
         </li>
       <% end %>
     </ol>
+    <% if evidence && (original = summary_original_version(@record, evidence)) %>
+      <div class="completion-original">
+        <p class="record-entry-meta">参考にした相談の原文 · <%= OutcomeSource.speaker(original) %> · 第<%= original.version_no %>版</p>
+        <p class="consultation-body"><%= original.body %></p>
+      </div>
+    <% end %>
   </details>
 </section>

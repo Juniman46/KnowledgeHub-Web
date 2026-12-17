@@ -1,21 +1,45 @@
-# The recorder's optional input is a separate source in the single AI request.
-# It isn't a published progress note and has no EntryVersion of its own.
+# The question is context, never an additional statement for publication.
 class ConsultationPolishing
+  attr_reader :record, :original
+
   def initialize(record, membership, versions, result_input)
     @record = record
     @membership = membership
     @versions = versions
     @result_input = result_input
+    @original = record.original_entry&.displayed_version
   end
 
   def review
+    raise TextPolisher::InvalidInput if original&.body.blank?
+
     texts = @versions.map(&:body)
     texts << @result_input if @result_input
-    TextPolisher.review(texts: texts, membership: @membership, consultation: @record)
+    plan = TextPolisher.review(texts: texts, membership: @membership, consultation: self)
+    plan.only_confirm_sources(own_indices)
   end
 
   def context
-    [ "consultation", @membership.id, @record.id, @versions.map(&:id), @result_input ]
+    [ "consultation-summary-v2", @membership.id, record.id, @versions.map(&:id), @result_input, original&.id ]
+  end
+
+  def input(sources)
+    tagged = sources.map do |source|
+      version = @versions[source.fetch(:source_index)]
+      source.merge(kind: version ? version.entry.kind : "result")
+    end
+    { consultation: original.body, sources: tagged }
+  end
+
+  # Re-read both the permissions and the exact versions after quota reservation.
+  def current?
+    ApplicationRecord.uncached do
+      current, = ConsultationAccess.current_completion(record, @membership)
+      current && current.original_entry&.displayed_version == original &&
+        OutcomeSource.select_versions(current, @versions.map(&:id)) == @versions
+    end
+  rescue OutcomeSource::InvalidSelection
+    false
   end
 
   def speakers
@@ -26,8 +50,17 @@ class ConsultationPolishing
   end
 
   def proposal(review, texts)
-    fields = { proposed_texts: texts.first(@versions.size), result_input: @result_input }
+    fields = { proposed_texts: texts.first(@versions.size), result_input: @result_input,
+               original_version_id: original.id, parts: review.evidence }
     fields[:proposed_result] = texts.fetch(@versions.size) if @result_input
-    OutcomeProposal.polished(@record, @membership, @versions, fields, order: review.display_order(@versions))
+    OutcomeProposal.polished(record, @membership, @versions, fields, order: review.display_order(@versions))
+  end
+
+  private
+
+  def own_indices
+    indices = @versions.each_index.select { |i| @versions[i].entry.author_membership_id == @membership.id }
+    indices << @versions.size if @result_input
+    indices
   end
 end

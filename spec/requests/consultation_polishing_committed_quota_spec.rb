@@ -15,7 +15,7 @@ RSpec.describe "利用枠の確定後に相談完結の権限を確認する", t
   let(:consultation_body) { "相談の共有済み本文です。" }
   let(:selected_body) { "予備の端末に切り替えました。" }
   let(:manual_body) { "手入力途中の対応結果です。" }
-  let(:edited_body) { "前回の掲載案を編集した文章です。" }
+  let(:summary) { "予備端末に切り替えました。" }
   let(:source_kind) { "progress" }
   let(:record) do
     ConsultationForm.new(title: "利用枠を検証する相談", body: consultation_body, category_id: category.id,
@@ -148,13 +148,14 @@ RSpec.describe "利用枠の確定後に相談完結の権限を確認する", t
     expect_reserved
   end
 
-  it "権限を保った通常の通信失敗では原文、選択、前回の編集文を保持する" do
+  it "権限を保った通常の通信失敗では原文、選択、直前の署名済みAI要約を保持する" do
     fields = preview_fields
     allow(http).to receive(:request).and_raise(Net::ReadTimeout)
     post_outcome(fields)
 
     expect(response).to have_http_status(:unprocessable_content)
-    expect(page.text).to include(selected_body, manual_body, edited_body)
+    expect(page.text).to include(selected_body, manual_body)
+    expect(page.at_css("textarea[name='outcome[proposed_texts][]'][readonly]").text.strip).to eq(summary)
     checked_sources = page.css("input[name='outcome[source_version_ids][]'][checked]")
     expect(checked_sources.map { |input| input["value"] }).to eq([ source.id.to_s ])
     expect(page.at_css("button[name='outcome[adopt]']")).to be_present
@@ -164,7 +165,7 @@ RSpec.describe "利用枠の確定後に相談完結の権限を確認する", t
 
   context "直接共有の場合" do
     it "相談が存在しなくても所属が有効なら確定した枠で送信できる" do
-      expect_committed_quota_during_http
+      expect_committed_quota_during_http(direct: true)
       post_direct_share
 
       expect(response).to have_http_status(:ok)
@@ -244,12 +245,25 @@ RSpec.describe "利用枠の確定後に相談完結の権限を確認する", t
     observer&.kill&.join
   end
 
-  def expect_committed_quota_during_http
-    allow(http).to receive(:request) do
+  def expect_committed_quota_during_http(direct: false)
+    allow(http).to receive(:request) do |request|
       Record.connection_pool.with_connection { |sender| expect(sender).not_to be_transaction_open }
       expect(committed_quota_counts).to eq(reserved_counts)
+      expect_input(request, direct)
       fixed_response
     end
+  end
+
+  def expect_input(request, direct)
+    input = JSON.parse(JSON.parse(request.body).fetch("input"))
+    expect(input).to eq(expected_input(direct).as_json)
+  end
+
+  def expected_input(direct)
+    entry = { source_index: 0, parts: [ { part_index: 0, text: selected_body } ] }
+    return [ entry ] if direct
+
+    { consultation: consultation_body, sources: [ entry.merge(kind: source_kind) ] }
   end
 
   def committed_quota_counts
@@ -266,7 +280,7 @@ RSpec.describe "利用枠の確定後に相談完結の権限を確認する", t
   end
 
   def expect_no_completion_form
-    expect(response.body).not_to include(consultation_body, selected_body, manual_body, edited_body)
+    expect(response.body).not_to include(consultation_body, selected_body, manual_body, summary)
     expect(page.at_css("form textarea, button[name^='outcome[']")).to be_nil
   end
 
@@ -305,8 +319,8 @@ RSpec.describe "利用枠の確定後に相談完結の権限を確認する", t
   end
 
   def preview_fields
-    { source_version_ids: [ source.id ], body: manual_body, proposed_texts: [ edited_body ],
-      preview_token: OutcomeSource.issue(record, actor, [ source ], originals: false) }
+    proposal = OutcomeProposal.polished(record, actor, [ source ], { proposed_texts: [ summary ] }, order: [ 0 ])
+    { source_version_ids: [ source.id ], body: manual_body, proposed_texts: [ summary ], preview_token: proposal.token }
   end
 
   def post_outcome(fields)

@@ -18,23 +18,21 @@ class OutcomesController < TeamAccessController
   end
 
   def preview
-    if @fields[:use_sources] == "1"
-      @proposal = OutcomeProposal.originals(@record, @membership, @versions)
-      return present_proposal
-    end
+    return present_originals if @fields[:use_sources] == "1"
 
-    @review = polishing.review
+    source = polishing
+    @review = source.review
     return head :not_found unless refresh_completion?
 
-    @versions = ApplicationRecord.uncached { OutcomeProposal.selected_versions(@record, @selected_ids) }
+    recheck_sources!(source)
     return render_questions if @review.questions.any?
 
-    present_polished(@review.texts)
+    present_proposal(polishing.proposal(@review, @review.texts))
   end
 
   def resolve
     texts = resolved_texts
-    present_polished(texts) if texts
+    present_proposal(polishing.proposal(@review, texts)) if texts
   end
 
   def create
@@ -52,6 +50,11 @@ class OutcomesController < TeamAccessController
 
     @proposal = OutcomeProposal.restore(@record, @membership, @fields) if @fields[:preview_token].present?
     @versions = OutcomeProposal.selected_versions(@record, @selected_ids)
+  end
+
+  def recheck_sources!(source)
+    @versions = ApplicationRecord.uncached { OutcomeProposal.selected_versions(@record, @selected_ids) }
+    raise OutcomeSource::InvalidSelection unless source.context == review_context
   end
 
   def refresh_completion?
@@ -72,12 +75,12 @@ class OutcomesController < TeamAccessController
     polishing.speakers
   end
 
-  def present_polished(texts)
-    @proposal = polishing.proposal(@review, texts)
-    present_proposal
+  def present_originals
+    present_proposal(OutcomeProposal.originals(@record, @membership, @versions))
   end
 
-  def present_proposal
+  def present_proposal(proposal)
+    @proposal = proposal
     load_review
     render :new
   end

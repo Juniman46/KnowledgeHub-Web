@@ -31,10 +31,29 @@ class TextPolisher
       Digest::SHA256.hexdigest(context.to_json)
     end
 
+    # Only the speaker can clarify a missing fact. Keep the exact sentence
+    # and its lock in the signed review, including local battery checks.
+    def only_confirm_sources(indices)
+      restricted = @sources.map(&:dup)
+      questions.each do |question|
+        source, part = question.location
+        next if indices.include?(source)
+
+        restricted[source][part] = @sources[source][part].merge(text: question.original, locked: true)
+      end
+      self.class.new(restricted)
+    end
+
+    def evidence
+      @sources.map { |parts| parts.each_index.reject { |index| parts[index][:omitted] } }
+    end
+
     def questions
       @questions ||= @sources.flat_map.with_index do |parts, source|
         original = parts.pluck(:original).join
         parts.flat_map.with_index do |part, index|
+          next [] if part[:omitted] || part[:locked]
+
           Clarification.for_part(part, original, source, index)
         end
       end
@@ -45,7 +64,7 @@ class TextPolisher
     end
 
     def resolve(answers, supplements)
-      verify_answers!(answers)
+      verify_answers!(answers, supplements)
 
       result = @sources.map { |parts| parts.pluck(:text) }
       questions.group_by(&:location).each do |(source, part), group|
@@ -66,11 +85,16 @@ class TextPolisher
 
     private
 
-    def verify_answers!(answers)
+    def verify_answers!(answers, supplements)
       raise InvalidAnswer unless answers.keys.sort == questions.map(&:key).sort
+
+      allowed = questions.filter_map { |question| question.key if question.options.key?("custom") }
+      raise InvalidAnswer unless (supplements.keys - allowed).empty?
     end
 
     def result?(part)
+      return false if part[:omitted]
+
       headings = Array(part[:headings])
       headings.intersect?(%w[found status]) && !headings.include?("advice")
     end

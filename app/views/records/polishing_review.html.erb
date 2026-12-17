@@ -8,6 +8,10 @@
   <%= form_with model: @form || false, scope: @record ? :outcome : :direct_share, url: url, data: { turbo: false } do |f| %>
     <%= hidden_field_tag :review_token, @review_token %>
     <% if @record %>
+      <details class="completion-evidence">
+        <summary>相談の原文を見る</summary>
+        <p class="consultation-body"><%= @record.original_entry.displayed_version.body %></p>
+      </details>
       <% %i[body reply_review result_input proposed_result preview_token].each do |field| %>
         <%= f.hidden_field field, value: @fields[field] if @fields[field] %>
       <% end %>

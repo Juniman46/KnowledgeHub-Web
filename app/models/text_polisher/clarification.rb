@@ -7,6 +7,7 @@ class TextPolisher
     ACTOR = /(?:誰か|だれか|その人)(?=が|は)/
     AFTER_CONSULTATION = /(?:相談し|相談して|確認後|連絡し)、/
     PRONOUN = /(?:それ|これ|そちら|こちら)(?=を|に|の|が|は)/
+    ACTION = /(?:\A|、)([^\s、。！？がはを]{1,15}を(?:変更し|変え|点検し|確認し|調整し|交換し|清掃し|修理し|再起動し))(?:ました|た)。?\s*\z/
     KEEP = { "keep" => "わからない（補わない）" }.freeze
     ACTORS = { "author" => "発言した本人", "staff" => "担当スタッフ", "customer" => "お客様" }.freeze
     BATTERIES = { "same" => "同じ電池を入れ直した", "new" => "新品の電池に交換した" }.freeze
@@ -47,6 +48,9 @@ class TextPolisher
     end
 
     def prompt
+      action = original[ACTION, 1] if kind == "actor"
+      return "#{action}たのは誰ですか？" if action && !PRONOUN.match?(action)
+
       PROMPTS.fetch(kind)
     end
 

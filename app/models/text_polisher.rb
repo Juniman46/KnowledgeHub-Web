@@ -56,7 +56,7 @@ class TextPolisher
       return unless api_key
 
       before_send = -> { authorize_send!(membership, consultation) } if consultation || Rails.env.production?
-      OpenAiResponses.new(api_key: api_key, before_send: before_send)
+      OpenAiResponses.new(api_key: api_key, before_send: before_send, consultation: consultation)
     end
 
     def generate(texts:, membership: nil, consultation: nil)
@@ -81,7 +81,7 @@ class TextPolisher
       provider = adapter(membership, consultation: consultation)
       raise Unavailable unless provider
 
-      check_input_length!(texts)
+      check_input_length!(consultation ? texts + [ consultation.original.body ] : texts)
       result = call_adapter(provider, texts.map(&:dup))
       return result if result.is_a?(SectionPlan)
 
@@ -102,7 +102,7 @@ class TextPolisher
 
       # Recheck after the quota transaction has committed and released its locks.
       if consultation
-        raise Unavailable unless ConsultationAccess.current_completion(consultation, membership)
+        raise Unavailable unless consultation.current?
       elsif production
         ensure_active_membership!(membership)
       end

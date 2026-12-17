@@ -43,17 +43,16 @@ RSpec.describe "相談の「整う」前に追記する今回の対応・結果"
     expect(record.reload.outcome_entry).to be_nil
   end
 
-  it "追記の掲載文を編集・再送しても記録者名で一段落にし、選んだ発言の版と採用文を保つ" do
+  it "追記の要約をそのまま採用・再送すると記録者名で一段落にし、選んだ発言の版と採用文を保つ" do
     polish
-    edited = "時計の時刻を調整しました。"
-    adoption = final_fields.merge(proposed_result: edited)
+    adoption = final_fields
     2.times do
       post team_record_outcome_path(team, record), params: { outcome: adoption }
       expect(response).to have_http_status(:see_other)
     end
 
     entry = record.reload.record_entries.where(kind: "outcome").sole
-    expect(entry.entry_versions.sole.body).to eq("#{edited}（ユイ）#{reply}（ミナ）")
+    expect(entry.entry_versions.sole.body).to eq("#{rewritten}（ユイ）#{reply}（ミナ）")
     expect(entry.outcome_sources.sole).to have_attributes(source_version_id: version.id, speaker_name: "ミナ",
                                                           adopted_text: reply)
     expect(record.progress_notes).to be_empty
@@ -88,12 +87,22 @@ RSpec.describe "相談の「整う」前に追記する今回の対応・結果"
     end
   end
 
-  it "追記の掲載文が空なら記録を確定せず、元の追記と発言を保持する" do
+  { "削除し" => nil, "空白に変更し" => "　", "書き換え" => "時計の時刻を調整しました。" }.each do |action, change|
+    it "追記の要約を#{action}ても確定できず、元の追記と発言を保持する" do
+      polish
+      adopt(final_fields.merge(proposed_result: change))
+      expect_rejected
+      expect(textarea("outcome[result_input]")).to eq(input)
+      selected = page.css("input[name='outcome[source_version_ids][]'][checked]")
+      expect(selected.map { |field| field["value"] }).to eq([ version.id.to_s ])
+      expect(page.text).to include(reply)
+    end
+  end
+
+  it "追記の要約を書き換えたら再生成の送信前に拒否する" do
     polish
-    adopt(final_fields.merge(proposed_result: "　"))
+    preview(final_fields.except(:adopt).merge(proposed_result: "時計を交換しました。"))
     expect_rejected
-    expect(textarea("outcome[result_input]")).to eq(input)
-    expect(textarea("outcome[proposed_texts][]")).to eq(reply)
   end
 
   it "送信時の改行の違いを正規化し、元の入力を変えずに採用できる" do
@@ -101,7 +110,7 @@ RSpec.describe "相談の「整う」前に追記する今回の対応・結果"
     expect(adapter).to receive(:call).once.with(texts: [ reply, multiline ]).and_return([ reply, multiline ])
     preview(fields.merge(result_input: multiline.gsub("\n", "\r\n")))
     expect(response).to have_http_status(:ok)
-    adopt(final_fields.merge(result_input: multiline, proposed_result: multiline))
+    adopt(final_fields.merge(result_input: multiline, proposed_result: multiline.gsub("\n", "\r\n")))
     expect(response).to have_http_status(:see_other)
     expect(record.reload.outcome_entry.published_version.body).to eq("時計の時刻を合わせた。 動作を確認した。（ユイ）#{reply}（ミナ）")
   end
@@ -109,14 +118,22 @@ RSpec.describe "相談の「整う」前に追記する今回の対応・結果"
   it "空白だけの追記は送信対象にせず、確認後の新規追記も保存しない" do
     expect(adapter).to receive(:call).once.with(texts: [ reply ]).and_return([ reply ])
     preview(fields.merge(result_input: " 　"))
-    expect(page.at_css(".completion-preview > p").text.strip).to eq("#{reply}（ミナ）")
+    expect(preview_paragraphs).to eq([ "#{reply}（ミナ）" ])
     expect(page.css("[name='outcome[proposed_result]']")).to be_empty
     adopt(final_fields.except(:proposed_result))
     expect_rejected
   end
 
-  it "本文の上限は選択した発言と入力の合計で判定し、送信せず追記を残す" do
-    allow(TextPolisher::Settings).to receive(:max_input_characters).and_return(reply.length + input.length - 1)
+  it "相談本文、選択した発言、追記の合計が上限ちょうどなら送信できる" do
+    limit = record.original_entry.displayed_version.body.length + reply.length + input.length
+    allow(TextPolisher::Settings).to receive(:max_input_characters).and_return(limit)
+    polish
+    expect_proposal(rewritten)
+  end
+
+  it "相談本文、選択した発言、追記の合計が上限を1文字超えたら送信せず追記を残す" do
+    limit = record.original_entry.displayed_version.body.length + reply.length + input.length - 1
+    allow(TextPolisher::Settings).to receive(:max_input_characters).and_return(limit)
     expect(adapter).not_to receive(:call)
     preview(fields)
     expect_rejected
@@ -140,15 +157,14 @@ RSpec.describe "相談の「整う」前に追記する今回の対応・結果"
     expect(record.reload.outcome_entry.latest_version.body).to eq("ミナ（仲間の返信）\n#{reply}")
   end
 
-  it "追記変更後の再生成に失敗しても変更後の入力と前回の編集を残し、古い案は採用させない" do
+  it "追記変更後の再生成に失敗しても変更後の入力と直前のAI要約を残し、古い案は採用させない" do
     polish
     new_input = "時計を別室に移しました。"
-    edited = "時刻を合わせました。"
     expect(adapter).to receive(:call).once.with(texts: [ reply, new_input ]).and_raise(Timeout::Error)
-    preview(final_fields.except(:adopt).merge(result_input: new_input, proposed_result: edited))
+    preview(final_fields.except(:adopt).merge(result_input: new_input))
     expect_rejected
     expect(textarea("outcome[result_input]")).to eq(new_input)
-    expect(page.text).to include(edited)
+    expect(page.text).to include("直前のAI要約", "#{rewritten}（ユイ）#{reply}（ミナ）")
     expect(page.css("button[name='outcome[adopt]']")).to be_empty
   end
 
@@ -201,9 +217,18 @@ RSpec.describe "相談の「整う」前に追記する今回の対応・結果"
     post team_record_outcome_path(team, record), params: { outcome: selection }
   end
 
+  def readonly_textarea(name)
+    page.at_css("details textarea[name='#{name}'][readonly]").text.strip
+  end
+
+  def preview_paragraphs
+    page.css(".completion-preview > p").map { |node| node.text.strip }
+  end
+
   def expect_proposal(result)
-    expect(textarea("outcome[proposed_result]")).to eq(result)
-    expect(page.css(".completion-preview > p").map { |node| node.text.strip }).to eq([ "#{result}（ユイ）#{reply}（ミナ）" ])
+    expect(readonly_textarea("outcome[proposed_result]")).to eq(result)
+    expect(readonly_textarea("outcome[proposed_texts][]")).to eq(reply)
+    expect(preview_paragraphs).to eq([ "#{result}（ユイ）#{reply}（ミナ）" ])
   end
 
   def expect_rejected

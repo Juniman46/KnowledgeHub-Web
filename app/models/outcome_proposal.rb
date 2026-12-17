@@ -12,25 +12,21 @@ class OutcomeProposal
 
   def self.originals(record, membership, versions)
     token = OutcomeSource.issue(record, membership, versions, originals: true)
-    new(versions, token, membership)
+    new(versions, token)
   end
 
   def self.polished(record, membership, versions, fields, order:)
-    token = OutcomeSource.issue_polished(record, membership, versions,
-                                         order: order, result_input: fields[:result_input])
-    new(versions, token, membership, fields: fields, order: order)
+    summary = OutcomeSummary.build(record, membership, versions, fields, order)
+    token = OutcomeSource.issue_polished(record, membership, versions, summary)
+    new(versions, token, summary: summary)
   end
 
   def self.restore(record, membership, fields)
     token = fields[:preview_token]
-    ids, originals, order, result_input = OutcomeSource.read(record, membership, token)
+    ids, summary = OutcomeSource.read(record, membership, token)
     versions = OutcomeSource.select_versions(record, ids, current: false)
-    if originals.nil?
-      originals = fields[:originals] == "1"
-      token = OutcomeSource.issue(record, membership, versions, originals: originals)
-    end
-    draft = fields.merge(result_input: result_input) unless originals
-    new(versions, token, membership, fields: draft, order: order)
+    summary&.verify!(record, membership, versions, fields)
+    new(versions, token, summary: summary)
   end
 
   def self.source_label(version, name = OutcomeSource.speaker(version))
@@ -38,20 +34,25 @@ class OutcomeProposal
     "#{name}（#{kind}）"
   end
 
-  def initialize(versions, token, membership, fields: nil, order: nil)
+  def initialize(versions, token, summary: nil)
+    @summary = summary
+    fields = summary&.fields || {}
     @versions = versions
-    @texts = fields ? Array(fields[:proposed_texts]) : versions.map(&:body)
+    @texts = fields.fetch(:proposed_texts) { versions.map(&:body) }
     @token = token
-    @originals = fields.nil?
-    @display_order = order || versions.each_index.to_a
+    @display_order = fields.fetch(:order) { versions.each_index.to_a }
     @signatures = OutcomeSignatures.for_versions(versions)
-    @recorder_name = @signatures.signature(membership.user.display_name, membership.id)
-    @result_input = fields&.[](:result_input)
-    @proposed_result = fields[:proposed_result] if @result_input
+    @recorder_name = fields[:recorder_name]
+    @result_input = fields[:result_input]
+    @proposed_result = fields[:proposed_result]
   end
 
   def originals?
-    @originals
+    @summary.nil?
+  end
+
+  def evidence
+    @summary.fields.fetch(:parts)
   end
 
   def source_ids
@@ -95,11 +96,15 @@ class OutcomeProposal
   end
 
   def capture!(outcome)
+    if @summary
+      @summary.check_version!(outcome.record.reload)
+      outcome.update!(summary_evidence: @summary.metadata)
+    end
     OutcomeSource.capture!(outcome, source_ids, adopted_texts: texts)
   end
 
   def matches?(outcome)
-    OutcomeSource.matches?(outcome, source_ids, adopted_texts: texts)
+    outcome.summary_evidence == @summary&.metadata && OutcomeSource.matches?(outcome, source_ids, adopted_texts: texts)
   end
 
   private

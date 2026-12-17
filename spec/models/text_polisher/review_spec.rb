@@ -33,6 +33,36 @@ RSpec.describe TextPolisher::Review do
     expect(review.resolve({ "0_0_actor" => "staff" }, {})).to eq([ "担当者に相談し、担当スタッフが設定を変えた。" ])
   end
 
+  it "主語が曖昧な操作を質問に示し、代名詞で操作を特定できない場合は一般の質問を使う" do
+    review = described_class.new([ [ part("担当者に相談し、設定を変更しました。", %w[actor]),
+                                     part("それを交換しました。", %w[actor]) ] ])
+    expect(review.questions.map(&:prompt)).to eq(%w[設定を変更したのは誰ですか？ 誰が対応しましたか？])
+  end
+
+  it "仲間の曖昧な文だけを原文に固定し、署名から復元しても本人の回答だけを受け付ける" do
+    colleague = [ part(earlier).merge(text: "新品に交換しました。"), part("予備もあるよ。").merge(text: "予備もあります。") ]
+    own = [ part("設定を変更しました。", %w[actor]) ]
+    review = described_class.new([ colleague, own ]).only_confirm_sources([ 1 ])
+    restored = described_class.restore(review.sign(context_key), context_key)
+    expect(restored.questions.map(&:key)).to eq([ "1_0_actor" ])
+    answers = { "1_0_actor" => "author" }
+    expect(restored.resolve(answers, {})).to eq([ "#{earlier}予備もあります。", "私が設定を変更しました。" ])
+    expect do
+      restored.resolve(answers.merge("0_0_battery" => "new"), {})
+    end.to raise_error(described_class::InvalidAnswer)
+    expect { restored.resolve(answers, { "0_0_battery" => "新品" }) }.to raise_error(described_class::InvalidAnswer)
+  end
+
+  it "省略した文を質問と根拠から外し、元の文番号を詰めずに保持する" do
+    omitted = part(earlier, %w[actor battery]).merge(omitted: true, text: "")
+    own = [ part("確認しました。"), omitted, part("設定を変更しました。", %w[actor]) ]
+    review = described_class.new([ own, [ omitted, part(advice) ] ]).only_confirm_sources([ 0 ])
+    restored = described_class.restore(review.sign(context_key), context_key)
+    expect(restored.evidence).to eq([ [ 0, 2 ], [ 1 ] ])
+    expect(restored.questions.map(&:key)).to eq([ "0_2_actor" ])
+    expect(restored.texts).to eq([ "確認しました。設定を変更しました。", advice ])
+  end
+
   it "候補がない場合にも対象を補え、元の文章を保持する" do
     review = described_class.new([ [ part("交換しました。", %w[object]) ] ])
     key = review.questions.sole.key

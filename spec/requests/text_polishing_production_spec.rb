@@ -9,6 +9,7 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
   let(:other_member) { join_team(other_team) }
   let(:category) { Category.find_or_create_by!(name: "設備・備品") }
   let(:body) { "予備の端末に切り替えました。" }
+  let(:consultation_body) { "共有済みの相談の原文" }
   let(:settings) do
     {
       "TEXT_POLISHER_OPENAI_ENABLED" => "1",
@@ -64,7 +65,7 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
     expect_single_transport
   end
 
-  it "複数指定した検証チームで、相談完結が選択済みの本文だけを送り、発言と版を保存する" do
+  it "複数指定した検証チームで、相談本文と選択済みの発言だけを送り、発言と版を保存する" do
     record = consultation(other_member)
     selected = publish_version(record, other_member, body)
     publish_version(record, other_member, "一覧だけに残す共有済みメモ")
@@ -76,17 +77,43 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
     fields = {
       source_version_ids: [ selected.id ], reply_review: input_value("outcome[reply_review]"), body: "本人の手入力"
     }
-    stub_openai_response([ body ])
+    stub_openai_response([ body ], kinds: %w[progress])
 
     post_outcome(record, fields, group: other_team)
     expect(response).to have_http_status(:ok)
-    expect(page.at_css("textarea[name='outcome[proposed_texts][]']").text.strip).to eq(body)
+    expect(page.at_css("textarea[name='outcome[proposed_texts][]'][readonly]").text.strip).to eq(body)
     preview_token = input_value("outcome[preview_token]")
     adopted = fields.merge(adopt: "1", preview_token: preview_token, proposed_texts: [ body ])
     2.times { post team_record_outcome_path(other_team, record), params: { outcome: adopted } }
     expect(response).to have_http_status(:see_other)
     source = record.reload.outcome_entry.outcome_sources.sole
     expect(source).to have_attributes(source_version: selected, speaker_name: user.display_name, adopted_text: body)
+    expect_single_transport
+  end
+
+  it "相談本文、選択したメモと返信、今回の結果だけを送り、要約の差し替えによる再送を拒否する" do
+    record = consultation(member)
+    colleague = join_team(team, create(:user, display_name: "仲間"))
+    memo = publish_version(record, member, body)
+    reply = publish_version(record, colleague, "メーカーに連絡してください。", kind: "reply")
+    publish_version(record, colleague, "選択していない返信です。", kind: "reply")
+    result = "予備端末で受付を再開しました。"
+    sign_in
+    fields = { source_version_ids: [ memo.id, reply.id ], result_input: result, body: "送らない手入力" }
+    stub_openai_response([ body, reply.body, result ], kinds: %w[progress reply result])
+
+    post_outcome(record, fields)
+    expect(response).to have_http_status(:ok)
+    summaries = page.css("textarea[name='outcome[proposed_texts][]'][readonly]").map { |field| field.text.strip }
+    expect(summaries).to eq([ body, reply.body ])
+    expect(page.at_css("textarea[name='outcome[proposed_result]'][readonly]").text.strip).to eq(result)
+    preview = fields.merge(preview_token: input_value("outcome[preview_token]"),
+                           proposed_texts: summaries, proposed_result: result)
+    post_outcome(record, preview.merge(proposed_texts: [ body, "メーカーに連絡しました。" ]))
+    expect(response).to have_http_status(:unprocessable_content)
+    post_outcome(record, preview.merge(proposed_result: "修理が完了しました。"))
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(record.reload).to have_attributes(status: "open", outcome_entry: nil)
     expect_single_transport
   end
 
@@ -229,7 +256,7 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
     expect(response).to have_http_status(:not_found)
     expect_no_transport
     owner.update!(left_at: Time.current)
-    stub_openai_response([ body ])
+    stub_openai_response([ body ], kinds: %w[reply])
     post_outcome(record, source_version_ids: [ selected.id ])
     expect(response).to have_http_status(:ok)
     expect_single_transport
@@ -262,9 +289,9 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
     expect_single_transport
   end
 
-  it "相談完結では選んだ複数発言の合計が2,001文字なら短縮せず、2,000文字なら送信する" do
+  it "相談本文と選んだ複数発言の合計が2,001文字なら短縮せず、2,000文字なら送信する" do
     record = consultation(member)
-    parts = [ "あ" * 1000, "い" * 1000 ]
+    parts = [ "あ" * (1000 - consultation_body.length), "い" * 1000 ]
     at_limit = parts.map { |text| publish_version(record, member, text).id }
     over_limit = publish_version(record, member, "う" * 1001).id
     sign_in
@@ -273,7 +300,7 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
     expect(page.text).to include("2,000文字", "う" * 1001)
     expect_no_transport
 
-    stub_openai_response(parts)
+    stub_openai_response(parts, kinds: %w[progress progress])
     post_outcome(record, source_version_ids: at_limit)
     expect(response).to have_http_status(:ok)
     expect_single_transport
@@ -344,7 +371,8 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
     before do
       sign_in
       get new_team_record_outcome_path(team, record)
-      stub_openai_response(originals, response: Net::HTTPTooManyRequests.new("1.1", "429", "Too Many Requests"))
+      error = Net::HTTPTooManyRequests.new("1.1", "429", "Too Many Requests")
+      stub_openai_response(originals, kinds: %w[progress reply], response: error)
       post polishing_button["formaction"], params: { outcome: fields }
     end
 
@@ -399,22 +427,22 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
     sign_in
     get new_team_record_outcome_path(team, record)
     review = input_value("outcome[reply_review]")
-    stub_openai_response([ body ])
+    stub_openai_response([ body ], kinds: %w[progress])
     post_outcome(record, source_version_ids: [ previous.id ], reply_review: review)
-    expect(response).to have_http_status(:ok)
-
-    edited = "最初に編集した掲載文です。"
+    summary = page.at_css("textarea[name='outcome[proposed_texts][]'][readonly]").text.strip
     fields = { source_version_ids: [ replacement.id ], reply_review: review,
-               preview_token: input_value("outcome[preview_token]"), proposed_texts: [ edited ] }
-    stub_openai_response([ replacement.body ], error: Net::ReadTimeout)
+               preview_token: input_value("outcome[preview_token]"), proposed_texts: [ summary ] }
+    stub_openai_response([ replacement.body ], kinds: %w[progress], error: Net::ReadTimeout)
     post_outcome(record, fields)
     expect(response).to have_http_status(:unprocessable_content)
     checked_sources = page.css("input[name='outcome[source_version_ids][]'][checked]")
     expect(checked_sources.map { |box| box["value"] }).to eq([ replacement.id.to_s ])
-    expect(page.text).to include("今回編集した掲載文", edited)
+    expect(page.text).to include("直前のAI要約", summary)
+    expect(input_value("outcome[proposed_texts][]")).to eq(summary)
+    expect(input_value("outcome[preview_token]")).to eq(fields[:preview_token])
     expect(page.at_css("button[name='outcome[adopt]']")).to be_nil
 
-    stub_openai_response([ replacement.body ])
+    stub_openai_response([ replacement.body ], kinds: %w[progress])
     post_outcome(record, fields)
     expect(response).to have_http_status(:ok)
     expect(page.at_css("textarea[name='outcome[proposed_texts][]']").text).to include(replacement.body)
@@ -432,13 +460,14 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
     ActiveSupport::Notifications.subscribed(capture_parameters, "start_processing.action_controller") do
       post_direct
       expect(response).to have_http_status(:ok)
+      stub_openai_response([ body ], kinds: %w[progress])
       post_outcome(record, source_version_ids: [ selected.id ], body: "共有前の本文")
       expect(response).to have_http_status(:ok)
     end
 
     expect(recorded.first.dig("direct_share", "body")).to eq("[FILTERED]")
     expect(recorded.last.dig("outcome", "body")).to eq("[FILTERED]")
-    expect(recorded.to_json).not_to include("fictional-key-for-request-specs", body, "共有前の本文")
+    expect(recorded.to_json).not_to include("fictional-key-for-request-specs", consultation_body, body, "共有前の本文")
   end
 
   context "フォームごとのCSRF保護が有効な場合" do
@@ -478,7 +507,7 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
       record = consultation(member)
       selected = publish_version(record, member, body)
       get new_team_record_outcome_path(team, record)
-      stub_openai_response([ body ])
+      stub_openai_response([ body ], kinds: %w[progress])
 
       post_from_button(polishing_button, outcome: { source_version_ids: [ selected.id ] })
 
@@ -535,7 +564,7 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
   end
 
   def consultation(owner)
-    ConsultationForm.new(title: "送信対象外の相談名", body: "共有済みの相談の原文", category_id: category.id,
+    ConsultationForm.new(title: "送信対象外の相談名", body: consultation_body, category_id: category.id,
                          submission_key: SecureRandom.uuid).save!(owner)
   end
 
@@ -575,10 +604,11 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
     expect(http).to have_received(:request).once
   end
 
-  def stub_openai_response(texts, error: nil, response: nil)
+  def stub_openai_response(texts, kinds: nil, error: nil, response: nil)
     sources = TextPolisher::SectionPlan.sources(texts)
     fixed = response || successful_response(sources) unless error
-    expected = [ "/v1/responses", sources.as_json ]
+    input = kinds ? consultation_input(sources, kinds) : sources
+    expected = [ "/v1/responses", input.as_json ]
     allow(http).to receive(:request) do |request|
       transport << :request
       expect(request_signature(request)).to eq(expected)
@@ -586,6 +616,11 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
 
       fixed
     end
+  end
+
+  def consultation_input(sources, kinds)
+    entries = sources.map.with_index { |source, index| source.merge(kind: kinds.fetch(index)) }
+    { consultation: consultation_body, sources: entries }
   end
 
   def request_signature(request)

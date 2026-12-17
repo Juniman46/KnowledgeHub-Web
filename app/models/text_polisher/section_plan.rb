@@ -54,7 +54,8 @@ class TextPolisher
     end
     private_class_method :sentences, :balanced_quotes?, :split_quoted_sentences
 
-    def initialize(items)
+    def initialize(items, summary: false)
+      @summary = summary
       @items = items
     end
 
@@ -75,7 +76,16 @@ class TextPolisher
 
       self.class.sources(texts).zip(@items, texts).map do |source, item, original|
         classifications = validate_source(item, source)
-        source.fetch(:parts).zip(classifications).map { |part, proposed| Part.new(part, proposed, original) }
+        build_parts(source.fetch(:parts), classifications, original)
+      end
+    end
+
+    def build_parts(parts, proposals, original)
+      proposals, omissions = SummaryParts.prepare(parts, proposals) if @summary
+      parts.zip(proposals).map.with_index do |(part, proposed), index|
+        entry = Part.new(part, proposed, original)
+        entry.omit! if omissions&.include?(index)
+        entry
       end
     end
 
@@ -105,7 +115,15 @@ class TextPolisher
         @text = checked_text(proposed.fetch(:rewrite))
       end
 
+      def omit!
+        @omitted = true
+      end
+
       def review
+        if @omitted
+          return { omitted: true, text: "", original: @original, ambiguities: [], candidates: [], headings: [] }
+        end
+
         { text: text, original: @original, ambiguities: @ambiguities, candidates: @candidates, headings: headings }
       end
 

@@ -22,29 +22,22 @@ module OutcomeSourceSelection
     verifier.generate([ versions.map(&:id), originals ], purpose: source_purpose(record, membership))
   end
 
-  def issue_polished(record, membership, versions, order:, result_input:)
-    selection = [ versions.map(&:id), false, order, result_input ]
+  def issue_polished(record, membership, versions, summary)
+    selection = [ versions.map(&:id), "summary-v2", summary.fields ]
     verifier.generate(selection, purpose: source_purpose(record, membership))
   end
 
   def read(record, membership, token)
     selection = verifier.verified(token, purpose: source_purpose(record, membership)) if token.is_a?(String)
-    decode_selection(selection)
-  end
-
-  def decode_selection(selection)
     case selection
-    in [ Array => ids, false, Array => order, *extra ] if ids.present? && order.sort == ids.each_index.to_a
-      [ ids, false, order, *extra ]
-    in [ Array => ids, true | false ] if ids.present? then selection
-    in Array => ids if ids.present? && ids.all?(Integer)
-      [ ids, nil ]
+    in [ Array => ids, "summary-v2", Hash => fields ] if ids.present?
+      [ ids, OutcomeSummary.new(fields) ]
+    in [ Array => ids, true ] if ids.present? then [ ids, nil ]
     else
+      # Old editable previews do not authenticate the text to be published.
       raise OutcomeSource::InvalidSelection
     end
   end
-
-  private :decode_selection
 
   def speaker(version)
     version.correction_author_name.presence || version.entry.author_name

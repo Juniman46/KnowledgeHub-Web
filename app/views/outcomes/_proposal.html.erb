@@ -17,55 +17,44 @@
     <p class="completion-tip"><%= studio_icon(:users) %>確定するとチームに共有されます。</p>
   <% else %>
     <section class="completion-preview">
-      <h2><%= studio_icon(:users) %>この内容でチームに共有されます</h2>
-      <p class="consultation-body" data-outcome-target="preview"
-         data-display-order="<%= @proposal.display_order.to_json %>"><%= @proposal.preview_body %></p>
+      <h2>
+        チームに共有する内容
+        <span class="completion-ai-label"><%= studio_icon(:sparkles) %>AIによる要約</span>
+      </h2>
+      <p class="consultation-body"><%= @proposal.preview_body %></p>
     </section>
-    <noscript>編集した場合は、上の表示は変わりません。入力欄の内容を確かめてから完結してください。</noscript>
-
-    <div class="completion-tools">
-      <% incomplete = @proposal.versions.size != @proposal.texts.size || @proposal.texts.any?(&:blank?) %>
-      <details <%= "open" if incomplete || (@proposal.result_input && @proposal.proposed_result.blank?) %>>
-        <summary>掲載文を編集する</summary>
-        <% if @proposal.result_input %>
-          <div class="completion-edit">
-            <h3><%= form.label :proposed_result, "今回の対応・結果（#{@proposal.recorder_name}）" %></h3>
-            <%= form.text_area :proposed_result, value: @proposal.proposed_result, rows: 3, class: "publication-editor",
-                               data: { outcome_target: "result", speaker: @proposal.recorder_name,
-                                       action: "change->outcome#refresh" } %>
-          </div>
-        <% end %>
-        <% @proposal.versions.each_with_index do |version, index| %>
-          <% editor_id = "outcome_proposal_#{version.id}" %>
-          <div class="completion-edit">
-            <h3><%= label_tag editor_id, @proposal.label_for(version) %></h3>
-            <%= text_area_tag "outcome[proposed_texts][]", @proposal.texts[index], id: editor_id, rows: 3,
-                              class: "publication-editor",
-                              data: { outcome_target: "editor", speaker: @proposal.speaker_at(index),
-                                      action: "input->outcome#refresh" } %>
-          </div>
-        <% end %>
-      </details>
-      <details>
-        <summary><%= @proposal.result_input ? "掲載案に使った原文を見る" : "選んだ発言の原文を見る" %></summary>
-        <% if @proposal.result_input %>
-          <div class="completion-original">
-            <p class="completion-caption">今回の対応・結果（<%= @proposal.recorder_name %>）</p>
-            <p class="consultation-body"><%= @proposal.result_input %></p>
-          </div>
-        <% end %>
-        <% @proposal.versions.each do |version| %>
-          <div class="completion-original">
-            <p class="completion-caption"><%= @proposal.label_for(version) %> · 第<%= version.version_no %>版</p>
-            <p class="consultation-body"><%= version.body %></p>
-          </div>
-        <% end %>
-      </details>
-      <details>
-        <summary>相談の原文を見る</summary>
-        <p class="consultation-body"><%= @record.original_entry.displayed_version&.body %></p>
-      </details>
-    </div>
+    <% if @proposal.result_input %>
+      <p class="completion-caption">追記した原文もチームに共有されます。</p>
+    <% end %>
+    <details class="completion-evidence">
+      <summary>原文と要約を見比べる</summary>
+      <p class="completion-caption">要約に使った箇所に印を付けています。</p>
+      <% if @proposal.result_input %>
+        <section class="completion-original">
+          <h3>今回の対応・結果（<%= @proposal.recorder_name %>）</h3>
+          <p class="consultation-body"><%= marked_outcome_source(@proposal.result_input, @proposal.evidence.last) %></p>
+          <%= form.label :proposed_result, "要約", class: "completion-caption" %>
+          <%= form.text_area :proposed_result, value: @proposal.proposed_result, rows: 2,
+                             class: "publication-editor", readonly: true %>
+        </section>
+      <% end %>
+      <% @proposal.versions.each_with_index do |version, index| %>
+        <% editor_id = "outcome_proposal_#{version.id}" %>
+        <% text = @proposal.texts.fetch(index) %>
+        <section class="completion-original">
+          <h3><%= @proposal.label_for(version) %> · 第<%= version.version_no %>版</h3>
+          <p class="consultation-body"><%= marked_outcome_source(version.body, @proposal.evidence.fetch(index)) %></p>
+          <%= label_tag editor_id, text.present? ? "要約" : "要約には含めていません", class: "completion-caption" %>
+          <%= text_area_tag "outcome[proposed_texts][]", text, id: editor_id, rows: 2,
+                            class: "publication-editor", readonly: true, hidden: text.blank? %>
+        </section>
+      <% end %>
+      <% original = @record.original_entry.displayed_version %>
+      <section class="completion-original">
+        <h3>参考にした相談の原文 · <%= OutcomeSource.speaker(original) %> · 第<%= original.version_no %>版</h3>
+        <p class="consultation-body"><%= original.body %></p>
+      </section>
+    </details>
   <% end %>
   <div class="completion-stack completion-adopt">
     <% completion = @new_replies ? "このまま完結する" : "相談を完結する" %>

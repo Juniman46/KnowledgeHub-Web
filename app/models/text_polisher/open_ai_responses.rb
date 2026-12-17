@@ -50,7 +50,8 @@ class TextPolisher
     }.freeze
     private_constant :ENDPOINT, :MODEL, :MAX_OUTPUT_TOKENS, :REQUEST_TIMEOUT, :FORMAT
 
-    def initialize(api_key:, before_send: nil)
+    def initialize(api_key:, before_send: nil, consultation: nil)
+      @consultation = consultation
       @api_key = api_key
       @before_send = before_send
     end
@@ -73,12 +74,17 @@ class TextPolisher
       post = Net::HTTP::Post.new(ENDPOINT)
       post["Authorization"] = "Bearer #{@api_key}"
       post["Content-Type"] = "application/json"
-      post.body = JSON.generate(model: MODEL, store: false, instructions: PolishingPrompt::INSTRUCTIONS,
-                                input: JSON.generate(sources), text: { format: FORMAT },
-                                reasoning: { effort: "none" }, max_output_tokens: MAX_OUTPUT_TOKENS)
+      post.body = request_body(sources)
       http = http_client
       @before_send&.call
       ::Timeout.timeout(REQUEST_TIMEOUT) { http.request(post) }
+    end
+
+    def request_body(sources)
+      payload = ConsultationPrompt.payload(@consultation, sources, FORMAT)
+      JSON.generate(
+        **payload, model: MODEL, store: false, reasoning: { effort: "none" }, max_output_tokens: MAX_OUTPUT_TOKENS
+      )
     end
 
     def http_client
@@ -107,7 +113,7 @@ class TextPolisher
       output = JSON.parse(text, symbolize_names: true)
       raise Error unless output in { items: Array => items, **nil }
 
-      SectionPlan.new(items)
+      SectionPlan.new(items, summary: @consultation.present?)
     end
   end
 end
