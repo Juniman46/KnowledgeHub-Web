@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 
 from playwright.sync_api import expect, sync_playwright
+from consultation_question import check_consultation_question
 from consultation_updates import check_consultation_updates
 
 TEAM = "キーワード検索のテスト用チーム"
@@ -218,5 +219,6 @@ if __name__ == "__main__":
             check_additional_category(page)
             check_helpful_reactions(page)
             check_consultation_updates(browser)
+            check_consultation_question(browser)
         finally:
             browser.close()

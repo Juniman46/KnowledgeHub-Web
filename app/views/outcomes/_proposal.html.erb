@@ -16,6 +16,8 @@
     <% end %>
     <p class="completion-tip"><%= studio_icon(:users) %>確定するとチームに共有されます。</p>
   <% else %>
+    <% original = @record.original_entry.displayed_version %>
+    <%= render "question", body: original.body, speaker: OutcomeSource.speaker(original), version_no: original.version_no %>
     <section class="completion-preview">
       <h2>
         チームに共有する内容
@@ -49,11 +51,6 @@
                             class: "publication-editor", readonly: true, hidden: text.blank? %>
         </section>
       <% end %>
-      <% original = @record.original_entry.displayed_version %>
-      <section class="completion-original">
-        <h3>参考にした相談の原文 · <%= OutcomeSource.speaker(original) %> · 第<%= original.version_no %>版</h3>
-        <p class="consultation-body"><%= original.body %></p>
-      </section>
     </details>
   <% end %>
   <div class="completion-stack completion-adopt">

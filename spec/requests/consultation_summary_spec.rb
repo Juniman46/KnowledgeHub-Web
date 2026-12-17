@@ -60,6 +60,24 @@ RSpec.describe "4人の発言を一段落にまとめた相談のAI要約", type
     expect(evidence.css("mark").map(&:text)).to eq([ schedule, allocation ])
   end
 
+  context "相談を訂正してから要約したとき" do
+    let(:body) { "今日のクラスは7人です。\nリングが7個必要です。" }
+    let(:record) do
+      super().tap { |item| item.original_entry.correct_body!(member: owner, body: body, base_version: 1) }
+    end
+
+    it "初期HTMLでは要約の直前に最新の相談全文を一度だけ表示する" do
+      document = page
+      question = document.at_css(".completion-question .consultation-body")
+      expect(question.text).to eq(body)
+      expect(question.ancestors("details")).to be_empty
+      expect(document.at_css(".completion-question button[hidden]")).to be_present
+      expect(document.at_css(".completion-question + .completion-preview > p").text).to eq(paragraph)
+      expect(document.text.scan(body).size).to eq(1)
+      expect(document.text).not_to include("今日のクラスにリングが7個必要です。")
+    end
+  end
+
   it "要約の署名が書き換えられたら完結しない" do
     adopt(preview_token: "x#{adoption.fetch(:preview_token)}")
     expect(response).to have_http_status(:unprocessable_content)
