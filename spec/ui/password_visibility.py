@@ -106,16 +106,29 @@ def check_account_forms(page):
     new_password = uuid4().hex
 
     page.goto(BASE_URL)
-    expect(page.get_by_role("heading", name="ナレハブ", exact=True)).to_be_visible()
+    brand = page.get_by_role("heading", name="ナレハブ", exact=True)
+    expect(brand).to_be_visible()
+    trademark = page.locator(".home-trademark")
+    expect(trademark).to_have_text("™\ufe0e")
+    expect(trademark).to_have_attribute("aria-hidden", "true")
     check_brand_icons(page)
     hero = page.get_by_role("img", name="ピラティスのリフォーマーの写真を囲む、チームの会話")
     hero.evaluate("img => img.decode()")
     for width in (320, 390, 1024):
         page.set_viewport_size({"width": width, "height": 844})
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), width
+        expect(trademark).to_be_visible()
+        logo = brand.bounding_box()
+        tm = trademark.bounding_box()
+        banner = hero.bounding_box()
+        gap = tm["x"] - (logo["x"] + logo["width"])
+        assert 0 <= gap < tm["width"], width
+        assert logo["y"] <= tm["y"] < logo["y"] + logo["height"] / 2, width
+        assert tm["x"] + tm["width"] <= banner["x"] + banner["width"], width
         expect(page.get_by_role("link", name="ログイン", exact=True)).to_be_visible()
     page.set_viewport_size({"width": 390, "height": 844})
     page.get_by_role("link", name="アカウントを作成", exact=True).click()
+    expect(trademark).to_have_count(0)
     check_public_information(page, "新規登録")
     check_new_password_hint(page, "パスワード")
     page.get_by_label("表示名", exact=True).fill("架空の利用者")
