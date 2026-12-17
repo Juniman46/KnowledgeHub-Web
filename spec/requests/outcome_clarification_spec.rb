@@ -49,7 +49,7 @@ RSpec.describe "「整う」の確認から一つの対応結果を掲載する"
     expect(page.css(".polish-clarify")).to be_empty
     expect(page.css(".completion-preview > p").map { |node| node.text.strip }).to eq([ paragraph ])
     expect(page.at_css("input[name='outcome[result_text]']")).to be_present
-    expect(page.at_css("textarea[name='outcome[body]']").text.strip).to eq(manual)
+    expect_collapsed_manual_draft
     expect(record.reload.outcome_entry).to be_nil
     texts = page.css("textarea[name='outcome[proposed_texts][]']").map { |node| node.text.strip }
     expect(texts).to eq(adopted)
@@ -147,6 +147,12 @@ RSpec.describe "「整う」の確認から一つの対応結果を掲載する"
     post resolve_team_record_outcome_path(team, record), params: {
       outcome: selection, review_token: value("review_token"), answers: choices
     }
+  end
+
+  def expect_collapsed_manual_draft
+    draft = page.at_css("details.completion-manual:not([open])")
+    expect(draft.at_css("summary").text).to eq("手入力の下書きに戻る")
+    expect(draft.at_css("textarea[name='outcome[body]']").text.strip).to eq(manual)
   end
 
   def expect_questions
