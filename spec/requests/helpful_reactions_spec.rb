@@ -27,10 +27,79 @@ RSpec.describe "対応結果と追記への「助かった」", type: :request d
     expect(response).to have_http_status(:see_other)
     follow_redirect!
     entries.each { |entry| expect_control(entry, count: 1, selected: true) }
+    expect(reaction_box(outcome).at_css("button").text.strip).to eq("助かったを取り消す")
     back = html.css("a").find { |link| link.text.strip == "チームの記録に戻る" }
     expect(back["href"]).to eq(team_records_path(team, filters.merge(anchor: "record_#{record.id}")))
     get back["href"]
     expect_total(record, 3)
+  end
+
+  it "一覧の対応結果に直接反応し、再送しても重複せず、追加・取消後は同じ絞り込みとカード位置に戻る" do
+    record.record_categories.create!(category: category, is_primary: true)
+    HelpfulReaction.create!(record_entry: outcome, membership: author)
+    HelpfulReaction.create!(record_entry: first_note, membership: reader)
+    location = team_records_path(team, filters.merge(anchor: "record_#{record.id}"))
+    get team_records_path(team, filters)
+    expect_control(outcome, count: 1, selected: false)
+    expect_control(first_note, count: 1, selected: true)
+    form = reaction_box(outcome).at_css("form")
+    expect(form["action"]).to eq(reaction_path(outcome, filters.merge(from: "list")))
+    expect { 2.times { post form["action"] } }.to change(HelpfulReaction, :count).by(1)
+    expect(response).to have_http_status(:see_other)
+    expect(response).to redirect_to(location)
+    follow_redirect!
+    expect_control(outcome, count: 2, selected: true)
+    expect_total(record, 3)
+    undo = reaction_box(outcome).at_css("form")
+    expect(undo.at_css("button").text.strip).to eq("取り消す")
+    expect(undo.at_css("input[name='_method']")["value"]).to eq("delete")
+    expect { 2.times { delete undo["action"] } }.to change(HelpfulReaction, :count).by(-1)
+    expect(response).to have_http_status(:see_other)
+    expect(response).to redirect_to(location)
+    follow_redirect!
+    expect_control(outcome, count: 1, selected: false)
+    expect_control(first_note, count: 1, selected: true)
+    expect_total(record, 2)
+  end
+
+  it "一覧で開いた追記にだけ反応し、対応結果と他の追記の状態を保つ" do
+    HelpfulReaction.create!(record_entry: outcome, membership: reader)
+    HelpfulReaction.create!(record_entry: second_note, membership: author)
+    path = reaction_path(first_note, from: "list")
+    get team_records_path(team)
+    form = html.at_css(".record-addenda #helpful_record_entry_#{first_note.id} form")
+    expect(form["action"]).to eq(path)
+    post form["action"]
+    expect(response).to redirect_to(team_records_path(team, anchor: "record_#{record.id}"))
+    follow_redirect!
+    expect_control(outcome, count: 1, selected: true)
+    expect_control(first_note, count: 1, selected: true)
+    expect_control(second_note, count: 1, selected: false)
+    expect_total(record, 3)
+  end
+
+  it "一覧のTurbo送信は同じカードの反応と合計だけを最新の内訳に差し替える" do
+    headers = { "ACCEPT" => "text/vnd.turbo-stream.html" }
+    path = reaction_path(outcome, filters.merge(from: "list"))
+    first_note
+    get team_records_path(team)
+    expect_control(first_note, count: 0, selected: false)
+    HelpfulReaction.create!(record_entry: first_note, membership: author)
+    post path, headers: headers
+    expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+    expect(html.css("turbo-stream").map { |stream| [ stream["action"], stream["target"] ] }).to contain_exactly(
+      [ "replace", "helpful_record_entry_#{outcome.id}" ],
+      [ "replace", "helpful_record_entry_#{first_note.id}" ],
+      [ "replace", "helpful_total_record_#{record.id}" ]
+    )
+    expect_control(outcome, count: 1, selected: true)
+    expect_control(first_note, count: 1, selected: false)
+    expect(reaction_box(outcome).at_css("form")["action"]).to eq(path)
+    expect(html.at_css(".record-helpful-total").text).to eq("助かった 合計2件")
+    delete path, headers: headers
+    expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+    expect_control(outcome, count: 0, selected: false)
+    expect(html.at_css(".record-helpful-total").text).to eq("助かった 合計1件")
   end
 
   it "同じ所属・同じ対象への重複をデータベースでも防ぐ" do
@@ -77,6 +146,8 @@ RSpec.describe "対応結果と追記への「助かった」", type: :request d
     ineligible.each { |entry| expect_hidden(reaction_path(entry)) }
     record.update!(status: "open")
     [ outcome, first_note ].each { |entry| expect_hidden(reaction_path(entry)) }
+    get team_records_path(team)
+    expect(html.css(".record-helpful")).to be_empty
     get team_record_path(team, record)
     expect(html.css(".record-helpful")).to be_empty
   end
@@ -137,7 +208,7 @@ RSpec.describe "対応結果と追記への「助かった」", type: :request d
   def expect_control(entry, count:, selected:)
     box = reaction_box(entry)
     expect(box.at_css(".record-helpful-count").text.strip).to eq("#{count}件")
-    expect(box.at_css("button").text.strip).to eq(selected ? "助かったを取り消す" : "助かった")
+    expect(box.at_css("button")["aria-label"]).to eq(selected ? "助かったを取り消す" : "助かった")
   end
 
   def expect_total(target, count)

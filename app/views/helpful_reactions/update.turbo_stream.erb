@@ -1,0 +1,6 @@
+<% @entries.each do |entry| %>
+  <%= turbo_stream.replace dom_id(entry, :helpful), partial: "records/helpful_reaction",
+                           locals: { record: @record, entry: entry, from_list: true } %>
+<% end %>
+<%= turbo_stream.replace dom_id(@record, :helpful_total), partial: "records/helpful_total",
+                         locals: { record: @record } %>

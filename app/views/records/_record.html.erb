@@ -23,13 +23,18 @@
   </div>
   <div class="record-footer">
     <% if record.completed? %>
-      <% if (outcome = record.outcome_entry) %>
-        <p class="record-entry-meta">
-          記録 <%= tag.time l(outcome.published_at.in_time_zone("Tokyo").to_date), datetime: outcome.published_at.iso8601 %>
-          · <%= outcome.author_signature %>
-        </p>
+      <div>
+        <% if (outcome = record.outcome_entry) %>
+          <p class="record-entry-meta">
+            記録 <%= tag.time l(outcome.published_at.in_time_zone("Tokyo").to_date), datetime: outcome.published_at.iso8601 %>
+            · <%= outcome.author_signature %>
+          </p>
+        <% end %>
+        <%= render "records/helpful_total", record: record %>
+      </div>
+      <% if outcome %>
+        <%= render "records/helpful_reaction", record: record, entry: outcome, from_list: true %>
       <% end %>
-      <p class="record-helpful-total">助かった 合計<%= @helpful_totals.fetch(record.id, 0) %>件</p>
     <% else %>
       <p class="record-pending">結果の記録待ち</p>
     <% end %>
@@ -46,7 +51,10 @@
             <%= tag.time l(addendum.published_at.in_time_zone("Tokyo").to_date), datetime: addendum.published_at.iso8601 %>
             <%= addendum.author_signature %>
           </p>
-          <p><%= addendum.latest_version&.body %></p>
+          <p class="record-addendum-body"><%= addendum.latest_version&.body %></p>
+          <% if record.completed? %>
+            <%= render "records/helpful_reaction", record: record, entry: addendum, from_list: true %>
+          <% end %>
         </div>
       <% end %>
     </details>
