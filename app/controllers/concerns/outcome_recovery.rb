@@ -44,7 +44,8 @@ module OutcomeRecovery
   end
 
   def recover_previous_proposal
-    return keep_edited_copy unless @proposal.matches_selection?(@selected_ids) && @proposal.current?(@source_options)
+    matches = @proposal.matches_selection?(@selected_ids, @result_input)
+    return keep_edited_copy unless matches && @proposal.current?(@source_options)
 
     @retained_proposal = true
   end

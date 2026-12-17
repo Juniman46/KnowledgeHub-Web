@@ -1,7 +1,7 @@
 class OutcomeProposal
   class Incomplete < StandardError; end
 
-  attr_reader :versions, :texts, :token, :display_order, :recorder_name, :result_text
+  attr_reader :versions, :texts, :token, :display_order, :recorder_name, :result_input, :proposed_result
 
   def self.selected_versions(record, selected_ids)
     versions = OutcomeSource.select_versions(record, selected_ids)
@@ -16,19 +16,21 @@ class OutcomeProposal
   end
 
   def self.polished(record, membership, versions, fields, order:)
-    token = OutcomeSource.issue(record, membership, versions, originals: false, order: order)
+    token = OutcomeSource.issue_polished(record, membership, versions,
+                                         order: order, result_input: fields[:result_input])
     new(versions, token, membership, fields: fields, order: order)
   end
 
   def self.restore(record, membership, fields)
     token = fields[:preview_token]
-    ids, originals, order = OutcomeSource.read(record, membership, token)
+    ids, originals, order, result_input = OutcomeSource.read(record, membership, token)
     versions = OutcomeSource.select_versions(record, ids, current: false)
     if originals.nil?
       originals = fields[:originals] == "1"
       token = OutcomeSource.issue(record, membership, versions, originals: originals)
     end
-    new(versions, token, membership, fields: originals ? nil : fields, order: order)
+    draft = fields.merge(result_input: result_input) unless originals
+    new(versions, token, membership, fields: draft, order: order)
   end
 
   def self.source_label(version, name = OutcomeSource.speaker(version))
@@ -44,7 +46,8 @@ class OutcomeProposal
     @display_order = order || versions.each_index.to_a
     @signatures = OutcomeSignatures.for_versions(versions)
     @recorder_name = @signatures.signature(membership.user.display_name, membership.id)
-    @result_text = fields&.[](:result_text)
+    @result_input = fields&.[](:result_input)
+    @proposed_result = fields[:proposed_result] if @result_input
   end
 
   def originals?
@@ -55,11 +58,13 @@ class OutcomeProposal
     versions.map(&:id)
   end
 
-  def verify_selection!(selected_ids)
-    raise OutcomeSource::InvalidSelection unless matches_selection?(selected_ids)
+  def verify_selection!(selected_ids, input)
+    raise OutcomeSource::InvalidSelection unless matches_selection?(selected_ids, input)
   end
 
-  def matches_selection?(selected_ids)
+  def matches_selection?(selected_ids, input)
+    return false unless originals? || result_input == input
+
     source_ids.map(&:to_s).sort == selected_ids.sort
   end
 
@@ -77,10 +82,12 @@ class OutcomeProposal
 
   def preview_body
     passages = display_order.map { |index| [ texts[index], speaker_at(index) ] }
-    OutcomeParagraph.compose([ [ result_text, recorder_name ], *passages ])
+    passages.unshift([ proposed_result, recorder_name ]) if result_input
+    OutcomeParagraph.compose(passages)
   end
 
   def body
+    raise Incomplete, "今回の対応・結果の掲載文を入力してください。" if result_input && proposed_result.blank?
     raise Incomplete, "各発言の掲載文を入力してください。" unless complete_texts?
     return preview_body unless originals?
 

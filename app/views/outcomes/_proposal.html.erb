@@ -24,23 +24,17 @@
     <noscript>編集した場合は、上の表示は変わりません。入力欄の内容を確かめてから完結してください。</noscript>
 
     <div class="completion-tools">
-      <details>
-        <summary>今回の結果を補う（任意）</summary>
-        <div class="completion-stack">
-          <details class="completion-reference">
-            <summary>相談の原文を見る</summary>
-            <p class="consultation-body"><%= @record.original_entry.displayed_version&.body %></p>
-          </details>
-          <%= form.label :result_text, "今回の結果（#{@proposal.recorder_name}）" %>
-          <%= form.text_field :result_text, value: @proposal.result_text, placeholder: "実際に試したことと結果を一言で",
-                              aria: { describedby: "result-hint" },
-                              data: { outcome_target: "editor", speaker: @proposal.recorder_name,
-                                      action: "input->outcome#refresh" } %>
-          <p class="completion-caption" id="result-hint">あなたの名前を添えて文章の先頭に追加します。AIには送りません。</p>
-        </div>
-      </details>
-      <details <%= "open" if @proposal.versions.size != @proposal.texts.size || @proposal.texts.any?(&:blank?) %>>
+      <% incomplete = @proposal.versions.size != @proposal.texts.size || @proposal.texts.any?(&:blank?) %>
+      <details <%= "open" if incomplete || (@proposal.result_input && @proposal.proposed_result.blank?) %>>
         <summary>掲載文を編集する</summary>
+        <% if @proposal.result_input %>
+          <div class="completion-edit">
+            <h3><%= form.label :proposed_result, "今回の対応・結果（#{@proposal.recorder_name}）" %></h3>
+            <%= form.text_area :proposed_result, value: @proposal.proposed_result, rows: 3, class: "publication-editor",
+                               data: { outcome_target: "result", speaker: @proposal.recorder_name,
+                                       action: "change->outcome#refresh" } %>
+          </div>
+        <% end %>
         <% @proposal.versions.each_with_index do |version, index| %>
           <% editor_id = "outcome_proposal_#{version.id}" %>
           <div class="completion-edit">
@@ -53,13 +47,23 @@
         <% end %>
       </details>
       <details>
-        <summary>選んだ発言の原文を見る</summary>
+        <summary><%= @proposal.result_input ? "掲載案に使った原文を見る" : "選んだ発言の原文を見る" %></summary>
+        <% if @proposal.result_input %>
+          <div class="completion-original">
+            <p class="completion-caption">今回の対応・結果（<%= @proposal.recorder_name %>）</p>
+            <p class="consultation-body"><%= @proposal.result_input %></p>
+          </div>
+        <% end %>
         <% @proposal.versions.each do |version| %>
           <div class="completion-original">
             <p class="completion-caption"><%= @proposal.label_for(version) %> · 第<%= version.version_no %>版</p>
             <p class="consultation-body"><%= version.body %></p>
           </div>
         <% end %>
+      </details>
+      <details>
+        <summary>相談の原文を見る</summary>
+        <p class="consultation-body"><%= @record.original_entry.displayed_version&.body %></p>
       </details>
     </div>
   <% end %>

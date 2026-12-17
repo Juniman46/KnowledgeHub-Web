@@ -8,7 +8,7 @@
   <%= form_with model: @form || false, scope: @record ? :outcome : :direct_share, url: url, data: { turbo: false } do |f| %>
     <%= hidden_field_tag :review_token, @review_token %>
     <% if @record %>
-      <% %i[body reply_review result_text preview_token].each do |field| %>
+      <% %i[body reply_review result_input proposed_result preview_token].each do |field| %>
         <%= f.hidden_field field, value: @fields[field] if @fields[field] %>
       <% end %>
       <% %i[source_version_ids additional_category_ids proposed_texts].each do |field| %>

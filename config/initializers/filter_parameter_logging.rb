@@ -6,5 +6,5 @@
 Rails.application.config.filter_parameters += %i[
   passw email secret token _key crypt salt certificate otp ssn cvv cvc progress_note.body
   confirmation direct_share.body outcome.body proposed_texts proposal_body authorization
-  result_text answers supplements
+  result_text result_input proposed_result answers supplements
 ]

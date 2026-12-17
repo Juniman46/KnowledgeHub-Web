@@ -3,14 +3,14 @@
   <% if local_assigns[:preserve] %>
     <p>この控えは確定に使えません。最新の発言を選び直して掲載文を確認してください。</p>
     <%= hidden_field_tag "outcome[preview_token]", proposal.token %>
-    <%= hidden_field_tag "outcome[result_text]", proposal.result_text if proposal.result_text.present? %>
+    <%= hidden_field_tag "outcome[proposed_result]", proposal.proposed_result if proposal.proposed_result.present? %>
     <% proposal.texts.each do |text| %>
       <%= hidden_field_tag "outcome[proposed_texts][]", text, id: nil %>
     <% end %>
   <% end %>
-  <% if proposal.result_text.present? %>
-    <h3>今回の結果（<%= proposal.recorder_name %>）</h3>
-    <%= formatted_outcome_body(proposal.result_text) %>
+  <% if proposal.proposed_result.present? %>
+    <h3>今回の対応・結果（<%= proposal.recorder_name %>）</h3>
+    <%= formatted_outcome_body(proposal.proposed_result) %>
   <% end %>
   <% proposal.versions.zip(proposal.texts).each do |version, text| %>
     <h3><%= proposal.label_for(version) %></h3>

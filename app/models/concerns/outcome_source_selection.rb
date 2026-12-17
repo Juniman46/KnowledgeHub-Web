@@ -18,17 +18,24 @@ module OutcomeSourceSelection
     versions
   end
 
-  def issue(record, membership, versions, originals:, order: nil)
-    selection = [ versions.map(&:id), originals ]
-    selection << order if order
+  def issue(record, membership, versions, originals:)
+    verifier.generate([ versions.map(&:id), originals ], purpose: source_purpose(record, membership))
+  end
+
+  def issue_polished(record, membership, versions, order:, result_input:)
+    selection = [ versions.map(&:id), false, order, result_input ]
     verifier.generate(selection, purpose: source_purpose(record, membership))
   end
 
   def read(record, membership, token)
     selection = verifier.verified(token, purpose: source_purpose(record, membership)) if token.is_a?(String)
+    decode_selection(selection)
+  end
+
+  def decode_selection(selection)
     case selection
-    in [ Array => ids, false, Array => order ] if ids.present? && order.sort == ids.each_index.to_a
-      [ ids, false, order ]
+    in [ Array => ids, false, Array => order, *extra ] if ids.present? && order.sort == ids.each_index.to_a
+      [ ids, false, order, *extra ]
     in [ Array => ids, true | false ] if ids.present? then selection
     in Array => ids if ids.present? && ids.all?(Integer)
       [ ids, nil ]
@@ -36,6 +43,8 @@ module OutcomeSourceSelection
       raise OutcomeSource::InvalidSelection
     end
   end
+
+  private :decode_selection
 
   def speaker(version)
     version.correction_author_name.presence || version.entry.author_name

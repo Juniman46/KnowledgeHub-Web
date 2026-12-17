@@ -168,22 +168,13 @@
 }
 .completion-tools > details + details { border-top: 1px solid var(--line); }
 .completion-tools > details > summary { font-weight: 600; }
-.completion-tools .completion-stack { gap: .5rem; padding-bottom: .875rem; }
-.completion-tools :is(.completion-stack > label, h3) { color: var(--pine); font-size: .9375rem; }
-.completion-tools input[type="text"] {
-  min-width: 0;
-  width: 100%;
-  padding: .7rem;
-  border: 1px solid #719a7c;
-  border-radius: .75rem;
-  color: var(--ink);
-  background: white;
+.completion-tools h3 { color: var(--pine); font-size: .9375rem; }
+.completion-result {
+  display: grid;
+  gap: .4rem;
+  padding-block: .35rem;
 }
-.completion-reference {
-  padding-inline: .875rem;
-  border-radius: .75rem;
-  background: var(--sage);
-  font-size: .9375rem;
-}
-.completion-reference p, .completion-edit, .completion-original { padding-bottom: .875rem; }
+.completion-result label { color: var(--pine); font-size: 1.0625rem; font-weight: 700; }
+.completion-result textarea { font-size: 1rem; }
+.completion-edit, .completion-original { padding-bottom: .875rem; }
 .completion-edit h3, .completion-original .completion-caption { margin-bottom: .35rem; }

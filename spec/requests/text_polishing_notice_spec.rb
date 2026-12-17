@@ -45,16 +45,28 @@ RSpec.describe "「整う」の送信前の案内", type: :request do
       get share_team_records_path(team)
 
       expect_active_notice("入力した対応結果の本文だけ")
+      expect(page.at_css("#polish-hint").text).not_to include("今回の対応・結果")
       expect(page.at_css(".polish-safety").text).to include("押すと、入力した対応結果の文章を整えます。")
     end
 
-    it "相談完結では押したときだけ選択した発言本文が対象になると案内する" do
+    it "相談完結では選んだ発言と任意入力が送信対象であることをボタンのそばに表示する" do
       open_consultation
 
-      expect_active_notice("選んだ発言の本文だけ")
-      expect(page.at_css(".polish-info").text).to include("選んだ本文だけをOpenAIに送信します。")
+      target = "選んだ発言の本文と、入力した「今回の対応・結果」"
+      expect_active_notice(target)
+      expect(page.at_css(".polish-info").text).to include("#{target}をOpenAIに送信します。")
       explanation = page.at_css("#polish-hint .polish-safety span")
       expect(explanation.children.map(&:text)).to eq([ "押すと、選んだ本文を合わせて文章を整えます。", "", "個人情報は含めないでください" ])
+    end
+
+    it "相談完結では空欄時の動作、送らない内容、原文だけで掲載するときの違いを案内する" do
+      open_consultation
+
+      expect(page.at_css("#polish-hint details").text).to include(
+        "「今回の対応・結果」が空欄なら、選んだ発言の本文だけを送ります",
+        "相談の原文、手入力で完結するための下書き、確認画面での回答は送りません",
+        "「選んだ原文を使う」場合は、選んだ発言だけを掲載し、「今回の対応・結果」は含めません"
+      )
     end
   end
 

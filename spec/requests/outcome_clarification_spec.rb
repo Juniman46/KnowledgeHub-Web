@@ -48,22 +48,22 @@ RSpec.describe "「整う」の確認から一つの対応結果を掲載する"
     expect(response).to have_http_status(:ok)
     expect(page.css(".polish-clarify")).to be_empty
     expect(page.css(".completion-preview > p").map { |node| node.text.strip }).to eq([ paragraph ])
-    expect(page.at_css("input[name='outcome[result_text]']")).to be_present
+    expect(page.css("[name='outcome[result_text]'], [name='outcome[proposed_result]']")).to be_empty
+    expect(page.text).not_to include("今回の結果を補う")
     expect_collapsed_manual_draft
     expect(record.reload.outcome_entry).to be_nil
     texts = page.css("textarea[name='outcome[proposed_texts][]']").map { |node| node.text.strip }
     expect(texts).to eq(adopted)
 
-    result = "時計の時刻を合わせました。"
     final = fields.merge(adopt: "1", preview_token: value("outcome[preview_token]"),
-                         proposed_texts: texts, result_text: result)
+                         proposed_texts: texts, result_text: "古い入力欄からの追記です。")
     2.times do
       post team_record_outcome_path(team, record), params: { outcome: final }
       expect(response).to have_http_status(:see_other)
     end
     expect(record.reload.status).to eq("completed")
     outcome = record.record_entries.where(kind: "outcome").sole
-    expect(outcome.entry_versions.sole.body).to eq(result + paragraph)
+    expect(outcome.entry_versions.sole.body).to eq(paragraph)
     expect_sources(outcome)
   end
 

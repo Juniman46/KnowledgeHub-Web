@@ -5,7 +5,7 @@ function inline(value) {
 }
 
 export default class extends Controller {
-  static targets = ["source", "count", "editor", "preview"]
+  static targets = ["source", "count", "editor", "preview", "result"]
 
   connect() {
     this.count()
@@ -22,9 +22,11 @@ export default class extends Controller {
   // Mirror OutcomeParagraph.compose without changing the source fields or their order.
   refresh() {
     const order = JSON.parse(this.previewTarget.dataset.displayOrder)
-    const [result, ...sources] = this.editorTargets
+    const sources = this.editorTargets
+    const passages = order.map(index => sources[index])
+    if (this.hasResultTarget) passages.unshift(this.resultTarget)
     const authorsByText = new Map()
-    for (const field of [result, ...order.map(index => sources[index])]) {
+    for (const field of passages) {
       const text = inline(field.value)
       if (!text) continue
 

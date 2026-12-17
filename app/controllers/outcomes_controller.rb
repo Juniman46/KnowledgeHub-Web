@@ -23,7 +23,7 @@ class OutcomesController < TeamAccessController
       return present_proposal
     end
 
-    @review = TextPolisher.review(texts: @versions.map(&:body), membership: @membership, consultation: @record)
+    @review = polishing.review
     return head :not_found unless refresh_completion?
 
     @versions = ApplicationRecord.uncached { OutcomeProposal.selected_versions(@record, @selected_ids) }
@@ -60,19 +60,20 @@ class OutcomesController < TeamAccessController
     completion.present?
   end
 
+  def polishing
+    ConsultationPolishing.new(@record, @membership, @versions, @result_input)
+  end
+
   def review_context
-    [ "consultation", @membership.id, @record.id, @versions.map(&:id) ]
+    polishing.context
   end
 
   def review_speakers
-    labels = OutcomeSignatures.for_versions(@versions)
-    @versions.map { |version| labels.speaker(version) }
+    polishing.speakers
   end
 
   def present_polished(texts)
-    fields = { proposed_texts: texts, result_text: @fields[:result_text] }
-    order = @review.display_order(@versions)
-    @proposal = OutcomeProposal.polished(@record, @membership, @versions, fields, order: order)
+    @proposal = polishing.proposal(@review, texts)
     present_proposal
   end
 
@@ -94,20 +95,22 @@ class OutcomesController < TeamAccessController
     fields = params[:outcome]
     return {} unless fields.is_a?(ActionController::Parameters)
 
-    fields.permit(:body, :result_text, :reply_review, :use_sources, :originals, :preview_token, :adopt,
+    fields.permit(:body, :result_input, :proposed_result, :reply_review, :use_sources, :originals,
+                  :preview_token, :adopt,
                   additional_category_ids: [], source_version_ids: [], proposed_texts: [])
   end
 
   def read_input
     @fields = outcome_fields
     @body = @fields[:body]
+    @result_input = @fields[:result_input].to_s.gsub(/\r\n?/, "\n").presence
     @additional_category_ids = @fields[:additional_category_ids]
     @selected_ids = Array(@fields[:source_version_ids]).map(&:to_s)
     @reply_review = @fields[:reply_review]
   end
 
   def complete_outcome
-    @proposal&.verify_selection!(@selected_ids)
+    @proposal&.verify_selection!(@selected_ids, @result_input)
     @record.complete_consultation!(membership: @membership, body: @body,
                                    additional_category_ids: @additional_category_ids,
                                    reply_review: @reply_review, proposal: @proposal)
