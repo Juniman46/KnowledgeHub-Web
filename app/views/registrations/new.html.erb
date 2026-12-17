@@ -28,7 +28,7 @@
       <%= render "shared/password_field", form: form, field: :password, label: "パスワード",
             input_options: { autocomplete: "new-password", minlength: User::MINIMUM_PASSWORD_LENGTH,
                              aria: { describedby: "password-hint", invalid: @user.errors.include?(:password) } } %>
-      <small id="password-hint"><%= User::MINIMUM_PASSWORD_LENGTH %>文字以上で入力してください。</small>
+      <%= render "shared/new_password_hint", hint_id: "password-hint" %>
     </div>
 
     <p>登録前に、利用規約とプライバシーポリシーをご確認ください。</p>
