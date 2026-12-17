@@ -10,6 +10,7 @@ RSpec.describe TextPolisher, "実API検証の分類を再構築した固定応�
   end
 
   # 実APIの応答全体は保存していないため、事例1〜4の固定応答は報告済みの分類から再構築した。
+  # 当時の挙動を確認するため、書き直しは空にして原文を使う。
 
   it "事例1の改善しなかった対応、窓口の判明、未交換を順番どおりに掲載する" do
     tried_then_failed = "受付のラベルプリンターの文字がかすれるのでテープを入れ直したけど直りませんでした。"
@@ -120,7 +121,11 @@ RSpec.describe TextPolisher, "実API検証の分類を再構築した固定応�
 
   def indexed_parts(sources, key)
     sources.map.with_index do |parts, source_index|
-      values = parts.map.with_index { |value, part_index| { part_index: part_index, key => value } }
+      values = parts.map.with_index do |value, part_index|
+        part = { part_index: part_index, key => value }
+        part[:rewrite] = "" if key == :headings
+        part
+      end
       { source_index: source_index, parts: values }
     end
   end

@@ -66,6 +66,33 @@ RSpec.describe "原文と「整う」の掲載案を見比べて保存する", t
       let(:memo) { publish(record, owner, "progress", "購入店からの回答を待っています。") }
       let(:structured) { [ "■ 提案・助言\n#{reply_body}", "■ 現在の状況\n#{memo_body}" ] }
 
+      it "訂正した返信と対応メモの書き直しを発言ごとに確認し、採用後も原文・版・発言者を保つ" do
+        originals = [ "受付でケーブルを確認した。", "購入店に問い合わせたら、交換窓口が分かった。" ]
+        reply.correct_body!(member: colleague, body: originals.first, base_version: 1)
+        progress = publish(record, owner, "progress", originals.last)
+        selected = [ reply.reload.latest_version.id, progress.latest_version.id ]
+        fields = outcome_input.merge(source_version_ids: selected.reverse)
+        rewrites = [ [ "受付でケーブルを確認しました。" ], [ "購入店に問い合わせたところ、交換窓口が分かりました。" ] ]
+        items = classification_items([ [ %w[tried] ], [ %w[tried found] ] ], rewrites: rewrites)
+        stub_openai_response(originals, items)
+
+        expect { preview_outcome(fields) }.not_to change(OutcomeSource, :count)
+        expect(response).to have_http_status(:ok)
+        texts = textarea_values("outcome[proposed_texts][]")
+        expect(texts).to eq([ "■ 試したこと\n#{rewrites[0][0]}", "■ 試したこと・分かったこと\n#{rewrites[1][0]}" ])
+        expect(page.text).to include(*originals)
+        complete(fields.merge(adopt: "1", preview_token: value("outcome[preview_token]"), proposed_texts: texts))
+        expect(response).to have_http_status(:see_other)
+
+        outcome = record.reload.outcome_entry
+        expect(outcome.published_version.body).to eq("ミナ（仲間の返信）\n#{texts.first}\n\nユイ（対応メモ）\n#{texts.last}")
+        sources = outcome.outcome_sources.order(:position)
+        expect(sources.pluck(:source_version_id, :speaker_name, :adopted_text)).to eq(selected.zip(%w[ミナ ユイ], texts))
+        saved_versions = sources.map(&:source_version)
+        expect(saved_versions.map(&:body)).to eq(originals)
+        expect(saved_versions.map(&:version_no)).to eq([ 2, 1 ])
+      end
+
       it "発言順に分類し、本人の編集、採用時の版、保存後の見出しと署名を保持する" do
         add_unselected_material
         fields = outcome_input.merge(source_version_ids: versions.reverse)
@@ -382,6 +409,30 @@ RSpec.describe "原文と「整う」の掲載案を見比べて保存する", t
     let(:proposal) { manual.sub("問い合わせて", "問い合わせて、") }
     let(:edited) { "購入店に交換窓口を教わりました。部品はまだ交換していません。" }
 
+    it "AIが整えた文章と変更不要な文を並べ、本人が採用するまで保存せず原文も残す" do
+      parts = [ "購入店に問い合わせたら、交換窓口が分かった。", "窓口からの回答を待っています。" ]
+      fields = share_input.merge(body: parts.join)
+      rewrite = "購入店に問い合わせたところ、交換窓口が分かりました。"
+      items = classification_items([ [ %w[tried found], %w[status] ] ], rewrites: [ [ rewrite, "" ] ])
+      stub_openai_response([ parts.join ], items, expected_parts: [ parts ])
+
+      preview_share(fields)
+      expect(response).to have_http_status(:ok)
+      expect(page.at_css(".consultation-body").text).to eq(parts.join)
+      proposal = textarea_values("proposal_body").sole
+      expect(proposal).to eq("■ 試したこと・分かったこと\n#{rewrite}\n\n■ 現在の状況\n#{parts.last}")
+      confirm_share(fields, use_proposal: "1", proposal_body: proposal, source_token: value("source_token"))
+      expect(team.records).to be_empty
+      publish_share(value("confirmation"))
+      expect(response).to have_http_status(:see_other)
+
+      record = team.records.sole
+      original = record.original_entry.published_version
+      expect(original).to have_attributes(body: parts.join, version_no: 1)
+      expect(record.outcome_entry.published_version.body).to eq(proposal)
+      expect(record.outcome_entry.outcome_sources.sole).to have_attributes(source_version: original, speaker_name: "ユイ")
+    end
+
     it "Responses APIの固定応答で交換状況が未記載のまま共有できる" do
       source = "購入店に問い合わせて交換窓口が分かった"
       proposed = "■ 試したこと・分かったこと\n#{source}"
@@ -515,7 +566,8 @@ RSpec.describe "原文と「整う」の掲載案を見比べて保存する", t
     }.each do |scenario, (source, proposed)|
       it "固定応答が#{scenario}したら掲載案を出さず、再送しても原文1件を共有する" do
         fields = share_input.merge(body: source)
-        invented = [ { source_index: 0, parts: [ { part_index: 0, headings: %w[status], text: proposed } ] } ]
+        part = { part_index: 0, headings: %w[status], rewrite: "", text: proposed }
+        invented = [ { source_index: 0, parts: [ part ] } ]
         stub_openai_response([ source ], invented)
 
         preview_share(fields)
@@ -662,8 +714,12 @@ RSpec.describe "原文と「整う」の掲載案を見比べて保存する", t
     response
   end
 
-  def classification_items(sources)
-    wire_items(sources, :headings)
+  def classification_items(sources, rewrites: nil)
+    wire_items(sources, :headings).each_with_index do |item, index|
+      item.fetch(:parts).each_with_index do |part, position|
+        part[:rewrite] = rewrites ? rewrites.fetch(index).fetch(position) : ""
+      end
+    end
   end
 
   def wire_items(sources, part_key)

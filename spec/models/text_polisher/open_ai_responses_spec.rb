@@ -17,7 +17,7 @@ RSpec.describe TextPolisher::OpenAiResponses do
   end
 
   it "番号付きの原文だけを送り、分類の固定応答から元の順番で掲載案を組み立てる" do
-    response = api_response([ 0, 1 ])
+    response = api_response
     expect(http).to receive(:request).once do |request|
       payload = JSON.parse(request.body, symbolize_names: true)
       expect_api_settings(payload)
@@ -28,16 +28,28 @@ RSpec.describe TextPolisher::OpenAiResponses do
     expect(TextPolisher.generate(texts: sources)).to eq(proposals)
   end
 
+  it "書き直した文を掲載案に使い、同じ発言の書き直しが空の文は原文を残す" do
+    original = "購入店に問い合わせたら、交換窓口が分かった。"
+    rewrite = "購入店に問い合わせたところ、交換窓口が分かりました。"
+    pending = "部品はまだ交換していません。"
+    items = classified_items([ 0, 1 ])
+    items.first[:parts].first.merge!(headings: %w[tried found], rewrite: rewrite)
+    expect(http).to receive(:request).once.and_return(api_response(items))
+
+    result = TextPolisher.generate(texts: [ original + pending, sources.last ])
+    expect(result).to eq([ "■ 試したこと・分かったこと\n#{rewrite}\n\n■ 現在の状況\n#{pending}", proposals.last ])
+  end
+
   { "逆順" => [ 1, 0 ], "番号重複" => [ 0, 0 ], "未知の番号" => [ 0, 2 ] }.each do |problem, indices|
     it "件数が合っていても#{problem}の応答を採用しない" do
-      expect(http).to receive(:request).and_return(api_response(indices))
+      expect(http).to receive(:request).and_return(api_response(classified_items(indices)))
 
       expect { TextPolisher.generate(texts: sources) }.to raise_error(TextPolisher::Error)
     end
   end
 
   it "出力上限で途中終了した応答は分類が読めても採用しない" do
-    response = api_response([ 0, 1 ], status: "incomplete", incomplete_details: { reason: "max_output_tokens" })
+    response = api_response(status: "incomplete", incomplete_details: { reason: "max_output_tokens" })
     expect(http).to receive(:request).and_return(response)
 
     expect { TextPolisher.generate(texts: sources) }.to raise_error(TextPolisher::Error)
@@ -56,7 +68,7 @@ RSpec.describe TextPolisher::OpenAiResponses do
 
   it "拒否を掲載案にしない" do
     refusal = { type: "refusal", refusal: "固定の拒否応答" }
-    expect(http).to receive(:request).and_return(api_response([ 0, 1 ], content: refusal))
+    expect(http).to receive(:request).and_return(api_response(content: refusal))
 
     expect { TextPolisher.generate(texts: sources) }.to raise_error(TextPolisher::Error)
   end
@@ -79,18 +91,19 @@ RSpec.describe TextPolisher::OpenAiResponses do
 
   def expect_api_settings(payload)
     expect(payload).to include(
-      model: "gpt-6-luna", store: false, max_output_tokens: 1024, reasoning: { effort: "none" }
+      model: "gpt-6-luna", store: false, max_output_tokens: 4096, reasoning: { effort: "none" }
     )
     format = payload.dig(:text, :format)
     expect(format).to include(type: "json_schema", strict: true)
-    expect_classification_schema(format)
+    expect_proposal_schema(format)
     expect(http.max_retries).to eq(0)
   end
 
-  def expect_classification_schema(format)
+  def expect_proposal_schema(format)
     part = format.dig(:schema, :properties, :items, :items, :properties, :parts, :items)
-    expect(part).to include(required: %w[part_index headings], additionalProperties: false)
-    expect(part.fetch(:properties).keys).to contain_exactly(:part_index, :headings)
+    expect(part).to include(required: contain_exactly("part_index", "headings", "rewrite"), additionalProperties: false)
+    expect(part.fetch(:properties).keys).to contain_exactly(:part_index, :headings, :rewrite)
+    expect(part.dig(:properties, :rewrite, :type)).to eq("string")
   end
 
   def expect_parts_only(payload)
@@ -102,8 +115,8 @@ RSpec.describe TextPolisher::OpenAiResponses do
     expect(JSON.parse(payload.fetch(:input), symbolize_names: true)).to eq(expected_sources)
   end
 
-  def api_response(indices, status: "completed", incomplete_details: nil, content: nil)
-    content ||= { type: "output_text", text: { items: classified_items(indices) }.to_json }
+  def api_response(items = classified_items([ 0, 1 ]), status: "completed", incomplete_details: nil, content: nil)
+    content ||= { type: "output_text", text: { items: items }.to_json }
     response = Net::HTTPOK.new("1.1", "200", "OK")
     allow(response).to receive(:body).and_return({
       status: status, incomplete_details: incomplete_details,
@@ -114,7 +127,9 @@ RSpec.describe TextPolisher::OpenAiResponses do
 
   def classified_items(indices)
     indices.zip([ %w[found status], %w[status] ]).map do |source_index, headings|
-      parts = headings.map.with_index { |heading, part_index| { part_index: part_index, headings: [ heading ] } }
+      parts = headings.map.with_index do |heading, part_index|
+        { part_index: part_index, headings: [ heading ], rewrite: "" }
+      end
       { source_index: source_index, parts: parts }
     end
   end

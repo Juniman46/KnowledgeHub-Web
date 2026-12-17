@@ -340,7 +340,7 @@ RSpec.describe "利用枠の確定後に相談完結の権限を確認する", t
   end
 
   def fixed_response
-    items = [ { source_index: 0, parts: [ { part_index: 0, headings: [ "tried" ] } ] } ]
+    items = [ { source_index: 0, parts: [ { part_index: 0, headings: [ "tried" ], rewrite: "" } ] } ]
     content = [ { type: "output_text", text: { items: items }.to_json } ]
     payload = { status: "completed", output: [ { type: "message", role: "assistant", content: content } ] }
     Net::HTTPOK.new("1.1", "200", "OK").tap { |reply| allow(reply).to receive(:body).and_return(payload.to_json) }

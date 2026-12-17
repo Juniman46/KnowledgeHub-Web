@@ -152,8 +152,23 @@ RSpec.describe TextPolisher::SectionPlan do
     end
   end
 
+  {
+    "書き直しが欠落している" => {},
+    "書き直しがnullになっている" => { rewrite: nil },
+    "書き直しが配列になっている" => { rewrite: [ "点検しました。" ] },
+    "余分な発言者情報が含まれる" => { rewrite: "点検しました。", speaker: "別の人" }
+  }.each do |problem, fields|
+    it "後続の文で#{problem}場合は応答全体を拒否する" do
+      source = item(0, [ "tried" ])
+      source[:parts] << { part_index: 1, headings: [ "tried" ] }.merge(fields)
+      plan = described_class.new([ source ])
+
+      expect { plan.render([ "電池を外しました。点検しました。" ]) }.to raise_error(TextPolisher::Error)
+    end
+  end
+
   def item(index, *labels)
-    parts = labels.map.with_index { |headings, part_index| { part_index: part_index, headings: headings } }
+    parts = labels.map.with_index { |headings, part_index| { part_index: part_index, headings: headings, rewrite: "" } }
     { source_index: index, parts: parts }
   end
 end
