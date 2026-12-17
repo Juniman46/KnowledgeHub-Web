@@ -1,0 +1,37 @@
+<p class="polish-clarify-intro">
+  回答を反映して、一つの文章にまとめます。回答はAIに送信しません。
+</p>
+<% questions.group_by(&:location).each do |part, group| %>
+  <% source_id = "polish-source-#{part.join("-")}" %>
+  <section class="polish-clarify">
+    <div id="<%= source_id %>" class="polish-excerpt">
+      <strong><%= speakers.fetch(group.first.source_index) %>の原文</strong>
+      <p class="consultation-body"><%= group.first.original %></p>
+    </div>
+    <% group.each do |question| %>
+      <% key = question.key %>
+      <fieldset aria-describedby="<%= source_id %>">
+        <legend><%= question.prompt %></legend>
+        <div class="polish-options">
+          <% question.options.each_with_index do |(value, label), option_index| %>
+            <label>
+              <%= radio_button_tag "answers[#{key}]", value, answers[key] == value,
+                                   id: "answer-#{key}-#{option_index}", required: true %>
+              <span><%= label %></span>
+            </label>
+          <% end %>
+        </div>
+        <% if question.options.key?("custom") %>
+          <div class="polish-supplement">
+            <label for="supplement-<%= key %>">
+              <%= key.end_with?("_actor") ? "担当した人の役割" : "対象" %>（30文字以内）
+            </label>
+            <%= text_field_tag "supplements[#{key}]", supplements[key], id: "supplement-#{key}",
+                               maxlength: 30, autocomplete: "off", aria: { describedby: "privacy-#{key}" } %>
+            <p id="privacy-<%= key %>">個人名や連絡先は入力しないでください。</p>
+          </div>
+        <% end %>
+      </fieldset>
+    <% end %>
+  </section>
+<% end %>

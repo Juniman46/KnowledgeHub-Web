@@ -137,49 +137,53 @@
   white-space: nowrap;
 }
 .completion-brand .studio-icon { color: var(--gold); width: .8em; }
-.completion-switch:not([hidden]) {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-radius: .75rem;
-  background: var(--sage);
-}
-.completion-switch button {
-  min-height: 3rem;
-  border: 0;
-  border-radius: .75rem;
-  background: transparent;
-  color: var(--pine);
-  font-weight: 700;
-  cursor: pointer;
-}
-.completion-switch [aria-pressed="true"] { background: var(--green); color: #fff; }
 .completion-card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   gap: .6rem;
-  align-items: center;
 }
 .completion-card h3 { font-size: 1.0625rem; }
-.completion-card > :not(h3, button) { grid-column: 1 / -1; }
 .completion-card label { font-size: .875rem; color: var(--pine); font-weight: 600; }
-.completion-card .publication-editor { field-sizing: content; min-height: 6rem; max-height: 24rem; }
-.completion-preview .record-text-heading { color: var(--green); }
-.completion-edit {
-  min-height: 2.75rem;
-  align-items: center;
-  gap: .25rem;
-  padding-inline: .2rem;
-  color: var(--green);
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  text-underline-offset: .2em;
-  text-decoration: underline;
+.completion-page .publication-editor { field-sizing: content; min-height: 6rem; max-height: 24rem; }
+
+/* The published result is one paragraph. Editing and source details stay secondary. */
+.completion-preview {
+  border: 1px solid #a6c5a7;
+  border-radius: var(--radius);
+  background: white;
+  overflow: hidden;
 }
-.completion-page :is(.completion-edit, .completion-preview),
-.completion-page [data-reading="draft"] .completion-original,
-.completion-page [data-reading="draft"] .is-preview > :is(label, textarea),
-.completion-page [data-reading="original"] .completion-card > :is(label, textarea),
-.completion-page [data-reading="original"] .completion-adopt { display: none; }
-.completion-page [data-reading="draft"] .is-preview .completion-edit { display: flex; }
-.completion-page [data-reading="draft"] .is-preview .completion-preview { display: block; }
+.completion-preview h2 {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .75rem .9rem;
+  font-size: clamp(.875rem, 4vw, 1rem);
+  background: var(--sage);
+}
+.completion-preview .consultation-body {
+  padding: 1rem;
+  line-height: 1.85;
+  font-size: 1.0625rem;
+}
+.completion-tools > details + details { border-top: 1px solid var(--line); }
+.completion-tools > details > summary { font-weight: 600; }
+.completion-tools .completion-stack { gap: .5rem; padding-bottom: .875rem; }
+.completion-tools :is(.completion-stack > label, h3) { color: var(--pine); font-size: .9375rem; }
+.completion-tools input[type="text"] {
+  min-width: 0;
+  width: 100%;
+  padding: .7rem;
+  border: 1px solid #719a7c;
+  border-radius: .75rem;
+  color: var(--ink);
+  background: white;
+}
+.completion-reference {
+  padding-inline: .875rem;
+  border-radius: .75rem;
+  background: var(--sage);
+  font-size: .9375rem;
+}
+.completion-reference p, .completion-edit, .completion-original { padding-bottom: .875rem; }
+.completion-edit h3, .completion-original .completion-caption { margin-bottom: .35rem; }

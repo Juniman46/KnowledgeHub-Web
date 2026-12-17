@@ -49,7 +49,7 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
 
     post_direct(fields)
     expect(response).to have_http_status(:ok)
-    expect(page.at_css("textarea[name='proposal_body']").text.strip).to eq("■ 試したこと\n#{body}")
+    expect(page.at_css("textarea[name='proposal_body']").text.strip).to eq(body)
     edited = "予備端末に変更しました。"
     post confirm_share_team_records_path(team), params: {
       direct_share: fields, use_proposal: "1", proposal_body: edited, source_token: input_value("source_token")
@@ -80,14 +80,13 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
 
     post_outcome(record, fields, group: other_team)
     expect(response).to have_http_status(:ok)
-    proposal = "■ 試したこと\n#{body}"
-    expect(page.at_css("textarea[name='outcome[proposed_texts][]']").text.strip).to eq(proposal)
+    expect(page.at_css("textarea[name='outcome[proposed_texts][]']").text.strip).to eq(body)
     preview_token = input_value("outcome[preview_token]")
-    adopted = fields.merge(adopt: "1", preview_token: preview_token, proposed_texts: [ proposal ])
+    adopted = fields.merge(adopt: "1", preview_token: preview_token, proposed_texts: [ body ])
     2.times { post team_record_outcome_path(other_team, record), params: { outcome: adopted } }
     expect(response).to have_http_status(:see_other)
     source = record.reload.outcome_entry.outcome_sources.sole
-    expect(source).to have_attributes(source_version: selected, speaker_name: user.display_name, adopted_text: proposal)
+    expect(source).to have_attributes(source_version: selected, speaker_name: user.display_name, adopted_text: body)
     expect_single_transport
   end
 
@@ -471,7 +470,7 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
       post_from_button(polishing_button, direct_share: fields)
 
       expect(response).to have_http_status(:ok)
-      expect(page.at_css("textarea[name='proposal_body']").text.strip).to eq("■ 試したこと\n#{body}")
+      expect(page.at_css("textarea[name='proposal_body']").text.strip).to eq(body)
       expect_single_transport
     end
 
@@ -484,7 +483,7 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
       post_from_button(polishing_button, outcome: { source_version_ids: [ selected.id ] })
 
       expect(response).to have_http_status(:ok)
-      expect(page.at_css("textarea[name='outcome[proposed_texts][]']").text.strip).to eq("■ 試したこと\n#{body}")
+      expect(page.at_css("textarea[name='outcome[proposed_texts][]']").text.strip).to eq(body)
       expect_single_transport
     end
 
@@ -597,7 +596,7 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
   def successful_response(sources)
     items = sources.map do |source|
       parts = source.fetch(:parts).map do |part|
-        { part_index: part.fetch(:part_index), headings: [ "tried" ], rewrite: "" }
+        { part_index: part.fetch(:part_index), headings: [ "tried" ], rewrite: "", ambiguities: [], candidates: [] }
       end
       { source_index: source.fetch(:source_index), parts: parts }
     end

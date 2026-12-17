@@ -46,3 +46,89 @@
 @media (forced-colors: active) {
   .studio-polish .icon-sparkles, .polish-info .icon-sparkles { fill: currentColor; }
 }
+
+/* One excerpt per sentence, even when both actor and object need clarification. */
+.polish-clarify-intro {
+  margin: 0;
+  font-size: .9375rem;
+  color: var(--muted);
+}
+.polish-clarify {
+  min-width: 0;
+  padding: clamp(.75rem, 3.5vw, 1rem);
+  border: 1px solid #bdd1ba;
+  border-radius: var(--radius);
+  background: white;
+  overflow-wrap: anywhere;
+}
+.polish-excerpt {
+  border-left: 3px solid #9bb788;
+  padding-left: .75rem;
+  line-height: 1.5;
+}
+.polish-excerpt strong, .polish-supplement p {
+  font-size: .875rem;
+  color: var(--muted);
+}
+.polish-excerpt p, .polish-supplement p { margin: .2rem 0 0; }
+.polish-clarify fieldset {
+  margin: 1rem 0 0;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+.polish-clarify legend {
+  max-width: 100%;
+  padding: 0;
+  margin-bottom: .45rem;
+  font-weight: 700;
+  color: var(--pine);
+}
+.polish-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+.polish-options label {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 2.875rem;
+  align-items: center;
+  padding: .45rem .7rem;
+  gap: .5rem;
+  border: 1px solid #a9c1a4;
+  border-radius: .7rem;
+  cursor: pointer;
+  line-height: 1.45;
+}
+.polish-options input {
+  flex: none;
+  margin: 0;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.polish-options label:has(:checked) {
+  color: var(--pine);
+  border-color: var(--green);
+  background: var(--sage);
+}
+.polish-supplement {
+  margin-top: .7rem;
+  font-size: .9375rem;
+}
+.polish-supplement input {
+  display: block;
+  margin-top: .25rem;
+  min-height: 2.875rem;
+  width: 100%;
+  padding: .5rem .75rem;
+  border: 1px solid #72987a;
+  border-radius: .55rem;
+  color: var(--ink);
+  font-size: 1rem;
+}
+/* Without :has(), keep the optional field accessible for plain HTML forms. */
+@supports selector(:has(*)) {
+  .polish-options:not(:has([value="custom"]:checked)) + .polish-supplement { display: none; }
+}

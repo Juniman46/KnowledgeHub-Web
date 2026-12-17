@@ -21,8 +21,9 @@ RSpec.describe "直接共有で入力と確認を往復する", type: :request d
     post session_path, params: { email: user.email, password: user.password }
     expect(response).to redirect_to(account_path)
     allow(TextPolisher).to receive(:available_for?).with(membership).and_return(true)
-    proposal = [ "■ 試したこと\n#{original}" ]
-    allow(TextPolisher).to receive(:generate).with(texts: [ original ], membership: membership).and_return(proposal)
+    part = { text: original, original: original, ambiguities: [], candidates: [] }
+    proposal = TextPolisher::Review.new([ [ part ] ])
+    allow(TextPolisher).to receive(:review).with(texts: [ original ], membership: membership).and_return(proposal)
   end
 
   { "表題" => :title, "カテゴリ" => :category_id }.each do |label, field|
@@ -48,7 +49,7 @@ RSpec.describe "直接共有で入力と確認を往復する", type: :request d
       expect(record.outcome_entry.outcome_sources.sole).to have_attributes(
         source_version: record.original_entry.published_version, speaker_name: "ユイ"
       )
-      expect(TextPolisher).to have_received(:generate).once
+      expect(TextPolisher).to have_received(:review).once
     end
   end
 
@@ -72,7 +73,7 @@ RSpec.describe "直接共有で入力と確認を往復する", type: :request d
     expect(record.original_entry.published_version.body).to eq(updated.fetch(:body))
     expect(record.outcome_entry.published_version.body).to eq(updated.fetch(:body))
     expect(record.outcome_entry.outcome_sources).to be_empty
-    expect(TextPolisher).to have_received(:generate).once
+    expect(TextPolisher).to have_received(:review).once
   end
 
   it "AIが無効になった場合は古い掲載案を拒否し、現在の原文で共有できるよう案内する" do
@@ -97,7 +98,7 @@ RSpec.describe "直接共有で入力と確認を往復する", type: :request d
     expect(record.original_entry.published_version.body).to eq(updated.fetch(:body))
     expect(record.outcome_entry.published_version.body).to eq(updated.fetch(:body))
     expect(record.outcome_entry.outcome_sources).to be_empty
-    expect(TextPolisher).to have_received(:generate).once
+    expect(TextPolisher).to have_received(:review).once
   end
 
   def return_to_input_with_edit

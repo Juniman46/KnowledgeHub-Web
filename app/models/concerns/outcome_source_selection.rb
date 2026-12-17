@@ -18,15 +18,18 @@ module OutcomeSourceSelection
     versions
   end
 
-  def issue(record, membership, versions, originals:)
-    verifier.generate([ versions.map(&:id), originals ], purpose: source_purpose(record, membership))
+  def issue(record, membership, versions, originals:, order: nil)
+    selection = [ versions.map(&:id), originals ]
+    selection << order if order
+    verifier.generate(selection, purpose: source_purpose(record, membership))
   end
 
   def read(record, membership, token)
     selection = verifier.verified(token, purpose: source_purpose(record, membership)) if token.is_a?(String)
     case selection
-    in [ Array => ids, (true | false) => originals ] if ids.present?
-      [ ids, originals ]
+    in [ Array => ids, false, Array => order ] if ids.present? && order.sort == ids.each_index.to_a
+      [ ids, false, order ]
+    in [ Array => ids, true | false ] if ids.present? then selection
     in Array => ids if ids.present? && ids.all?(Integer)
       [ ids, nil ]
     else

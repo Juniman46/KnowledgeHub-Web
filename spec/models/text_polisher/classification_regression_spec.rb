@@ -123,7 +123,7 @@ RSpec.describe TextPolisher, "実API検証の分類を再構築した固定応�
     sources.map.with_index do |parts, source_index|
       values = parts.map.with_index do |value, part_index|
         part = { part_index: part_index, key => value }
-        part[:rewrite] = "" if key == :headings
+        part.merge!(rewrite: "", ambiguities: [], candidates: []) if key == :headings
         part
       end
       { source_index: source_index, parts: values }

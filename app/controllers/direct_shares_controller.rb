@@ -1,19 +1,32 @@
 class DirectSharesController < RecordPostsController
+  include PolishingReview
+
   FORM_CLASS = DirectShareForm
 
-  before_action :load_form, only: %i[confirm polish]
-  before_action :load_proposal, only: %i[confirm polish]
+  before_action :load_form, only: %i[confirm polish resolve]
+  before_action :load_proposal, only: %i[confirm polish resolve]
   helper_method :proposal_current?, :proposal_token
+
+  rescue_from TextPolisher::Error do |error|
+    @form.errors.add(:base, error.message)
+    render :new, status: :unprocessable_content
+  end
 
   def polish
     return render :new, status: :unprocessable_content unless @form.valid?
 
-    @proposal_body = TextPolisher.generate(texts: [ @form.body ], membership: @membership).first
-    @proposal_original = @form.body
-    @source_token = verifier.generate(@proposal_original, purpose: polish_purpose)
-  rescue TextPolisher::Error => e
-    @form.errors.add(:base, e.message)
-    render :new, status: :unprocessable_content
+    @review = TextPolisher.review(texts: [ @form.body ], membership: @membership)
+    return head :not_found unless Membership.uncached { Membership.active.exists?(id: @membership.id) }
+    return render_questions if @review.questions.any?
+
+    present_proposal(@review.texts.first)
+  end
+
+  def resolve
+    return render :new, status: :unprocessable_content unless @form.valid?
+
+    texts = resolved_texts
+    present_proposal(texts.first) if texts
   end
 
   def confirm
@@ -39,6 +52,21 @@ class DirectSharesController < RecordPostsController
   end
 
   private
+
+  def review_context
+    [ polish_purpose, @form.body.gsub(/\r\n?/, "\n") ]
+  end
+
+  def review_speakers
+    [ @membership.user.display_name ]
+  end
+
+  def present_proposal(text)
+    @proposal_body = text
+    @proposal_original = @form.body
+    @source_token = verifier.generate(@proposal_original, purpose: polish_purpose)
+    render :polish
+  end
 
   def polish_purpose
     "direct-share-preview/#{@membership.id}/#{@form.submission_key}"

@@ -60,6 +60,22 @@ class TextPolisher
     end
 
     def generate(texts:, membership: nil, consultation: nil)
+      result = request_plan(texts, membership, consultation)
+      result.is_a?(SectionPlan) ? result.render(texts) : result
+    end
+
+    def review(texts:, membership: nil, consultation: nil)
+      result = request_plan(texts, membership, consultation)
+      return Review.new(result.review(texts)) if result.is_a?(SectionPlan)
+
+      Review.new(texts.zip(result).map do |original, text|
+        [ { original: original, text: text, candidates: [], ambiguities: [] } ]
+      end)
+    end
+
+    private
+
+    def request_plan(texts, membership, consultation)
       raise InvalidInput unless text_list?(texts)
 
       provider = adapter(membership, consultation: consultation)
@@ -67,14 +83,12 @@ class TextPolisher
 
       check_input_length!(texts)
       result = call_adapter(provider, texts.map(&:dup))
-      return result.render(texts) if result.is_a?(SectionPlan)
+      return result if result.is_a?(SectionPlan)
 
       raise Error unless valid_proposals?(texts, result)
 
       result
     end
-
-    private
 
     def check_input_length!(texts)
       limit = Settings.max_input_characters

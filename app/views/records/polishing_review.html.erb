@@ -1,0 +1,32 @@
+<% content_for :title, "内容の確認｜ナレハブ" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<main class="records-page composer">
+  <h1 class="studio-heading"><%= studio_icon(:sparkles) %>内容の確認</h1>
+  <% if flash[:alert] %><p role="alert"><%= flash[:alert] %></p><% end %>
+  <% url = @record ? resolve_team_record_outcome_path(@team, @record, record_list_options) :
+                     resolve_share_team_records_path(@team, record_list_options) %>
+  <%= form_with model: @form || false, scope: @record ? :outcome : :direct_share, url: url, data: { turbo: false } do |f| %>
+    <%= hidden_field_tag :review_token, @review_token %>
+    <% if @record %>
+      <% %i[body reply_review result_text preview_token].each do |field| %>
+        <%= f.hidden_field field, value: @fields[field] if @fields[field] %>
+      <% end %>
+      <% %i[source_version_ids additional_category_ids proposed_texts].each do |field| %>
+        <% Array(@fields[field]).each do |value| %>
+          <%= hidden_field_tag "outcome[#{field}][]", value, id: nil %>
+        <% end %>
+      <% end %>
+    <% else %>
+      <%= render "direct_shares/hidden_fields", form: f %>
+      <% if @source_token %>
+        <%= hidden_field_tag :source_token, @source_token %>
+        <%= hidden_field_tag :proposal_body, @proposal_body %>
+      <% end %>
+    <% end %>
+    <%= render "records/polishing_questions", questions: @review.questions, speakers: @speakers,
+               answers: @answers, supplements: @supplements %>
+    <%= button_tag "掲載案を見る", class: "studio-action" %>
+    <%= button_tag "補わずに掲載案を見る", name: :skip_questions, value: "1", formnovalidate: true,
+                   class: "studio-action studio-action--outline" %>
+  <% end %>
+</main>

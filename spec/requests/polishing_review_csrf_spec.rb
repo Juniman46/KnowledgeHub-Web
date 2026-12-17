@@ -111,6 +111,66 @@ RSpec.describe "「整う」のフォーム送信とCSRF保護", type: :request 
     expect(adapter).not_to have_received(:call)
   end
 
+  context "電池の扱いを確認する場合" do
+    let(:body) { "電池を入れ直したら動きました。" }
+
+    it "直接共有の確認画面から署名と入力内容を引き継いで掲載案に進める" do
+      get share_team_records_path(team)
+      submit(alternate_submitter("button[formaction*='polish_share']"), direct_share: direct_share)
+      submit(page.at_css("form[action*='resolve_share'] button.studio-action"), answers: { "0_0_battery" => "same" })
+
+      expect(response).to have_http_status(:ok)
+      expect(page.at_css("textarea[name='proposal_body']").text.strip).to eq("同じ電池を入れ直したら動きました。")
+      expect(adapter).to have_received(:call).once
+    end
+
+    it "相談の確認画面から発言と手入力を引き継ぎ、回答後に正しい署名で確定できる" do
+      version
+      get new_team_record_outcome_path(team, record)
+      submit(alternate_submitter("button[formaction][aria-describedby='polish-hint']"),
+             outcome: { source_version_ids: [ version.id ], body: "下書き" })
+      submit(page.at_css("form[action*='outcome/resolve'] button.studio-action"), answers: { "0_0_battery" => "new" })
+      expect(response).to have_http_status(:ok)
+      expect(page.at_css("textarea[name='outcome[body]']").text.strip).to eq("下書き")
+      text = page.at_css("textarea[name='outcome[proposed_texts][]']").text.strip
+      expect(text).to eq("新品の電池に交換したら動きました。")
+      submit(page.at_css("button[name='outcome[adopt]']"),
+             outcome: { source_version_ids: [ version.id ], proposed_texts: [ text ] })
+      expect(response).to have_http_status(:see_other)
+      expect(record.reload.outcome_entry.latest_version.body).to eq("#{text}（#{user.display_name}）")
+      expect(adapter).to have_received(:call).once
+    end
+  end
+
+  context "「整う」の応答を待つ間に所属が解除された場合" do
+    let(:body) { "電池を入れ直したら動きました。" }
+
+    before do
+      allow(adapter).to receive(:call) do
+        membership.update!(left_at: Time.current)
+        [ body ]
+      end
+    end
+
+    it "相談の原文・確認内容を再表示しない" do
+      version
+      get new_team_record_outcome_path(team, record)
+      submit(alternate_submitter("button[formaction][aria-describedby='polish-hint']"),
+             outcome: { source_version_ids: [ version.id ] })
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.body).to be_empty
+    end
+
+    it "直接共有の確認内容も再表示しない" do
+      get share_team_records_path(team)
+      submit(alternate_submitter("button[formaction*='polish_share']"), direct_share: direct_share)
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.body).to be_empty
+    end
+  end
+
   def page
     Nokogiri::HTML(response.body)
   end

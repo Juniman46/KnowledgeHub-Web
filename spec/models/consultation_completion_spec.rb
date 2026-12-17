@@ -6,7 +6,7 @@ RSpec.describe Record, type: :model do
     owner = team.memberships.create!(user: create(:user, display_name: "ユイ"), role: "member", joined_at: Time.current)
     record = team.records.create!(title: "設備の交換", origin: "consultation", status: "open", opened_by_membership: owner)
     memo = RecordEntry.publish!(record: record, membership: owner, kind: "progress", body: "購入店からの回答待ちです。")
-    proposal = OutcomeProposal.prepare(record, owner, [ memo.published_version.id ], originals: true)
+    proposal = OutcomeProposal.originals(record, owner, [ memo.published_version ])
 
     expect(record.complete_consultation!(membership: owner, body: "手入力の下書き", proposal: proposal)).to eq(:completed)
     entry = record.reload.outcome_entry

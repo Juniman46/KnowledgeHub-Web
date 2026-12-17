@@ -40,6 +40,28 @@ RSpec.describe TextPolisher::OpenAiResponses do
     expect(result).to eq([ "■ 試したこと・分かったこと\n#{rewrite}\n\n■ 現在の状況\n#{pending}", proposals.last ])
   end
 
+  it "1回の応答で実行者と電池の確認事項を得て、確認が必要な文の書き直しは採用しない" do
+    sentence = "担当者に相談して電池を入れ替えた。"
+    part = { part_index: 0, headings: %w[tried], rewrite: "担当者が新品の電池に交換しました。",
+             ambiguities: %w[actor battery], candidates: [] }
+    expect(http).to receive(:request).once.and_return(api_response([ { source_index: 0, parts: [ part ] } ]))
+
+    plan = adapter.call(texts: [ sentence ])
+
+    part = { text: sentence, original: sentence, ambiguities: %w[actor battery], candidates: [], headings: %w[tried] }
+    expect(plan.review([ sentence ])).to eq([ [ part ] ])
+  end
+
+  %i[ambiguities candidates].each do |field|
+    it "1か所でも#{field}が欠落した応答は全体を拒否する" do
+      items = classified_items([ 0, 1 ])
+      items.last[:parts].last.delete(field)
+      expect(http).to receive(:request).once.and_return(api_response(items))
+
+      expect { adapter.call(texts: sources).review(sources) }.to raise_error(TextPolisher::Error)
+    end
+  end
+
   { "逆順" => [ 1, 0 ], "番号重複" => [ 0, 0 ], "未知の番号" => [ 0, 2 ] }.each do |problem, indices|
     it "件数が合っていても#{problem}の応答を採用しない" do
       expect(http).to receive(:request).and_return(api_response(classified_items(indices)))
@@ -101,9 +123,16 @@ RSpec.describe TextPolisher::OpenAiResponses do
 
   def expect_proposal_schema(format)
     part = format.dig(:schema, :properties, :items, :items, :properties, :parts, :items)
-    expect(part).to include(required: contain_exactly("part_index", "headings", "rewrite"), additionalProperties: false)
-    expect(part.fetch(:properties).keys).to contain_exactly(:part_index, :headings, :rewrite)
-    expect(part.dig(:properties, :rewrite, :type)).to eq("string")
+    keys = %w[part_index headings rewrite ambiguities candidates]
+    expect(part).to include(required: match_array(keys), additionalProperties: false)
+    expect(part.fetch(:properties).keys).to match_array(keys.map(&:to_sym))
+    expect_property_types(part.fetch(:properties))
+  end
+
+  def expect_property_types(properties)
+    expect(properties.dig(:rewrite, :type)).to eq("string")
+    expect(properties.dig(:ambiguities, :items, :enum)).to contain_exactly("actor", "object", "battery")
+    expect(properties.fetch(:candidates)).to eq(type: "array", maxItems: 3, items: { type: "string", maxLength: 20 })
   end
 
   def expect_parts_only(payload)
@@ -128,7 +157,7 @@ RSpec.describe TextPolisher::OpenAiResponses do
   def classified_items(indices)
     indices.zip([ %w[found status], %w[status] ]).map do |source_index, headings|
       parts = headings.map.with_index do |heading, part_index|
-        { part_index: part_index, headings: [ heading ], rewrite: "" }
+        { part_index: part_index, headings: [ heading ], rewrite: "", ambiguities: [], candidates: [] }
       end
       { source_index: source_index, parts: parts }
     end

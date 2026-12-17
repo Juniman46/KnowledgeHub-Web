@@ -4,12 +4,13 @@
     <output data-outcome-target="count" hidden></output>
   </div>
   <fieldset class="completion-sources" aria-labelledby="outcome-sources">
+    <% labels = OutcomeSignatures.for_versions(@source_options) %>
     <% @source_options.each do |version| %>
       <label>
         <%= check_box_tag "outcome[source_version_ids][]", version.id, Array(@selected_ids).include?(version.id.to_s),
                           id: "outcome_source_#{version.id}", data: { outcome_target: "source", action: "change->outcome#count" } %>
         <span>
-          <strong><%= OutcomeProposal.source_label(version) %></strong>
+          <strong><%= OutcomeProposal.source_label(version, labels.speaker(version)) %></strong>
           <span class="consultation-body"><%= version.body %></span>
         </span>
       </label>

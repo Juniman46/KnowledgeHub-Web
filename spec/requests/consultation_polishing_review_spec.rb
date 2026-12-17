@@ -57,7 +57,7 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
       expect(button("このまま完結する")).to be_nil
       submit_button("選んだ原文でこのまま完結する")
 
-      expect_saved(originals)
+      expect_saved(originals, originals: true)
       expect(adapter).not_to have_received(:call)
     end
   end
@@ -87,7 +87,7 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
     expect(values("outcome[body]")).to eq([ "" ])
     submit_button("選んだ原文で相談を完結する", proposed_texts: edited)
 
-    expect_saved(originals)
+    expect_saved(originals, originals: true)
     expect(adapter).to have_received(:call).once
   end
 
@@ -227,15 +227,19 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
     expect(OutcomeSource.count).to be_zero
   end
 
-  def expect_saved(texts)
+  def expect_saved(texts, originals: false)
     expect(response).to have_http_status(:see_other)
     entry = record.reload.outcome_entry
-    expect_published_body(entry, texts)
+    expect_published_body(entry, texts, originals: originals)
     expect_published_sources(entry, texts)
   end
 
-  def expect_published_body(entry, texts)
-    expected = [ "ミナ（仲間の返信）\n#{texts.first}", "ユイ（対応メモ）\n#{texts.last}" ].join("\n\n")
+  def expect_published_body(entry, texts, originals:)
+    expected = if originals
+                 "ミナ（仲間の返信）\n#{texts.first}\n\nユイ（対応メモ）\n#{texts.last}"
+               else
+                 "#{texts.first}（ミナ）#{texts.last}（ユイ）"
+               end
     expect(entry.published_version.body).to eq(expected)
     expect(record.record_entries.where(kind: "outcome").count).to eq(1)
   end

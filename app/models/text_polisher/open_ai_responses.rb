@@ -27,9 +27,14 @@ class TextPolisher
                     properties: {
                       part_index: { type: "integer" },
                       headings: { type: "array", items: { type: "string", enum: SectionPlan::LABELS.keys } },
-                      rewrite: { type: "string" }
+                      rewrite: { type: "string" },
+                      ambiguities: { type: "array", items: { type: "string", enum: SectionPlan::AMBIGUITIES } },
+                      candidates: {
+                        type: "array", maxItems: SectionPlan::MAX_CANDIDATES,
+                        items: { type: "string", maxLength: SectionPlan::MAX_CANDIDATE_LENGTH }
+                      }
                     },
-                    required: %w[part_index headings rewrite],
+                    required: %w[part_index headings rewrite ambiguities candidates],
                     additionalProperties: false
                   }
                 }

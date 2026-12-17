@@ -70,7 +70,7 @@ RSpec.describe "「整う」の送信前の案内", type: :request do
   end
 
   def expect_active_notice(target)
-    expect(page.at_css(".polish-info strong").text).to eq("AIが文章を書き直し、見出しをつけます。")
+    expect(page.at_css(".polish-info strong").text).to eq("AIが文章を整え、曖昧な点だけ確認します。")
     expect(notice.join).to include(
       "ご自身で「整う」を押したときだけ、文章整理のため、#{target}をOpenAIに送信します",
       "掲載案はご自身で確認・編集して採用でき、原文でも保存できます",
