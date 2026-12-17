@@ -55,9 +55,10 @@
         <%= render "source_selection" %>
       <% end %>
       <% if @source_options.any? %>
-        <% show_manual = !@proposal && (@body.present? || @new_replies || (flash[:alert] && !@preview_requested)) %>
+        <% polished = @proposal && !@proposal.originals? %>
+        <% show_manual = !polished && (@body.present? || @new_replies || (flash[:alert] && !@preview_requested && !@proposal)) %>
         <details class="completion-manual" <%= "open" if show_manual %>>
-          <summary><%= @proposal && @body.present? ? "手入力の下書きに戻る" : "手入力で記録する" %></summary>
+          <summary><%= polished && @body.present? ? "手入力の下書きに戻る" : "手入力で記録する" %></summary>
           <%= render "manual", form: f %>
         </details>
       <% else %>

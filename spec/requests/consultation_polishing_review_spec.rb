@@ -46,6 +46,14 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
   context "外部送信が無効の場合" do
     let(:polishing_available) { false }
 
+    it "原文を確認している間も手入力の下書きと確定ボタンを表示しておく" do
+      preview("選んだ原文を使う")
+      manual_section = page.at_css("details.completion-manual[open]")
+      expect(manual_section.at_css("textarea[name='outcome[body]']").text.strip).to eq(manual)
+      expect(manual_section.at_css("input[type=submit]")["value"]).to eq("手入力した対応結果で完結する")
+      expect(adapter).not_to have_received(:call)
+    end
+
     it "選んだ原文を新着返信の確認後に版と署名を保持して保存する" do
       expect(button("整う")).to be_nil
       preview("選んだ原文を使う", body: "")
