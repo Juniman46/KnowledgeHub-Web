@@ -9,7 +9,7 @@
       <button type="button" aria-pressed="true" data-action="outcome#compare" data-view="draft">掲載案</button>
       <button type="button" aria-pressed="false" data-action="outcome#compare" data-view="original">原文</button>
     </div>
-    <p class="completion-caption">事実や発言者に間違いがないか、提案や返事待ちが完了した事実に変わっていないか確認してください。</p>
+    <p class="completion-caption">AIの掲載案と原文を見比べて、発言者や内容を確認してください。提案や返事待ちが実施済みに変わっていないかも確認しましょう。</p>
   <% end %>
   <%= form.hidden_field :preview_token, value: @proposal.token %>
   <% @proposal.versions.each_with_index do |version, index| %>

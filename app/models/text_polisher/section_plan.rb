@@ -66,10 +66,7 @@ class TextPolisher
     def render_source(source, item)
       parts = source.fetch(:parts)
       classifications = validate_source(item, source.fetch(:source_index), parts.length)
-      entries = parts.zip(classifications).map do |part, classification|
-        text, headings = validate_part(part, classification)
-        [ text, GROUPED_TEXT.match?(text) ? [] : HeadingSafety.filter(text, headings) ]
-      end
+      entries = parts.zip(classifications).map { |part, classification| render_part(part, classification) }
       return entries.map(&:first).join if entries.none? { |_, headings| headings.any? }
 
       render_headings(entries)
@@ -83,13 +80,23 @@ class TextPolisher
     end
 
     def validate_part(part, classification)
-      unless classification in { part_index: Integer => index, headings: Array => headings, **nil }
+      unless classification in { part_index: Integer => index, headings: Array => headings,
+                                 rewrite: String => draft, **nil }
         raise Error
       end
       raise Error unless index == part.fetch(:part_index) && headings.uniq == headings
       raise Error unless headings.all? { |heading| LABELS.key?(heading) }
 
-      [ part.fetch(:text), LABELS.keys & headings ]
+      [ LABELS.keys & headings, draft ]
+    end
+
+    def render_part(part, classification)
+      headings, draft = validate_part(part, classification)
+      original = part.fetch(:text)
+      labels = GROUPED_TEXT.match?(original) ? [] : HeadingSafety.filter(original, headings)
+      return [ original, labels ] if labels.empty? || draft.blank? || GROUPED_TEXT.match?(draft)
+
+      [ RewriteSafety.review(original, draft, labels), labels ]
     end
 
     def render_headings(entries)

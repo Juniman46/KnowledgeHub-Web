@@ -596,7 +596,9 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
 
   def successful_response(sources)
     items = sources.map do |source|
-      parts = source.fetch(:parts).map { |part| { part_index: part.fetch(:part_index), headings: [ "tried" ] } }
+      parts = source.fetch(:parts).map do |part|
+        { part_index: part.fetch(:part_index), headings: [ "tried" ], rewrite: "" }
+      end
       { source_index: source.fetch(:source_index), parts: parts }
     end
     content = { type: "output_text", text: { items: items }.to_json }
