@@ -45,3 +45,6 @@
 
 # Keep generated test coverage reports out of Docker images.
 /coverage/
+
+# Runtime configuration is provided separately.
+/config/credentials/text_polisher/

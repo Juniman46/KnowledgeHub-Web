@@ -1,5 +1,6 @@
 require "rails_helper"
 require "net/http"
+require "tmpdir"
 
 RSpec.describe "検証チームに限定した本番の「整う」", type: :request do
   let(:team) { Team.create!(name: "検証用チーム") }
@@ -115,6 +116,53 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
     expect(response).to have_http_status(:unprocessable_content)
     expect(record.reload).to have_attributes(status: "open", outcome_entry: nil)
     expect_single_transport
+  end
+
+  it "直接共有用の指示がなければ直接共有だけ「整う」を止め、入力した原文で共有できる" do
+    with_only_prompt("consultation_v1.txt", "CI_CONSULTATION_ONLY") do
+      record = consultation(member)
+      publish_version(record, member, body)
+      sign_in
+      get new_team_record_outcome_path(team, record)
+      expect(polishing_button).to be_present
+      get share_team_records_path(team)
+      expect(polishing_button).to be_nil
+
+      fields = direct_fields.merge(submission_key: input_value("direct_share[submission_key]"))
+      post_direct(fields)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page.at_css("textarea[name='direct_share[body]']").text.strip).to eq(body)
+      post confirm_share_team_records_path(team), params: { direct_share: fields }
+      post publish_share_team_records_path(team), params: { confirmation: input_value("confirmation") }
+      expect(response).to have_http_status(:see_other)
+      expect(team.records.where(origin: "direct_share").sole.outcome_entry.published_version.body).to eq(body)
+      expect_no_transport
+    end
+  end
+
+  it "相談用の指示がなければ相談だけ「整う」を止め、入力と選択を保ち原文で完結できる" do
+    with_only_prompt("direct_share_v1.txt", "CI_DIRECT_ONLY") do
+      record = consultation(member)
+      selected = publish_version(record, member, body)
+      sign_in
+      get share_team_records_path(team)
+      expect(polishing_button).to be_present
+      get new_team_record_outcome_path(team, record)
+      expect(polishing_button).to be_nil
+      fields = { source_version_ids: [ selected.id ], reply_review: input_value("outcome[reply_review]"),
+                 body: "手入力の控え", result_input: "今回の結果" }
+      post_outcome(record, fields)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page.text).to include(body, fields[:body], fields[:result_input])
+      expect(page.at_css("input[name='outcome[source_version_ids][]'][checked]")["value"]).to eq(selected.id.to_s)
+      post_outcome(record, fields.merge(use_sources: "1"))
+      token = input_value("outcome[preview_token]")
+      adopted = fields.merge(adopt: "1", preview_token: token, proposed_texts: [ body ])
+      post team_record_outcome_path(team, record), params: { outcome: adopted }
+      expect(response).to have_http_status(:see_other)
+      expect(record.reload.outcome_entry.outcome_sources.sole.source_version).to eq(selected)
+      expect_no_transport
+    end
   end
 
   it "両チームの所属者でも対象URLが通常チームなら、許可IDを送信内容に加えても拒否する" do
@@ -604,11 +652,20 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
     expect(http).to have_received(:request).once
   end
 
+  def with_only_prompt(filename, dummy)
+    Dir.mktmpdir do |path|
+      directory = Pathname.new(path)
+      directory.join(filename).write("#{dummy}\n")
+      allow(Rails.configuration.x).to receive(:text_polisher_prompt_directory).and_return(directory)
+      yield
+    end
+  end
+
   def stub_openai_response(texts, kinds: nil, error: nil, response: nil)
     sources = TextPolisher::SectionPlan.sources(texts)
     fixed = response || successful_response(sources) unless error
     input = kinds ? consultation_input(sources, kinds) : sources
-    expected = [ "/v1/responses", input.as_json ]
+    expected = [ "/v1/responses", input.as_json, kinds ? "CI_CONSULTATION_ONLY" : "CI_DIRECT_ONLY" ]
     allow(http).to receive(:request) do |request|
       transport << :request
       expect(request_signature(request)).to eq(expected)
@@ -625,7 +682,7 @@ RSpec.describe "検証チームに限定した本番の「整う」", type: :req
 
   def request_signature(request)
     envelope = JSON.parse(request.body)
-    [ request.path, JSON.parse(envelope.fetch("input")) ]
+    [ request.path, JSON.parse(envelope.fetch("input")), envelope.fetch("instructions").delete_suffix("\n") ]
   end
 
   def successful_response(sources)

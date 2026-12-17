@@ -16,7 +16,7 @@
       </label>
     <% end %>
   </fieldset>
-  <% if TextPolisher.available_for?(@membership) %>
+  <% if TextPolisher.available_for?(@membership, consultation: true) %>
     <div class="completion-result">
       <%= label_tag "outcome_result_input", "今回の対応・結果（任意）" %>
       <p id="result-hint" class="completion-caption">選んだ発言にないことがあれば、ここに書き足せます。</p>

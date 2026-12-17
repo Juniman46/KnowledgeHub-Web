@@ -35,3 +35,6 @@
 
 # Ignore generated test coverage reports.
 /coverage/
+
+# Runtime configuration is provided separately.
+/config/credentials/text_polisher/

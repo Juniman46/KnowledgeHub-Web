@@ -22,7 +22,7 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
   let(:tampered) { [ "受付に予備が一つあります。", "交換窓口に連絡し、返事を待っています。" ] }
 
   before do
-    allow(TextPolisher).to receive(:available_for?).with(owner).and_return(polishing_available)
+    allow(TextPolisher).to receive(:available_for?).with(owner, consultation: true).and_return(polishing_available)
     allow(TextPolisher).to receive(:adapter).and_return(adapter)
     allow(adapter).to receive(:call).with(texts: originals).and_return(fixed_proposal)
     post session_path, params: { email: owner.user.email, password: password }

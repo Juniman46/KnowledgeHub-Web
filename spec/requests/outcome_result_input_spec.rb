@@ -22,7 +22,7 @@ RSpec.describe "相談の「整う」前に追記する今回の対応・結果"
   end
 
   before do
-    allow(TextPolisher).to receive(:available_for?).with(owner).and_return(true)
+    allow(TextPolisher).to receive(:available_for?).with(owner, consultation: true).and_return(true)
     allow(TextPolisher).to receive(:adapter).and_return(adapter)
     post session_path, params: { email: owner.user.email, password: password }
     expect(response).to redirect_to(account_path)

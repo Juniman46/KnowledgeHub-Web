@@ -47,8 +47,8 @@ class TextPolisher
   end
 
   class << self
-    def available_for?(membership)
-      Settings.api_key_for(membership).present?
+    def available_for?(membership, consultation: false)
+      Settings.api_key_for(membership).present? && PolishingPrompt.read(consultation: consultation).present?
     end
 
     def adapter(membership = nil, consultation: nil)

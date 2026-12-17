@@ -34,7 +34,7 @@ RSpec.describe "「整う」の確認から一つの対応結果を掲載する"
   before do
     adapter = double("固定応答")
     allow(TextPolisher).to receive(:adapter).and_return(adapter)
-    allow(TextPolisher).to receive(:available_for?).with(owner).and_return(true)
+    allow(TextPolisher).to receive(:available_for?).with(owner, consultation: true).and_return(true)
     expect(adapter).to receive(:call).with(texts: originals).once.and_return(plan)
     post session_path, params: { email: owner.user.email, password: password }
     expect(response).to redirect_to(account_path)

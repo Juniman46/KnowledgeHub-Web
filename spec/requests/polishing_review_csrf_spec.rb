@@ -33,6 +33,7 @@ RSpec.describe "「整う」のフォーム送信とCSRF保護", type: :request 
     membership
     allow(TextPolisher).to receive(:adapter).and_return(adapter)
     allow(TextPolisher).to receive(:available_for?).with(membership).and_return(true)
+    allow(TextPolisher).to receive(:available_for?).with(membership, consultation: true).and_return(true)
     get new_session_path
     login = page.at_css("form[action='#{session_path}'] button[type='submit']")
     submit(login, email: user.email, password: user.password)
