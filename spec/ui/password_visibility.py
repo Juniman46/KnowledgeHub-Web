@@ -3,6 +3,7 @@
 from io import BytesIO
 import json
 import os
+import re
 import subprocess
 from uuid import uuid4
 
@@ -31,6 +32,12 @@ puts JSON.generate(
         check=True,
     )
     return json.loads(result.stdout.strip().splitlines()[-1])
+
+
+def check_new_password_hint(page, label):
+    field = page.get_by_label(label, exact=True)
+    expect(field).to_have_attribute("minlength", "15")
+    expect(field).to_have_accessible_description(re.compile(r"15文字以上.*必須ではありません.*自動生成", re.S))
 
 
 def check_toggle(page, label, value, autocomplete, other_field=None):
@@ -110,6 +117,7 @@ def check_account_forms(page):
     page.set_viewport_size({"width": 390, "height": 844})
     page.get_by_role("link", name="アカウントを作成", exact=True).click()
     check_public_information(page, "新規登録")
+    check_new_password_hint(page, "パスワード")
     page.get_by_label("表示名", exact=True).fill("架空の利用者")
     page.get_by_label("メールアドレス", exact=True).fill(email)
     check_toggle(page, "パスワード", password, "new-password")
@@ -121,6 +129,7 @@ def check_account_forms(page):
     expect(page.get_by_role("heading", name="ログイン")).to_be_visible()
     check_public_information(page, "ログイン")
     page.goto(BASE_URL + links["reset"])
+    check_new_password_hint(page, "新しいパスワード")
     new_field = page.get_by_label("新しいパスワード", exact=True)
     confirmation = page.get_by_label("新しいパスワード（確認）", exact=True)
     confirmation.fill(new_password)

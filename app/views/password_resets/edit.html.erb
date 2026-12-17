@@ -16,7 +16,7 @@
       <%= render "shared/password_field", form: form, field: :password, label: "新しいパスワード",
             input_options: { autocomplete: "new-password", minlength: User::MINIMUM_PASSWORD_LENGTH,
                              aria: { describedby: "reset-password-hint" } } %>
-      <small id="reset-password-hint"><%= User::MINIMUM_PASSWORD_LENGTH %>文字以上で入力してください。</small>
+      <%= render "shared/new_password_hint", hint_id: "reset-password-hint" %>
     </div>
     <div class="signup-field">
       <%= render "shared/password_field", form: form, field: :password_confirmation, label: "新しいパスワード（確認）",
