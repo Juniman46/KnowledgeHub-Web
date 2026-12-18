@@ -4,23 +4,37 @@
     <output data-outcome-target="count" hidden></output>
   </div>
   <fieldset class="completion-sources" aria-labelledby="outcome-sources">
+    <% labels = OutcomeSignatures.for_versions(@source_options) %>
     <% @source_options.each do |version| %>
       <label>
         <%= check_box_tag "outcome[source_version_ids][]", version.id, Array(@selected_ids).include?(version.id.to_s),
                           id: "outcome_source_#{version.id}", data: { outcome_target: "source", action: "change->outcome#count" } %>
         <span>
-          <strong><%= OutcomeProposal.source_label(version) %></strong>
+          <strong><%= OutcomeProposal.source_label(version, labels.speaker(version)) %></strong>
           <span class="consultation-body"><%= version.body %></span>
         </span>
       </label>
     <% end %>
   </fieldset>
-  <% if TextPolisher.available_for?(@membership) %>
+  <% if TextPolisher.available_for?(@membership, consultation: true) %>
+    <div class="completion-result">
+      <%= label_tag "outcome_result_input", "今回の対応・結果（任意）" %>
+      <p id="result-hint" class="completion-caption">選んだ発言にないことがあれば、ここに書き足せます。</p>
+      <%= text_area_tag "outcome[result_input]", @result_input, id: "outcome_result_input", rows: 3,
+                        placeholder: "例　時計に同じ電池を入れ直したら、また動いた。",
+                        aria: { describedby: "result-hint polish-hint" } %>
+    </div>
     <%= render "records/text_polishing_notice", selecting: true %>
     <%= button_tag name: nil, formaction: preview_team_record_outcome_path(@team, @record, record_list_options),
                    formnovalidate: true, class: "studio-polish", aria: { describedby: "polish-hint" } do %>
       <%= studio_icon(:sparkles) %>整う<%= studio_icon(:chevron_right) %>
     <% end %>
+  <% elsif @result_input %>
+    <%= hidden_field_tag "outcome[result_input]", @result_input %>
+    <details>
+      <summary>今回入力した対応・結果の控え</summary>
+      <p class="consultation-body"><%= @result_input %></p>
+    </details>
   <% end %>
   <%= button_tag "選んだ原文を使う", name: "outcome[use_sources]", value: "1",
                  formaction: preview_team_record_outcome_path(@team, @record, record_list_options),

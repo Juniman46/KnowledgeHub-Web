@@ -5,6 +5,7 @@
 
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
+  config.x.text_polisher_prompt_directory = Rails.root.join("spec/fixtures/text_polisher")
 
   # While tests run files are not watched, reloading is not necessary.
   config.enable_reloading = false

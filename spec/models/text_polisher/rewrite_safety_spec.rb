@@ -52,9 +52,9 @@ RSpec.describe TextPolisher::RewriteSafety do
   it "不確かな文と不適切な改稿はその部分だけ原文を使い、他の改稿や安全な見出しを残す" do
     source = "時計を確認した。部品は未交換です。電池が原因かもしれません。"
     parts = [
-      { part_index: 0, headings: %w[tried], rewrite: "時計を確認しました。" },
-      { part_index: 1, headings: %w[status], rewrite: "部品は交換済みです。" },
-      { part_index: 2, headings: %w[found], rewrite: "電池が原因です。" }
+      { part_index: 0, headings: %w[tried], rewrite: "時計を確認しました。", ambiguities: [], candidates: [] },
+      { part_index: 1, headings: %w[status], rewrite: "部品は交換済みです。", ambiguities: [], candidates: [] },
+      { part_index: 2, headings: %w[found], rewrite: "電池が原因です。", ambiguities: [], candidates: [] }
     ]
     plan = TextPolisher::SectionPlan.new([ { source_index: 0, parts: parts } ])
     expected = "■ 試したこと\n時計を確認しました。\n\n■ 現在の状況\n部品は未交換です。\n\n■ 原文（分類なし）\n電池が原因かもしれません。"

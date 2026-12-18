@@ -15,13 +15,14 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
   let(:selected) { [ reply.latest_version, memo.latest_version ] }
   let(:originals) { selected.map(&:body) }
   let(:fixed_proposal) { [ originals.first.sub("。", "。\n"), originals.last ] }
+  let(:summary) { "【現状】\nユイさんの対応メモによると、交換窓口からの返事を待っています。\n\n【補足】\nミナさんによると、予備があります。 確認してください。" }
   let(:adapter) { spy("文章を整える固定応答") }
   let(:polishing_available) { true }
   let(:manual) { "手入力欄に残っていた途中の下書きです。" }
-  let(:edited) { [ "受付に予備が一つあります。", "交換窓口に連絡し、返事を待っています。" ] }
+  let(:tampered) { [ "受付に予備が一つあります。", "交換窓口に連絡し、返事を待っています。" ] }
 
   before do
-    allow(TextPolisher).to receive(:available_for?).with(owner).and_return(polishing_available)
+    allow(TextPolisher).to receive(:available_for?).with(owner, consultation: true).and_return(polishing_available)
     allow(TextPolisher).to receive(:adapter).and_return(adapter)
     allow(adapter).to receive(:call).with(texts: originals).and_return(fixed_proposal)
     post session_path, params: { email: owner.user.email, password: password }
@@ -29,22 +30,52 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
     get new_team_record_outcome_path(team, record)
   end
 
-  it "新着返信の確認後も手入力欄に切り替わらず、編集した掲載案の版と署名をそのまま保存する" do
+  it "新着返信の確認後も手入力欄に切り替わらず、AI要約の版と署名をそのまま保存する" do
     preview("整う")
     other = publish(colleague, "reply", "新しい返信です。")
-    submit_button("掲載案を採用して相談を完結する", proposed_texts: edited)
+    submit_button("掲載案を採用して相談を完結する")
 
     expect_reply_review(other)
-    expect(values("outcome[proposed_texts][]")).to eq(edited)
+    expect(values("outcome[proposed_texts][]")).to eq(fixed_proposal)
     expect(button("このまま完結する")).to be_nil
     submit_button("掲載案を採用してこのまま完結する")
 
-    expect_saved(edited)
+    expect_saved(fixed_proposal)
+    expect(adapter).to have_received(:call).once
+  end
+
+  %w[仲間の返信 自分の対応メモ].each_with_index do |source, index|
+    it "#{source}の要約を書き換えてもそのまま確定できない" do
+      preview("整う")
+      changed = fixed_proposal.dup
+      changed[index] = tampered[index]
+      submit_button("掲載案を採用して相談を完結する", proposed_texts: changed)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect_no_saved_outcome
+      expect(adapter).to have_received(:call).once
+    end
+  end
+
+  it "発言ごとの要約を入れ替えたら再生成前に拒否して追加送信しない" do
+    preview("整う")
+    submit_button("整う", proposed_texts: fixed_proposal.reverse)
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect_no_saved_outcome
     expect(adapter).to have_received(:call).once
   end
 
   context "外部送信が無効の場合" do
     let(:polishing_available) { false }
+
+    it "原文を確認している間も手入力の下書きと確定ボタンを表示しておく" do
+      preview("選んだ原文を使う")
+      manual_section = page.at_css("details.completion-manual[open]")
+      expect(manual_section.at_css("textarea[name='outcome[body]']").text.strip).to eq(manual)
+      expect(manual_section.at_css("input[type=submit]")["value"]).to eq("手入力した対応結果で完結する")
+      expect(adapter).not_to have_received(:call)
+    end
 
     it "選んだ原文を新着返信の確認後に版と署名を保持して保存する" do
       expect(button("整う")).to be_nil
@@ -57,7 +88,7 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
       expect(button("このまま完結する")).to be_nil
       submit_button("選んだ原文でこのまま完結する")
 
-      expect_saved(originals)
+      expect_saved(originals, originals: true)
       expect(adapter).not_to have_received(:call)
     end
   end
@@ -65,10 +96,10 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
   it "選択済みの返信自体が訂正された場合は控えを示し、古い版の採用操作を出さない" do
     preview("整う")
     reply.correct_body!(member: colleague, body: "訂正後の返信です。", base_version: 1)
-    submit_button("掲載案を採用して相談を完結する", proposed_texts: edited)
+    submit_button("掲載案を採用して相談を完結する")
 
     expect(response).to have_http_status(:conflict)
-    expect(page.text).to include("訂正後の返信です。", "今回編集した掲載文", *edited)
+    expect(page.text).to include("訂正後の返信です。", "直前のAI要約", summary)
     expect(button("掲載案を採用してこのまま完結する")).to be_nil
     expect(button("このまま完結する")).to be_nil
     retry_stale_proposal
@@ -80,20 +111,20 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
   it "生成成功後も選んだ原文に切り替えられ、追加送信せずに原文を保存する" do
     preview("整う", body: "")
     expect(values("outcome[proposed_texts][]").first).not_to eq(originals.first)
-    submit_button("選んだ原文を使う", proposed_texts: edited)
+    submit_button("選んだ原文を使う")
 
     expect(response).to have_http_status(:ok)
     expect(values("outcome[proposed_texts][]")).to eq(originals)
     expect(values("outcome[body]")).to eq([ "" ])
-    submit_button("選んだ原文で相談を完結する", proposed_texts: edited)
+    submit_button("選んだ原文で相談を完結する", proposed_texts: tampered)
 
-    expect_saved(originals)
+    expect_saved(originals, originals: true)
     expect(adapter).to have_received(:call).once
   end
 
   it "明示して手入力の結果を確定した場合は採用元を保存しない" do
     preview("整う")
-    submit_button("手入力した対応結果で完結する", proposed_texts: edited)
+    submit_button("手入力した対応結果で完結する", proposed_texts: tampered)
 
     expect(response).to have_http_status(:see_other)
     entry = record.reload.outcome_entry
@@ -107,30 +138,30 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
     "通信失敗" => IOError,
     "不正な応答" => TextPolisher::Error
   }.each do |label, failure|
-    it "再生成時の#{label}でも直前の編集文を再利用できる" do
+    it "再生成時の#{label}でも直前のAI要約を再利用できる" do
       preview("整う")
       # An invalid fixed result is rejected by TextPolisher after its other response checks.
       configure_regeneration_failure(failure)
-      submit_button("整う", proposed_texts: edited)
+      submit_button("整う")
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(values("outcome[proposed_texts][]")).to eq(edited)
+      expect(values("outcome[proposed_texts][]")).to eq(fixed_proposal)
       expect(values("outcome[body]")).to eq([ manual ])
       expect(checked_source_ids).to eq(selected.map { |version| version.id.to_s })
       submit_button("掲載案を採用して相談を完結する")
 
-      expect_saved(edited)
+      expect_saved(fixed_proposal)
       expect(adapter).to have_received(:call).twice
     end
   end
 
-  it "再生成時に元の返信が訂正されていたら送信せず、旧編集文は確定できない控えとして残す" do
+  it "再生成時に元の返信が訂正されていたら送信せず、前のAI要約は確定できない控えとして残す" do
     preview("整う")
     reply.correct_body!(member: colleague, body: "訂正後の返信です。", base_version: 1)
-    submit_button("整う", proposed_texts: edited)
+    submit_button("整う")
 
     expect(response).to have_http_status(:unprocessable_content)
-    expect(page.text).to include("今回編集した掲載文", *edited, "最新の発言を選び直して")
+    expect(page.text).to include("直前のAI要約", summary, "最新の発言を選び直して")
     expect(values("outcome[body]")).to eq([ manual ])
     expect(button("掲載案を採用して相談を完結する")).to be_nil
     expect_no_saved_outcome
@@ -174,18 +205,18 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
     "追加" => [ [ 0 ], [ 0, 1 ] ],
     "一部解除" => [ [ 0, 1 ], [ 0 ] ]
   }.each do |change, (previous_indices, current_indices)|
-    it "選択の#{change}後に生成に失敗しても、変更後の選択と以前の編集文を保持する" do
+    it "選択の#{change}後に生成に失敗しても、変更後の選択と直前のAI要約を保持する" do
       previous = selected.values_at(*previous_indices)
       current = selected.values_at(*current_indices)
       original_texts = previous.map(&:body)
-      previous_edits = edited.values_at(*previous_indices)
-      allow(adapter).to receive(:call).with(texts: original_texts).and_return(original_texts)
+      previous_texts = fixed_proposal.values_at(*previous_indices)
+      allow(adapter).to receive(:call).with(texts: original_texts).and_return(previous_texts)
       preview("整う", versions: previous)
-      fail_regeneration(current, proposed_texts: previous_edits)
+      fail_regeneration(current)
 
       expect(checked_source_ids).to eq(current.map { |version| version.id.to_s })
       expect(values("outcome[body]")).to eq([ manual ])
-      expect_previous_copy(previous_edits, heading: "今回編集した掲載文")
+      expect_previous_copy(previous_texts.map { |text| text.tr("\n", " ") }, heading: "直前のAI要約")
       expect(adapter).to have_received(:call).with(texts: current.map(&:body)).once
     end
   end
@@ -204,9 +235,9 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
     expect(response).to have_http_status(:ok)
   end
 
-  def fail_regeneration(versions, **overrides)
+  def fail_regeneration(versions)
     allow(adapter).to receive(:call).with(texts: versions.map(&:body)).and_raise(Timeout::Error)
-    submit_button("整う", source_version_ids: versions.map(&:id), **overrides)
+    submit_button("整う", source_version_ids: versions.map(&:id))
     expect(response).to have_http_status(:unprocessable_content)
   end
 
@@ -227,17 +258,21 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
     expect(OutcomeSource.count).to be_zero
   end
 
-  def expect_saved(texts)
+  def expect_saved(texts, originals: false)
     expect(response).to have_http_status(:see_other)
     entry = record.reload.outcome_entry
-    expect_published_body(entry, texts)
+    expect_published_body(entry, texts, originals: originals)
     expect_published_sources(entry, texts)
+    expect(record.record_entries.where(kind: "outcome").count).to eq(1)
   end
 
-  def expect_published_body(entry, texts)
-    expected = [ "ミナ（仲間の返信）\n#{texts.first}", "ユイ（対応メモ）\n#{texts.last}" ].join("\n\n")
+  def expect_published_body(entry, texts, originals:)
+    expected = if originals
+                 "ミナ（仲間の返信）\n#{texts.first}\n\nユイ（対応メモ）\n#{texts.last}"
+               else
+                 summary
+               end
     expect(entry.published_version.body).to eq(expected)
-    expect(record.record_entries.where(kind: "outcome").count).to eq(1)
   end
 
   def expect_published_sources(entry, texts)
@@ -254,7 +289,7 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
     end
   end
 
-  def retry_stale_proposal(versions: selected, texts: edited)
+  def retry_stale_proposal(versions: selected, texts: fixed_proposal)
     token = page.at_css("input[name='outcome[preview_token]']")["value"]
     review = page.at_css("input[name='outcome[reply_review]']")["value"]
     post team_record_outcome_path(team, record), params: {

@@ -1,14 +1,19 @@
 <section class="record-section">
-  <h2><%= proposal.originals? ? "選んだ原文の控え" : "今回編集した掲載文" %></h2>
+  <h2><%= proposal.originals? ? "選んだ原文の控え" : "直前のAI要約" %></h2>
   <% if local_assigns[:preserve] %>
     <p>この控えは確定に使えません。最新の発言を選び直して掲載文を確認してください。</p>
     <%= hidden_field_tag "outcome[preview_token]", proposal.token %>
+    <%= hidden_field_tag "outcome[proposed_result]", proposal.proposed_result if proposal.proposed_result.present? %>
     <% proposal.texts.each do |text| %>
       <%= hidden_field_tag "outcome[proposed_texts][]", text, id: nil %>
     <% end %>
   <% end %>
-  <% proposal.versions.zip(proposal.texts).each do |version, text| %>
-    <h3><%= OutcomeProposal.source_label(version) %></h3>
-    <%= formatted_outcome_body(text) %>
+  <% if proposal.originals? %>
+    <% proposal.versions.zip(proposal.texts).each do |version, text| %>
+      <h3><%= proposal.label_for(version) %></h3>
+      <%= formatted_outcome_body(text) %>
+    <% end %>
+  <% else %>
+    <%= formatted_outcome_body(proposal.preview_body, summary: true) %>
   <% end %>
 </section>

@@ -1,0 +1,8 @@
+get :ask, on: :collection, to: "consultations#new"
+post :confirm, on: :collection, to: "consultations#confirm"
+post :consult, on: :collection, to: "consultations#create"
+get :share, on: :collection, to: "direct_shares#new"
+post :polish_share, on: :collection, to: "direct_shares#polish"
+post :resolve_share, on: :collection, to: "direct_shares#resolve"
+post :confirm_share, on: :collection, to: "direct_shares#confirm"
+post :publish_share, on: :collection, to: "direct_shares#create"

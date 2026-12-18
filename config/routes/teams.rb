@@ -11,16 +11,13 @@ resources :teams, only: [] do
       get :thumbnail, on: :member
       get :removal, on: :member
     end
-    get :ask, on: :collection, to: "consultations#new"
-    post :confirm, on: :collection, to: "consultations#confirm"
-    post :consult, on: :collection, to: "consultations#create"
-    get :share, on: :collection, to: "direct_shares#new"
-    post :polish_share, on: :collection, to: "direct_shares#polish"
-    post :confirm_share, on: :collection, to: "direct_shares#confirm"
-    post :publish_share, on: :collection, to: "direct_shares#create"
+    draw :record_posts
     resource :progress_note, only: %i[edit update]
     resource :consultation_updates, only: :show, controller: "consultation_updates"
-    resource(:outcome, only: %i[new create]) { post :preview, on: :member }
+    resource :outcome, only: %i[new create] do
+      post :preview, on: :member
+      post :resolve, on: :member
+    end
     resource :withdrawal, only: %i[show destroy], controller: "consultation_withdrawals"
   end
 end

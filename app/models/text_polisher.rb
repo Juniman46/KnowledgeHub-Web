@@ -47,8 +47,8 @@ class TextPolisher
   end
 
   class << self
-    def available_for?(membership)
-      Settings.api_key_for(membership).present?
+    def available_for?(membership, consultation: false)
+      Settings.api_key_for(membership).present? && PolishingPrompt.read(consultation: consultation).present?
     end
 
     def adapter(membership = nil, consultation: nil)
@@ -56,25 +56,39 @@ class TextPolisher
       return unless api_key
 
       before_send = -> { authorize_send!(membership, consultation) } if consultation || Rails.env.production?
-      OpenAiResponses.new(api_key: api_key, before_send: before_send)
+      OpenAiResponses.new(api_key: api_key, before_send: before_send, consultation: consultation)
     end
 
     def generate(texts:, membership: nil, consultation: nil)
+      result = request_plan(texts, membership, consultation)
+      result.is_a?(SectionPlan) ? result.render(texts) : result
+    end
+
+    def review(texts:, membership: nil, consultation: nil)
+      result = request_plan(texts, membership, consultation)
+      return Review.new(result.review(texts)) if result.is_a?(SectionPlan)
+
+      Review.new(texts.zip(result).map do |original, text|
+        [ { original: original, text: text, candidates: [], ambiguities: [] } ]
+      end)
+    end
+
+    private
+
+    def request_plan(texts, membership, consultation)
       raise InvalidInput unless text_list?(texts)
 
       provider = adapter(membership, consultation: consultation)
       raise Unavailable unless provider
 
-      check_input_length!(texts)
+      check_input_length!(consultation ? texts + [ consultation.original.body ] : texts)
       result = call_adapter(provider, texts.map(&:dup))
-      return result.render(texts) if result.is_a?(SectionPlan)
+      return result if result.is_a?(SectionPlan)
 
       raise Error unless valid_proposals?(texts, result)
 
       result
     end
-
-    private
 
     def check_input_length!(texts)
       limit = Settings.max_input_characters
@@ -88,7 +102,7 @@ class TextPolisher
 
       # Recheck after the quota transaction has committed and released its locks.
       if consultation
-        raise Unavailable unless ConsultationAccess.current_completion(consultation, membership)
+        raise Unavailable unless consultation.current?
       elsif production
         ensure_active_membership!(membership)
       end

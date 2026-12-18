@@ -9,6 +9,10 @@ class RecordEntry < ApplicationRecord
 
   validates :author_name, :kind, :published_at, presence: true
 
+  def ai_summary?
+    kind == "outcome" && summary_evidence.present?
+  end
+
   def author_signature
     author_membership.left_at? ? "#{author_name}（退会）" : author_name
   end

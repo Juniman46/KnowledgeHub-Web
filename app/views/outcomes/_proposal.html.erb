@@ -1,42 +1,59 @@
-<section class="completion-stack" id="outcome-proposal" aria-label="<%= @proposal.originals? ? '選んだ原文' : '原文と掲載案の比較' %>">
+<section class="completion-stack" id="outcome-proposal" aria-label="<%= @proposal.originals? ? '選んだ原文' : '掲載案' %>">
   <% if @retained_proposal %>
     <p class="completion-tip">直前の掲載文と選択内容を残しています。確認して確定できます。</p>
   <% end %>
+  <%= form.hidden_field :preview_token, value: @proposal.token %>
   <% if @proposal.originals? %>
     <p>選んだ発言を署名付きでそのまま掲載します。</p>
-  <% else %>
-    <div class="completion-switch" role="group" aria-label="比較する文章" data-outcome-target="switch" hidden>
-      <button type="button" aria-pressed="true" data-action="outcome#compare" data-view="draft">掲載案</button>
-      <button type="button" aria-pressed="false" data-action="outcome#compare" data-view="original">原文</button>
-    </div>
-    <p class="completion-caption">AIの掲載案と原文を見比べて、発言者や内容を確認してください。提案や返事待ちが実施済みに変わっていないかも確認しましょう。</p>
-  <% end %>
-  <%= form.hidden_field :preview_token, value: @proposal.token %>
-  <% @proposal.versions.each_with_index do |version, index| %>
-    <% editor_id = "outcome_proposal_#{version.id}" %>
-    <% signature = OutcomeProposal.source_label(version) %>
-    <section class="completion-card">
-      <h3><%= signature %></h3>
-      <% if @proposal.originals? %>
+    <% @proposal.versions.each_with_index do |version, index| %>
+      <% editor_id = "outcome_proposal_#{version.id}" %>
+      <section class="completion-card">
+        <h3><%= @proposal.label_for(version) %></h3>
         <%= label_tag editor_id, "発言の原文 · 第#{version.version_no}版" %>
-      <% else %>
-        <div class="completion-original">
-          <p class="completion-caption">発言の原文 · 第<%= version.version_no %>版</p>
-          <p class="consultation-body"><%= version.body %></p>
-        </div>
-        <button type="button" class="completion-edit" data-action="outcome#edit"
-                aria-controls="<%= editor_id %>" aria-label="<%= signature %>の掲載文を編集">
-          <%= studio_icon(:pencil) %>編集
-        </button>
-        <div class="completion-preview"><%= formatted_outcome_body(@proposal.texts[index]) %></div>
-        <%= label_tag editor_id, "#{signature}の掲載文" %>
-      <% end %>
-      <%= text_area_tag "outcome[proposed_texts][]", @proposal.texts[index], id: editor_id, rows: 5,
-                        class: "publication-editor", readonly: @proposal.originals?, data: { outcome_target: "editor" } %>
+        <%= text_area_tag "outcome[proposed_texts][]", @proposal.texts[index], id: editor_id,
+                          rows: 5, class: "publication-editor", readonly: true %>
+      </section>
+    <% end %>
+    <p class="completion-tip"><%= studio_icon(:users) %>確定するとチームに共有されます。</p>
+  <% else %>
+    <% original = @record.original_entry.displayed_version %>
+    <%= render "question", body: original.body, speaker: OutcomeSource.speaker(original), version_no: original.version_no %>
+    <section class="completion-preview">
+      <h2>
+        チームに共有する内容
+        <span class="completion-ai-label"><%= studio_icon(:sparkles) %>AIによる要約</span>
+      </h2>
+      <%= formatted_outcome_body(@proposal.preview_body, summary: true) %>
     </section>
+    <% if @proposal.result_input %>
+      <p class="completion-caption">追記した原文もチームに共有されます。</p>
+    <% end %>
+    <details class="completion-evidence">
+      <summary>原文と要約を見比べる</summary>
+      <p class="completion-caption">要約に使った箇所に印を付けています。</p>
+      <% if @proposal.result_input %>
+        <section class="completion-original">
+          <h3>今回の対応・結果（<%= @proposal.recorder_name %>）</h3>
+          <p class="consultation-body"><%= marked_outcome_source(@proposal.result_input, @proposal.evidence.last) %></p>
+          <%= form.label :proposed_result, "要約", class: "completion-caption" %>
+          <%= form.text_area :proposed_result, value: @proposal.proposed_result, rows: 2,
+                             class: "publication-editor", readonly: true %>
+        </section>
+      <% end %>
+      <% @proposal.versions.each_with_index do |version, index| %>
+        <% editor_id = "outcome_proposal_#{version.id}" %>
+        <% text = @proposal.texts.fetch(index) %>
+        <section class="completion-original">
+          <h3><%= @proposal.label_for(version) %> · 第<%= version.version_no %>版</h3>
+          <p class="consultation-body"><%= marked_outcome_source(version.body, @proposal.evidence.fetch(index)) %></p>
+          <%= label_tag editor_id, text.present? ? "要約" : "要約には含めていません", class: "completion-caption" %>
+          <%= text_area_tag "outcome[proposed_texts][]", text, id: editor_id, rows: 2,
+                            class: "publication-editor", readonly: true, hidden: text.blank? %>
+        </section>
+      <% end %>
+    </details>
   <% end %>
   <div class="completion-stack completion-adopt">
-    <p class="completion-tip"><%= studio_icon(:users) %>確定するとチームに共有されます。</p>
     <% completion = @new_replies ? "このまま完結する" : "相談を完結する" %>
     <% lead = @proposal.originals? ? "選んだ原文で" : "掲載案を採用して" %>
     <%= button_tag "#{lead}#{completion}", name: "outcome[adopt]", value: "1", formnovalidate: true,

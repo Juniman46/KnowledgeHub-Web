@@ -137,49 +137,121 @@
   white-space: nowrap;
 }
 .completion-brand .studio-icon { color: var(--gold); width: .8em; }
-.completion-switch:not([hidden]) {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-radius: .75rem;
-  background: var(--sage);
-}
-.completion-switch button {
-  min-height: 3rem;
-  border: 0;
-  border-radius: .75rem;
-  background: transparent;
-  color: var(--pine);
-  font-weight: 700;
-  cursor: pointer;
-}
-.completion-switch [aria-pressed="true"] { background: var(--green); color: #fff; }
 .completion-card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   gap: .6rem;
-  align-items: center;
 }
 .completion-card h3 { font-size: 1.0625rem; }
-.completion-card > :not(h3, button) { grid-column: 1 / -1; }
 .completion-card label { font-size: .875rem; color: var(--pine); font-weight: 600; }
-.completion-card .publication-editor { field-sizing: content; min-height: 6rem; max-height: 24rem; }
-.completion-preview .record-text-heading { color: var(--green); }
-.completion-edit {
-  min-height: 2.75rem;
+.completion-page .publication-editor { field-sizing: content; min-height: 6rem; max-height: 24rem; }
+
+/* The original question is context, outside the paragraph shared with the team. */
+.completion-question { min-width: 0; }
+.completion-question header {
+  display: flex;
   align-items: center;
-  gap: .25rem;
-  padding-inline: .2rem;
-  color: var(--green);
+  gap: .5rem;
+  margin-bottom: .25rem;
+}
+.completion-page .completion-question h2 { flex: none; font-size: .9375rem; }
+.completion-question .completion-caption {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: .8125rem;
+}
+.completion-question button {
+  flex: none;
+  margin: -.5rem 0 -.5rem auto;
+  min-height: 2.75rem;
+  padding: 0 .25rem;
   border: 0;
   background: transparent;
-  cursor: pointer;
-  text-underline-offset: .2em;
-  text-decoration: underline;
+  color: var(--green);
+  font-size: .875rem;
+  font-weight: 600;
 }
-.completion-page :is(.completion-edit, .completion-preview),
-.completion-page [data-reading="draft"] .completion-original,
-.completion-page [data-reading="draft"] .is-preview > :is(label, textarea),
-.completion-page [data-reading="original"] .completion-card > :is(label, textarea),
-.completion-page [data-reading="original"] .completion-adopt { display: none; }
-.completion-page [data-reading="draft"] .is-preview .completion-edit { display: flex; }
-.completion-page [data-reading="draft"] .is-preview .completion-preview { display: block; }
+.completion-question button::after {
+  content: "";
+  display: inline-block;
+  margin: 0 .15em .2em .5em;
+  width: .5em;
+  height: .5em;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.completion-question button[aria-expanded="true"]::after {
+  transform: translateY(.25em) rotate(225deg);
+}
+.completion-question .is-clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+
+.outcome-summary-heading {
+  color: var(--pine);
+  font-weight: 750;
+  letter-spacing: .035em;
+}
+
+.completion-preview {
+  border: 1px solid #a6c5a7;
+  border-radius: var(--radius);
+  background: white;
+  overflow: hidden;
+}
+.completion-page .completion-preview h2 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  padding: .75rem .9rem;
+  font-size: clamp(.875rem, 4vw, 1rem);
+  background: var(--sage);
+}
+.completion-preview .consultation-body {
+  padding: 1rem;
+  line-height: 1.85;
+  font-size: 1.0625rem;
+}
+.completion-ai-label {
+  display: inline-flex;
+  gap: .3rem;
+  align-items: center;
+  font-size: .8125rem;
+  font-weight: 600;
+  color: var(--pine);
+  white-space: nowrap;
+}
+.completion-ai-label .studio-icon { color: var(--gold); }
+.completion-evidence summary { cursor: pointer; color: var(--pine); font-weight: 600; }
+.completion-original { margin-top: .8rem; padding-block: .8rem; border-top: 1px solid var(--line); }
+.completion-original h3 { color: var(--pine); font-size: .9375rem; margin-bottom: .35rem; }
+.completion-original .completion-caption { display: block; margin-top: .65rem; }
+.completion-evidence .publication-editor {
+  padding: .3rem .6rem;
+  border: 0;
+  border-inline-start: 3px solid #a6c5a7;
+  border-radius: 0;
+  background: transparent;
+  resize: none;
+  min-height: 2rem;
+}
+.completion-evidence .publication-editor[hidden] { display: none; }
+.record-outcome-sources .consultation-body + .record-entry-meta { margin-top: .65rem; }
+:is(.completion-evidence, .record-outcome-sources) mark {
+  background: #fce9b3;
+  color: inherit;
+}
+.completion-result {
+  display: grid;
+  gap: .4rem;
+  padding-block: .35rem;
+}
+.completion-result label { color: var(--pine); font-size: 1.0625rem; font-weight: 700; }
+.completion-result textarea { font-size: 1rem; }

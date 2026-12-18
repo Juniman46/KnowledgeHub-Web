@@ -1,0 +1,11 @@
+<section class="completion-question" data-controller="consultation-question">
+  <header>
+    <h2>相談の原文</h2>
+    <span class="completion-caption"><%= speaker %> · 第<%= version_no %>版</span>
+    <button type="button" hidden aria-expanded="false" aria-controls="outcome-question-body"
+            data-consultation-question-target="toggle" data-action="consultation-question#toggle">
+      全文を読む
+    </button>
+  </header>
+  <p id="outcome-question-body" class="consultation-body" data-consultation-question-target="body"><%= body %></p>
+</section>

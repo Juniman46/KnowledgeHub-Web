@@ -160,15 +160,79 @@ RSpec.describe TextPolisher::SectionPlan do
   }.each do |problem, fields|
     it "後続の文で#{problem}場合は応答全体を拒否する" do
       source = item(0, [ "tried" ])
-      source[:parts] << { part_index: 1, headings: [ "tried" ] }.merge(fields)
+      source[:parts] << { part_index: 1, headings: [ "tried" ], ambiguities: [], candidates: [] }.merge(fields)
       plan = described_class.new([ source ])
 
       expect { plan.render([ "電池を外しました。点検しました。" ]) }.to raise_error(TextPolisher::Error)
     end
   end
 
+  describe "#review" do
+    it "発言と部分の順で安全な文を返し、対象の候補は同じ発言の本文にあるものだけにする" do
+      first = "時計とタイマーを確認した。"
+      second = "それを交換した。"
+      other = "受付の電池を交換しました。"
+      source = item(0, %w[tried], %w[tried])
+      source[:parts].first[:rewrite] = "時計とタイマーを確認しました。"
+      source[:parts].last.merge!(ambiguities: %w[object], candidates: %w[時計 電池 タイマー], rewrite: "時計を交換しました。")
+      plan = described_class.new([ source, item(1, %w[tried]) ])
+
+      review = plan.review([ first + second, other ])
+
+      expect(review.map(&:size)).to eq([ 2, 1 ])
+      expect(review.flatten.pluck(:original)).to eq([ first, second, other ])
+      expect(review.flatten.pluck(:text)).to eq([ "時計とタイマーを確認しました。", second, other ])
+      expect(review.first.last).to include(ambiguities: %w[object], candidates: %w[時計 タイマー])
+    end
+
+    it "対象が不明なら空の候補を許し、本文内でも制御文字やタグを含む候補は使わない" do
+      source = item(0, %w[tried], %w[tried])
+      source[:parts].first.merge!(ambiguities: %w[object], candidates: [ "<b>", "タイマー\n時計" ])
+      source[:parts].last[:ambiguities] = %w[object]
+      plan = described_class.new([ source ])
+
+      review = plan.review([ "<b>タイマー\n時計を確認。それを交換した。" ])
+
+      expect(review.first.pluck(:candidates)).to eq([ [], [] ])
+      expect(review.first.pluck(:ambiguities)).to eq([ %w[object], %w[object] ])
+    end
+
+    it "確認のない部分でも危険な書き直しや誤った分類をそのまま通さない" do
+      source = item(0, %w[status], %w[tried advice])
+      source[:parts].first[:rewrite] = "部品を交換しました。"
+      source[:parts].last[:rewrite] = "電池を交換しました。"
+      plan = described_class.new([ source ])
+      original = "部品は未交換です。電池を交換してはどうでしょう？"
+
+      result = plan.review([ original ]).first
+      expect(result.pluck(:text).join).to eq(original)
+      expect(result.pluck(:headings)).to eq([ %w[status], %w[advice] ])
+    end
+
+    {
+      "未知の確認項目" => { ambiguities: %w[who] },
+      "重複した確認項目" => { ambiguities: %w[actor actor] },
+      "文字列の確認項目" => { ambiguities: "actor" },
+      "nullの候補一覧" => { candidates: nil },
+      "数値の候補" => { candidates: [ 1 ] },
+      "重複した候補" => { candidates: %w[時計 時計] },
+      "4件の候補" => { candidates: %w[時計 針 電池 枠] },
+      "長過ぎる候補" => { candidates: [ "針" * 21 ] }
+    }.each do |problem, fields|
+      it "#{problem}を含む場合は全体を拒否する" do
+        source = item(0, %w[tried])
+        source[:parts].first.merge!(ambiguities: %w[object]).merge!(fields)
+        plan = described_class.new([ source ])
+
+        expect { plan.review([ "それを交換しました。" ]) }.to raise_error(TextPolisher::Error)
+      end
+    end
+  end
+
   def item(index, *labels)
-    parts = labels.map.with_index { |headings, part_index| { part_index: part_index, headings: headings, rewrite: "" } }
+    parts = labels.map.with_index do |headings, part_index|
+      { part_index: part_index, headings: headings, rewrite: "", ambiguities: [], candidates: [] }
+    end
     { source_index: index, parts: parts }
   end
 end

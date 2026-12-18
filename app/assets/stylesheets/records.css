@@ -462,3 +462,81 @@
   .record-discussion .record-replies > li { grid-template-columns: 1fr; }
   .record-discussion li > .studio-icon { display: none; }
 }
+
+/* Completed consultations share the review screen's single-line question. */
+.record-question { margin: 1rem 0 .875rem; }
+.record-question h2 { flex: none; margin: 0; color: var(--pine); font-size: .9375rem; }
+.record-question button { font-size: .875rem; font-weight: 600; padding: 0 .25rem; }
+.record-question .record-correct { margin: 0; text-align: end; }
+.record-question:has(.is-clamped) .record-correct { display: none; }
+
+.completed-consultation .record-outcome {
+  margin: 0 0 .75rem;
+  border: 1px solid #a6c5a7;
+  border-radius: var(--radius);
+  background: #fff;
+}
+.completed-consultation .record-outcome h2 {
+  background: var(--sage);
+  border-radius: var(--radius) var(--radius) 0 0;
+  padding: .7rem 1rem;
+  font-size: 1.0625rem;
+}
+.completed-consultation .record-outcome .record-panel {
+  margin: 0;
+  border: 0;
+  padding: .8rem 1rem 1rem;
+}
+.completed-consultation .record-outcome .consultation-body { line-height: 1.8; }
+.completed-consultation .record-outcome-sources { margin: 0 0 .8rem; }
+.completed-consultation .record-outcome-sources summary { padding: .5rem .25rem; background: transparent; }
+.completed-consultation .record-outcome-sources h2 { font-size: .9375rem; }
+
+.outcome-actions { display: grid; gap: .5rem; }
+.outcome-actions .record-helpful { margin: 0; flex-wrap: nowrap; gap: .3rem; }
+.outcome-actions .record-helpful form { min-width: 0; flex: 1; }
+.outcome-actions .record-helpful-count { flex: none; font-variant-numeric: tabular-nums; }
+.outcome-actions .record-helpful button { width: 100%; }
+.outcome-actions .record-helpful button.record-reacted { background: var(--green); color: #fff; }
+.outcome-actions .record-helpful button, .outcome-actions .record-addenda > summary {
+  min-height: 2.9rem;
+  border: 1px solid var(--green);
+  padding: .4rem .25rem;
+  gap: .3rem;
+  font-size: .875rem;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+/* Keep the expanded editor full width. Older browsers stack the two actions. */
+@supports selector(details::details-content) {
+  @media (min-width: 24rem) {
+    .outcome-actions:has(.record-helpful + .record-addenda) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+    }
+    .outcome-actions .record-addenda { display: contents; }
+    .outcome-actions .record-addenda::details-content { grid-column: 1 / -1; min-width: 0; }
+    .outcome-actions .record-addenda:not([open])::details-content { display: none; }
+  }
+}
+
+.history-empty { color: var(--muted); font-size: .875rem; }
+.record-history { margin-top: 1.2rem; border-block: 1px solid var(--line); }
+.record-history summary {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .85rem .25rem;
+  color: var(--pine);
+  list-style: none;
+}
+.record-history summary::-webkit-details-marker { display: none; }
+.record-history summary .studio-icon:last-child { margin-inline-start: auto; }
+.record-history[open] summary .studio-icon:last-child { transform: rotate(90deg); }
+.history-title { font-weight: 700; }
+.history-counts { display: block; font-weight: 400; font-size: .875rem; color: var(--muted); }
+.record-history .record-reply-count { display: inline-block; font-size: .8125rem; }
+.record-history .record-section { margin: 0 0 1rem; }
+.record-history h2 { font-size: 1rem; }
+.record-history .record-replies { margin-top: .45rem; gap: .6rem; }

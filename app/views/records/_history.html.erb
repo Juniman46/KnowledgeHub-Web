@@ -1,0 +1,27 @@
+<% notes = record.progress_notes.preload(:latest_version, :author_membership).load %>
+<% count = replies.size + notes.size %>
+<% if count.positive? %>
+  <details class="record-history">
+    <summary>
+      <%= studio_icon(:message) %>
+      <span class="history-title">
+        やり取りの履歴 <span class="record-reply-count"><%= count %>件</span>
+        <span class="history-counts">仲間の返信 <%= replies.size %>件・対応メモ <%= notes.size %>件</span>
+      </span>
+      <%= studio_icon(:chevron_right) %>
+    </summary>
+    <% { "仲間の返信" => replies, "対応メモ" => notes }.each do |title, entries| %>
+      <% next if entries.empty? %>
+      <section class="record-section">
+        <h2><%= title %></h2>
+        <ol class="record-replies" role="list">
+          <% entries.each do |entry| %>
+            <li><%= render "records/entry_body", entry: entry, body: entry.latest_version&.body %></li>
+          <% end %>
+        </ol>
+      </section>
+    <% end %>
+  </details>
+<% else %>
+  <p class="history-empty">まだ返信はありません。</p>
+<% end %>

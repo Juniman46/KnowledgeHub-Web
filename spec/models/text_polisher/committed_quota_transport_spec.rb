@@ -191,7 +191,8 @@ RSpec.describe TextPolisher, "本番の送信を開始する前の確定済み�
   end
 
   def fixed_response
-    items = [ { source_index: 0, parts: [ { part_index: 0, headings: [ "tried" ], rewrite: "" } ] } ]
+    part = { part_index: 0, headings: [ "tried" ], rewrite: "", ambiguities: [], candidates: [] }
+    items = [ { source_index: 0, parts: [ part ] } ]
     content = [ { type: "output_text", text: { items: items }.to_json } ]
     payload = { status: "completed", output: [ { type: "message", role: "assistant", content: content } ] }
     Net::HTTPOK.new("1.1", "200", "OK").tap { |reply| allow(reply).to receive(:body).and_return(payload.to_json) }

@@ -2,17 +2,25 @@
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 <% outcome = @record.outcome_entry if @record.completed? %>
 <% original = @record.original_entry if @record.consultation? || outcome.nil? %>
+<% completed_consultation = @record.completed? && @record.consultation? %>
+<% question = original&.displayed_version if completed_consultation %>
 <% photo = @record.photo %>
 <% if photo && @record.opened_by_membership_id == @membership.id %>
   <% remove_photo = link_to "写真を外す", removal_team_record_photo_path(@team, @record, photo, record_list_options) %>
 <% end %>
-<main class="records-page consultation-page record-detail">
+<main class="records-page consultation-page record-detail<%= " completed-consultation" if completed_consultation %>">
   <% if flash[:notice].present? %>
     <p role="status"><%= flash[:notice] %></p>
   <% end %>
-  <header class="record-heading <%= "record-completed-heading" if @record.completed? %>">
+  <header class="record-heading <%= "record-completed-heading" if @record.completed? && !completed_consultation %>">
     <div>
-      <div class="record-card-meta"><%= render "records/record_tags", record: @record %></div>
+      <div class="record-card-meta">
+        <%= render "records/record_tags", record: @record %>
+        <% if question %>
+          <%= tag.time l(original.published_at.in_time_zone("Tokyo").to_date), datetime: original.published_at.iso8601,
+                       class: "record-updated" %>
+        <% end %>
+      </div>
       <h1><%= @record.title %></h1>
     </div>
     <% if photo && (@record.completed? || !original) %>
@@ -23,6 +31,12 @@
     <% end %>
   </header>
 
+  <% if question %>
+    <div class="record-question">
+      <%= render "outcomes/question", body: question.body, speaker: original.author_signature, version_no: question.version_no %>
+      <%= render "entry_corrections", entry: original %>
+    </div>
+  <% end %>
   <% if outcome %>
     <section class="record-section record-outcome">
       <h2>対応結果</h2>
@@ -31,19 +45,26 @@
           <p>代理で完結した人</p>
         <% end %>
         <%= render "entry_body", entry: outcome, body: outcome.latest_version&.body %>
-        <%= render "helpful_reaction", record: @record, entry: outcome %>
+        <%= render "helpful_reaction", record: @record, entry: outcome unless completed_consultation %>
       </div>
     </section>
     <% sources = outcome.outcome_sources.preload(source_version: { entry: :author_membership }).load %>
-    <%= render "outcome_sources", sources: sources if sources.any? %>
+    <%= render "outcome_sources", outcome: outcome, sources: sources if sources.any? %>
   <% end %>
   <% if @record.completed? %>
-    <%= render "addenda", entries: @addenda, form: @addendum_form, record: @record %>
+    <% if completed_consultation %>
+      <div class="outcome-actions">
+        <%= render "helpful_reaction", record: @record, entry: outcome if outcome %>
+        <%= render "addendum_form", form: @addendum_form, record: @record if @addendum_form %>
+      </div>
+    <% end %>
+    <%= render "addenda", entries: @addenda, record: @record %>
+    <%= render "addendum_form", form: @addendum_form, record: @record if @addendum_form && !completed_consultation %>
   <% end %>
   <% if @record.consultation? && @record.status == "open" && !@reply_form %>
     <%= render "records/consultation_updates", replies: @replies %>
   <% end %>
-  <% if original %>
+  <% if original && !question %>
     <section class="record-section record-panel record-original">
       <h2><%= @record.consultation? ? "相談の原文" : "共有の原文" %></h2>
       <%= render "entry_body", entry: original, body: original.displayed_version&.body,
@@ -51,7 +72,9 @@
       <% if remove_photo && !@record.completed? %><p class="record-remove-photo"><%= remove_photo %></p><% end %>
     </section>
   <% end %>
-  <% if @record.consultation? %>
+  <% if completed_consultation %>
+    <%= render "history", record: @record, replies: @replies %>
+  <% elsif @record.consultation? %>
     <section class="record-section record-discussion">
       <div class="record-reply-heading">
         <%= studio_icon(:message) %>

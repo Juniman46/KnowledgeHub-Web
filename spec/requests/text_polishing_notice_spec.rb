@@ -44,17 +44,39 @@ RSpec.describe "「整う」の送信前の案内", type: :request do
     it "直接共有では押したときだけ入力した対応結果の本文が対象になると案内する" do
       get share_team_records_path(team)
 
-      expect_active_notice("入力した対応結果の本文だけ")
+      expect_active_notice
+      expect(page.at_css(".polish-info strong").text).to eq("AIが文章を整え、曖昧な点だけ確認します。")
+      expect(notice.join).to include(
+        "ご自身で「整う」を押したときだけ、文章整理のため、入力した対応結果の本文だけをOpenAIに送信します",
+        "掲載案はご自身で確認・編集して採用でき、原文でも保存できます"
+      )
+      expect(page.at_css("#polish-hint").text).not_to include("今回の対応・結果")
       expect(page.at_css(".polish-safety").text).to include("押すと、入力した対応結果の文章を整えます。")
     end
 
-    it "相談完結では押したときだけ選択した発言本文が対象になると案内する" do
+    it "相談完結では現在の相談本文・選んだ発言・任意入力の送信と要約の構成をボタンのそばに表示する" do
       open_consultation
 
-      expect_active_notice("選んだ発言の本文だけ")
-      expect(page.at_css(".polish-info").text).to include("選んだ本文だけをOpenAIに送信します。")
+      expect_active_notice
+      expect(page.at_css(".polish-info strong").text).to eq("AIが【結果】または【現状】をまとめ、必要に応じて【補足】を添えます。")
+      expect(page.at_css(".polish-info p").text).to eq("現在の相談本文、選んだ発言の本文、入力した「今回の対応・結果」をOpenAIに送信します。")
       explanation = page.at_css("#polish-hint .polish-safety span")
       expect(explanation.children.map(&:text)).to eq([ "押すと、選んだ本文を合わせて文章を整えます。", "", "個人情報は含めないでください" ])
+    end
+
+    it "相談完結では空欄時の動作、送らない内容、原文だけで掲載するときの違いを案内する" do
+      open_consultation
+
+      expect(page.at_css("#polish-hint details").text).to include(
+        "ご自身で「整う」を押したときだけ、本文に番号と種類を添えて1回送ります",
+        "「今回の対応・結果」が空欄なら、相談本文と選んだ発言だけを送ります",
+        "選ばなかった発言、手入力で完結するための下書き、確認画面での回答は送りません",
+        "要約を採用すると、入力した「今回の対応・結果」の原文もチームに共有されます",
+        "AIによる要約は原文と見比べて採用できます。直接編集はできません",
+        "完結後の訂正は名前付きで追記できます",
+        "「選んだ原文を使う」場合は、選んだ発言だけを掲載し、「今回の対応・結果」は含めません"
+      )
+      expect(page.at_css("#polish-hint").text).not_to include("確認・編集")
     end
   end
 
@@ -69,11 +91,8 @@ RSpec.describe "「整う」の送信前の案内", type: :request do
     expect(page.text).not_to include("このチームでは「整う」を利用できません")
   end
 
-  def expect_active_notice(target)
-    expect(page.at_css(".polish-info strong").text).to eq("AIが文章を書き直し、見出しをつけます。")
+  def expect_active_notice
     expect(notice.join).to include(
-      "ご自身で「整う」を押したときだけ、文章整理のため、#{target}をOpenAIに送信します",
-      "掲載案はご自身で確認・編集して採用でき、原文でも保存できます",
       "写真・表題・表示名は別途添付しません。本文の氏名・連絡先も送信対象です",
       "卒制デモでは架空の情報だけを使い、個人情報・機密情報・実際のお客様情報は入力・選択しない"
     )

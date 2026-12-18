@@ -22,14 +22,19 @@ module OutcomeSourceSelection
     verifier.generate([ versions.map(&:id), originals ], purpose: source_purpose(record, membership))
   end
 
+  def issue_polished(record, membership, versions, summary)
+    selection = [ versions.map(&:id), "summary-v3", summary.fields ]
+    verifier.generate(selection, purpose: source_purpose(record, membership))
+  end
+
   def read(record, membership, token)
     selection = verifier.verified(token, purpose: source_purpose(record, membership)) if token.is_a?(String)
     case selection
-    in [ Array => ids, (true | false) => originals ] if ids.present?
-      [ ids, originals ]
-    in Array => ids if ids.present? && ids.all?(Integer)
-      [ ids, nil ]
+    in [ Array => ids, "summary-v3", Hash => fields ] if ids.present?
+      [ ids, OutcomeSummary.new(fields) ]
+    in [ Array => ids, true ] if ids.present? then [ ids, nil ]
     else
+      # Old editable previews do not authenticate the text to be published.
       raise OutcomeSource::InvalidSelection
     end
   end

@@ -3,6 +3,7 @@ require_relative "../mail_delivery"
 
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
+  config.x.text_polisher_prompt_directory = Rails.root.join("config/credentials/text_polisher")
 
   # Make code changes take effect immediately without server restart.
   config.enable_reloading = true

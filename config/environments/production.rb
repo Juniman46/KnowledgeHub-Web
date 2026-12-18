@@ -3,6 +3,7 @@ require_relative "../mail_delivery"
 
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
+  config.x.text_polisher_prompt_directory = Pathname.new("/etc/secrets")
 
   # Code is not reloaded between requests.
   config.enable_reloading = false
