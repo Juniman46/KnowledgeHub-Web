@@ -25,7 +25,7 @@
       <%= text_area_tag :proposal_body, @proposal_body, rows: 6, class: "publication-editor",
                         aria: { describedby: "proposal-hint" } %>
     </div>
-    <p class="composer-notice" id="proposal-hint"><%= studio_icon(:shield) %>AIの掲載案は編集できます。原文と比べて、試したことや結果に間違いがないか確認してください。掲載案を共有すると、同じチームのメンバーは記録の詳細で原文も読めます。</p>
+    <p class="composer-notice" id="proposal-hint"><%= studio_icon(:shield) %>AIの掲載案は編集できます。原文と比べて、伝えたい内容に間違いがないか確認してください。掲載案を共有すると、同じチームのメンバーは記録の詳細で原文も読めます。</p>
     <%= button_tag "原文で共有内容を確認", name: "use_original", value: "1", formnovalidate: true,
                    class: "studio-action studio-action--outline" %>
     <%= button_tag "掲載案で共有内容を確認", name: "use_proposal", value: "1", class: "studio-action" %>

@@ -17,17 +17,17 @@ class RecordsController < TeamAccessController
 
   def create_reply
     @reply_form = ReplyForm.new(entry_fields(:reply))
-    save_entry(@reply_form, "返信を投稿しました。")
+    save_entry(@reply_form) { "返信を投稿しました。" }
   end
 
   def create_addendum
     @addendum_form = AddendumForm.new(entry_fields(:addendum))
-    save_entry(@addendum_form, "経験を追記しました。")
+    save_entry(@addendum_form) { @record.direct_share? ? "コメントを投稿しました。" : "経験を追記しました。" }
   end
 
   private
 
-  def save_entry(form, notice)
+  def save_entry(form)
     @record = @team.records.find(params[:record_id])
     case form.save(@record, @membership)
     when :closed
@@ -36,7 +36,7 @@ class RecordsController < TeamAccessController
       load_detail
       render :show, status: :unprocessable_content
     else
-      redirect_to team_record_path(@team, @record, record_list_options), status: :see_other, notice: notice
+      redirect_to team_record_path(@team, @record, record_list_options), status: :see_other, notice: yield
     end
   end
 

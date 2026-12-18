@@ -6,6 +6,7 @@
     </p>
   <% end %>
   <% if entry.correctable_by?(@membership) %>
-    <p class="record-correct"><%= link_to "この投稿を訂正する", edit_team_record_entry_correction_path(@team, @record, entry, record_list_options) %></p>
+    <% label = @record.direct_share? && entry.kind == "addendum" ? "このコメントを訂正する" : "この投稿を訂正する" %>
+    <p class="record-correct"><%= link_to label, edit_team_record_entry_correction_path(@team, @record, entry, record_list_options) %></p>
   <% end %>
 <% end %>

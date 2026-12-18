@@ -56,6 +56,14 @@ class Record < ApplicationRecord
     origin == "consultation"
   end
 
+  def direct_share?
+    origin == "direct_share"
+  end
+
+  def studio_sample?
+    submission_key.to_s.start_with?("studio-sample:v1:#{team_id}:")
+  end
+
   def completed?
     status == "completed"
   end

@@ -4,15 +4,19 @@ class RecordPostsController < TeamAccessController
   before_action :load_confirmed_form, only: :create
 
   def new
-    @form = self.class::FORM_CLASS.new(category_id: record_list_options[:category_id], submission_key: issue_key)
+    @form = build_form(category_id: record_list_options[:category_id], submission_key: issue_key)
   end
 
   private
 
+  def build_form(attributes)
+    self.class::FORM_CLASS.new(attributes.merge(team_id: @membership.team_id))
+  end
+
   def load_form
     input = params[post_scope]
     attributes = input.is_a?(ActionController::Parameters) ? input.permit(*permitted_fields) : {}
-    @form = self.class::FORM_CLASS.new(attributes)
+    @form = build_form(attributes)
     @form.submission_key = issue_key unless valid_key?(@form.submission_key)
     @form.membership_id = @membership.id
   end
@@ -21,7 +25,7 @@ class RecordPostsController < TeamAccessController
     data = verifier.verified(params[:confirmation].to_s)
     return head :unprocessable_content unless data && data["membership_id"] == @membership.id
 
-    @form = self.class::FORM_CLASS.new(data.except("membership_id"))
+    @form = build_form(data.except("membership_id"))
     render :new, status: :unprocessable_content unless @form.valid?
   end
 

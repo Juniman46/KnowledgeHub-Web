@@ -32,6 +32,20 @@ RSpec.describe "投稿の訂正と履歴", type: :request do
     end
   end
 
+  it "直接共有では共有時の本文とコメント投稿時の本文を各訂正履歴で確認できる" do
+    record.update!(origin: "direct_share")
+    shared = publish("outcome", "練習会は木曜日です。")
+    comment = publish("addendum", "参加します。")
+    get edit_team_record_entry_correction_path(team, record, comment)
+    expect(html.at_css("h1").text).to eq("コメントを訂正する")
+    correct(shared, "練習会は金曜日です。")
+    get path(shared)
+    expect(html.at_css("section h2").text).to eq("共有時の本文")
+    correct(comment, "途中から参加します。")
+    get path(comment)
+    expect(html.at_css("section h2").text).to eq("投稿時の本文")
+  end
+
   it "完結前の未公開版を公開せず、本人が確定した版・署名と訂正後の版を読み分けられる" do
     record.update!(status: "open")
     entry = publish("outcome", "共有前の下書き")

@@ -15,7 +15,7 @@ module ConsultationCompletion
 
       body = proposal.body if proposal
       selection = AdditionalCategorySelection.new(additional_category_ids || self.additional_category_ids,
-                                                  primary_id: primary_record_category&.category_id)
+                                                  primary_id: primary_record_category&.category_id, team_id: team_id)
       complete_outcome(membership, body, selection, marker, proposal)
     end
   end

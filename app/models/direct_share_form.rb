@@ -26,8 +26,7 @@ class DirectShareForm < RecordPostForm
 
   def save!(membership)
     membership.with_lock(requires_new: true) do
-      raise ActiveRecord::RecordNotFound if membership.left_at?
-      raise ActiveModel::ValidationError, self unless valid?
+      validate_for!(membership)
 
       existing = membership.team.records.find_by(submission_key: submission_key)
       next replay(existing, membership) if existing
@@ -47,7 +46,7 @@ class DirectShareForm < RecordPostForm
   end
 
   def category_selection
-    AdditionalCategorySelection.new(@additional_category_ids, primary_id: category&.id)
+    AdditionalCategorySelection.new(@additional_category_ids, primary_id: category&.id, team_id: team_id)
   end
 
   def available_additional_categories

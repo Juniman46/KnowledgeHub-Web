@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "相談を経ずに対応結果を共有する", type: :request do
+RSpec.describe "相談を経ずにチームに共有する", type: :request do
   let(:team) { Team.create!(name: "受付チーム") }
   let(:other_team) { Team.create!(name: "別のチーム") }
   let(:user) { create(:user, email_verified_at: Time.current) }
@@ -11,13 +11,14 @@ RSpec.describe "相談を経ずに対応結果を共有する", type: :request d
 
   before { log_in(user) }
 
-  it "一覧から共有画面を開き、主カテゴリ・表題・対応結果を保存前に確認して修正できる" do
+  it "一覧から共有画面を開き、主カテゴリ・表題・共有内容を保存前に確認して修正できる" do
     open_from_list(sort: "title")
-    expect(html.css("label").map { |label| label.text.strip }).to include("主カテゴリ", "一覧の表題", "対応結果")
+    expect(html.css("label").map { |label| label.text.strip }).to include("主カテゴリ", "一覧の表題", "共有内容")
     expect(html.at_css("select option[value='#{category.id}']").text.strip).to eq(category.name)
     input = form_input
     expect { preview(input, sort: "title") }.not_to change(Record, :count)
     expect(html.at_css("main").text).to include(category.name, title, body)
+    expect(html.at_css("h3").text).to eq("共有内容")
 
     back = form_for_button("戻って修正")
     fields = back.css("input[type='hidden']").to_h { |field| [ field["name"], field["value"] ] }
@@ -31,6 +32,7 @@ RSpec.describe "相談を経ずに対応結果を共有する", type: :request d
 
     token = preview(form_input.merge(body: "交換後、翌日も時計は動いています。"), sort: "title")
     publish(token, sort: "title")
+    expect(flash[:notice]).to eq("チームに共有しました。")
     expect(response).to redirect_to(team_record_path(team, team.records.sole, sort: "title"))
     expect(team.records.sole.original_entry.latest_version.body).to eq("交換後、翌日も時計は動いています。")
   end
@@ -122,7 +124,7 @@ RSpec.describe "相談を経ずに対応結果を共有する", type: :request d
     end
   end
 
-  it "同じチームの仲間が一覧から結果を開くと本文は一度だけ表示され、相談・返信の欄はない" do
+  it "同じチームの仲間が一覧から共有を開くと本文は一度だけ表示され、相談・返信の欄はない" do
     publish(confirmed_share)
     reader = create(:user, email_verified_at: Time.current)
     join(team, reader)
@@ -130,11 +132,14 @@ RSpec.describe "相談を経ずに対応結果を共有する", type: :request d
     log_in(reader)
     get team_records_path(team)
     card = html.at_css(".record-card")
-    expect(card.text).to include(category.name, title, body, "完結済み", user.display_name)
+    expect(card.text).to include(category.name, title, body, user.display_name)
+    expect(card.at_css(".record-status").text.strip).to eq("共有")
+    expect(card.at_css(".record-result-label").text.strip).to eq("共有内容")
     get card.at_css("h2 a")["href"]
     expect(response).to have_http_status(:ok)
     expect(html.at_css("main").text.scan(body).size).to eq(1)
-    expect(html.css("h2").map { |heading| heading.text.strip }).to eq([ "対応結果" ])
+    expect(html.at_css(".record-status").text.strip).to eq("共有")
+    expect(html.css("h2").map { |heading| heading.text.strip }).to eq([ "共有内容" ])
   end
 
   it "先に確定した内容と異なる確認画面を同じ受付番号で送っても上書きせず、再入力できる" do
@@ -165,6 +170,7 @@ RSpec.describe "相談を経ずに対応結果を共有する", type: :request d
       end.not_to change(Record, :count)
       expect(response).to have_http_status(:unprocessable_content)
       expect(html.at_css("[role='alert']").text.strip).to be_present
+      expect(html.at_css("[role='alert']").text).to include("共有内容") if field == :body
       expect(form_button("共有内容を確認")).to be_present
       expect(html.at_css("input[name='confirmation']")).to be_nil
     end

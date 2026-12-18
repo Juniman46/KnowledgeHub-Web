@@ -41,17 +41,17 @@ RSpec.describe "「整う」の送信前の案内", type: :request do
       allow(ENV).to receive(:[]).with("OPENAI_API_KEY").and_return("fictional-notice-spec-key")
     end
 
-    it "直接共有では押したときだけ入力した対応結果の本文が対象になると案内する" do
+    it "直接共有では押したときだけ入力した共有内容の本文が対象になると案内する" do
       get share_team_records_path(team)
 
       expect_active_notice
       expect(page.at_css(".polish-info strong").text).to eq("AIが文章を整え、曖昧な点だけ確認します。")
       expect(notice.join).to include(
-        "ご自身で「整う」を押したときだけ、文章整理のため、入力した対応結果の本文だけをOpenAIに送信します",
+        "ご自身で「整う」を押したときだけ、文章整理のため、入力した共有内容の本文だけをOpenAIに送信します",
         "掲載案はご自身で確認・編集して採用でき、原文でも保存できます"
       )
       expect(page.at_css("#polish-hint").text).not_to include("今回の対応・結果")
-      expect(page.at_css(".polish-safety").text).to include("押すと、入力した対応結果の文章を整えます。")
+      expect(page.at_css(".polish-safety").text).to include("押すと、入力した共有内容の文章を整えます。")
     end
 
     it "相談完結では現在の相談本文・選んだ発言・任意入力の送信と要約の構成をボタンのそばに表示する" do

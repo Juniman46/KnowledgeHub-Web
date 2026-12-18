@@ -1,1 +1,1 @@
-<p class="record-helpful-total" id="<%= dom_id(record, :helpful_total) %>">助かった 合計<%= @helpful.total(record) %>件</p>
+<p class="record-helpful-total" id="<%= dom_id(record, :helpful_total) %>"><%= record_reaction_label(record) %> 合計<%= @helpful.total(record) %>件</p>

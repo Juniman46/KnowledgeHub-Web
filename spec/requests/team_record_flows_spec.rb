@@ -36,24 +36,24 @@ RSpec.describe "複数のメンバーで記録を残して読み返す", type: :
     expect(section_text(reader, "対応結果")).to include(author.display_name, result)
   end
 
-  it "直接共有された結果に後から参加した仲間が追記し、別チームのメンバーには詳細が見えない" do
+  it "直接共有に後から参加した仲間がコメントし、別チームのメンバーには詳細が見えない" do
     writer = sign_in(author)
     publish(writer, "みんなに共有する", "共有内容を確認", "この内容で共有する",
             direct_share: { category_id: category.id, title: title, body: result })
     record = team.records.sole
     expect(record).to have_attributes(origin: "direct_share", status: "completed")
-    original = section_text(writer, "対応結果")
+    original = section_text(writer, "共有内容")
     expect(original).to include(author.display_name, result)
     expect(join(team, colleague).joined_at).to be > record.outcome_entry.published_at
 
     reader = sign_in(colleague)
     open_record(reader)
-    submit(reader, "追記を保存する", addendum: { body: experience })
+    submit(reader, "コメントを投稿する", addendum: { body: experience })
     expect(reader.response).to have_http_status(:see_other)
     open_record(writer)
     expect(record.reload.addenda.size).to eq(1)
-    expect(section_text(writer, "対応結果")).to eq(original)
-    expect(section_text(writer, "仲間の追記")).to include(colleague.display_name, experience)
+    expect(section_text(writer, "共有内容")).to eq(original)
+    expect(section_text(writer, "仲間のコメント")).to include(colleague.display_name, experience)
     expect_other_team_cannot_read(record)
   end
 

@@ -1,7 +1,7 @@
 class RecordPostForm
   include ActiveModel::Model
 
-  attr_accessor :category_id, :title, :body, :submission_key, :membership_id
+  attr_accessor :team_id, :category_id, :title, :body, :submission_key, :membership_id
 
   validates :title, :body, presence: { message: "を入力してください" }
   validate :available_category
@@ -12,10 +12,17 @@ class RecordPostForm
   end
 
   def category
-    Category.find_by(id: category_id)
+    Category.visible_to(team_id).find_by(id: category_id)
   end
 
   private
+
+  def validate_for!(membership)
+    raise ActiveRecord::RecordNotFound if membership.left_at?
+
+    self.team_id = membership.team_id
+    raise ActiveModel::ValidationError, self unless valid?
+  end
 
   def available_category
     errors.add(:category_id, "を選んでください") unless category
