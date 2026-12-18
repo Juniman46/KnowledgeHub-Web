@@ -15,6 +15,7 @@ export default class extends Controller {
   }
 
   async paste() {
+    this.codeTarget.value = ""
     try {
       this.fill(await navigator.clipboard.readText())
     } catch {

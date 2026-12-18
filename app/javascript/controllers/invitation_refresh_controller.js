@@ -30,7 +30,8 @@ export default class extends Controller {
   get busy() {
     return this.element.querySelector('dialog[open], input:focus, [aria-busy="true"]') ||
       this.element.querySelector('input[name="invite_code"]')?.value ||
-      this.element.querySelector('[data-invitation-recipient-target="scanHint"]:not([hidden])')
+      (this.element.querySelector('[data-invitation-recipient-target="team"]') &&
+        this.element.querySelector('[data-invitation-recipient-target="scanHint"]:not([hidden])'))
   }
 
   poll = async () => {

@@ -83,6 +83,14 @@ def send_invitation(page, text, code):
     expect(page.get_by_role("button", name="QRコードを読み取る")).to_be_visible()
     expect(page.get_by_role("button", name="貼り付け", exact=True)).to_be_visible()
     field = page.get_by_label("招待用ID", exact=True)
+    # A denied clipboard read must never leave a previous recipient in the field.
+    page.evaluate("""() => Object.defineProperty(navigator.clipboard, "readText", {
+      configurable: true, value: async () => { throw new Error("Denied") }
+    })""")
+    field.fill("KH-ABCD-EFGH-JKLM")
+    page.get_by_role("button", name="貼り付け", exact=True).click()
+    expect(field).to_have_value("")
+    expect(page.get_by_text("入力欄に直接、招待用IDを貼り付けてください。")).to_be_visible()
     # Simulate pasting a whole message without touching the system clipboard.
     field.evaluate("""(input, text) => {
       const clipboardData = new DataTransfer()
