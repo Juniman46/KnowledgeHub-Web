@@ -84,13 +84,8 @@ class OutcomeProposal
   def preview_body
     fields = @summary.fields
     index = fields[:lead_index]
-    lead = if result_input
-             [ proposed_result, recorder_name, "result" ]
-           elsif index
-             [ texts.fetch(index), speaker_at(index), "progress" ]
-           end
-    passages = (display_order - [ index ]).map { |i| [ texts.fetch(i), speaker_at(i), versions[i].entry.kind ] }
-    OutcomeParagraph.compose(passages, lead: lead, result: fields[:result_confirmed])
+    passages = (display_order - [ index ]).map { |i| passage(i) }
+    OutcomeParagraph.compose(passages, lead: lead_passage(index), result: fields[:result_confirmed])
   end
 
   def body
@@ -114,6 +109,16 @@ class OutcomeProposal
   end
 
   private
+
+  def lead_passage(index)
+    return [ proposed_result, recorder_name, "result" ] if result_input
+
+    passage(index) if index
+  end
+
+  def passage(index)
+    [ texts.fetch(index), speaker_at(index), versions.fetch(index).entry.kind ]
+  end
 
   def complete_texts?
     texts.size == versions.size && texts.all? { |text| text.is_a?(String) && text.present? }

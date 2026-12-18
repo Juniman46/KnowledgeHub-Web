@@ -31,6 +31,11 @@ RSpec.describe "原文と「整う」の掲載案を見比べて保存する", t
     let(:versions) { [ reply.latest_version.id, memo.latest_version.id ] }
     let(:proposals) { [ reply_body.sub("。", "。\n"), memo_body.sub("電話して", "電話して、") ] }
 
+    let(:waiting_summary) do
+      inline_reply = proposals.first.tr("\n", " ")
+      "【現状】\nユイさんの対応メモによると、#{proposals.last}\n\n【補足】\nミナさんによると、#{inline_reply}"
+    end
+
     after { record.photo&.image&.purge }
 
     it "選択した版を一度だけ整え、AI要約の採用・再送後も当時の本文と発言者を読める" do
@@ -43,15 +48,13 @@ RSpec.describe "原文と「整う」の掲載案を見比べて保存する", t
       expect(page.text).to include(owner.user.display_name, colleague.user.display_name)
       expect(page.text).not_to include("掲載文を編集する")
       expect(textarea_values("outcome[proposed_texts][]")).to eq(proposals)
-      inline_reply = reply_body.sub("。", "。 ")
-      expected = "【現状】\nユイさんの対応メモによると、#{proposals.last}\n\n【補足】\nミナさんによると、#{inline_reply}"
-      expect_single_preview(expected)
+      expect_single_preview(waiting_summary)
       expect(record.reload.status).to eq("open")
 
       adopted = fields.merge(adopt: "1", preview_token: value("outcome[preview_token]"), proposed_texts: proposals)
       2.times { complete(adopted) }
       expect(response).to have_http_status(:see_other)
-      expect(record.reload.outcome_entry.published_version.body).to eq(expected)
+      expect(record.reload.outcome_entry.published_version.body).to eq(waiting_summary)
       expect(OutcomeSource.order(:position).pluck(:source_version_id, :adopted_text)).to eq(versions.zip(proposals))
 
       reply.correct_body!(member: colleague, body: "現在の返信内容です。", base_version: 1)
@@ -387,8 +390,7 @@ RSpec.describe "原文と「整う」の掲載案を見比べて保存する", t
       expect(response).to have_http_status(:see_other)
       complete(adopted)
       expect(response).to have_http_status(:conflict)
-      expected = "【現状】\nユイさんの対応メモによると、#{proposals.last}\n\n【補足】\nミナさんによると、#{proposals.first.tr("\n", " ")}"
-      expect(page.text).to include("直前のAI要約", expected)
+      expect(page.text).to include("直前のAI要約", waiting_summary)
       expect(record.reload.outcome_entry.published_version.body).to eq(manual)
       expect(OutcomeSource.count).to be_zero
     end

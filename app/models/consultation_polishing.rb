@@ -50,17 +50,20 @@ class ConsultationPolishing
   end
 
   def proposal(review, texts)
+    lead = lead_index
     fields = { proposed_texts: texts.first(@versions.size), result_input: @result_input,
-               original_version_id: original.id, parts: review.evidence }
+               original_version_id: original.id, parts: review.evidence,
+               lead_index: lead, result_confirmed: review.result_confirmed?(lead) }
     fields[:proposed_result] = texts.fetch(@versions.size) if @result_input
-    # A later update can supersede an earlier success.
-    lead = @result_input ? @versions.size : @versions.rindex { |version| version.entry.kind == "progress" }
-    fields[:result_confirmed] = review.result_confirmed?(lead)
-    fields[:lead_index] = lead
     OutcomeProposal.polished(record, @membership, @versions, fields, order: @versions.each_index.to_a)
   end
 
   private
+
+  # A later update can supersede an earlier success.
+  def lead_index
+    @result_input ? @versions.size : @versions.rindex { |version| version.entry.kind == "progress" }
+  end
 
   def own_indices
     indices = @versions.each_index.select { |i| @versions[i].entry.author_membership_id == @membership.id }

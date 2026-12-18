@@ -44,7 +44,7 @@ RSpec.describe "4人の発言を結果と補足に分けた相談のAI要約", t
   it "結果を先頭に、長い返信の途中の時刻・条件・数量を残し、表示した要約と根拠をそのまま公開する" do
     expect(page.at_css(".completion-preview").text).to include("AIによる要約")
     expect(page.css(".completion-preview > p").map(&:text)).to eq([ paragraph ])
-    expect(page.css(".completion-preview .outcome-summary-heading").map(&:text)).to eq(%w[【結果】 【補足】])
+    expect(page.css(".completion-preview .outcome-summary-heading").map { |node| node.text.chomp }).to eq(%w[【結果】 【補足】])
     expect(page.css(".completion-evidence mark").map(&:text)).to eq([ inventory, schedule, allocation, spare, result ])
     expect(adoption[:proposed_texts]).to eq([ inventory, schedule + allocation, spare, result ])
 
@@ -59,7 +59,7 @@ RSpec.describe "4人の発言を結果と補足に分けた相談のAI要約", t
 
     get team_record_path(team, record)
     expect(page.css(".record-outcome .consultation-body").map(&:text)).to eq([ paragraph ])
-    expect(page.css(".record-outcome .outcome-summary-heading").map(&:text)).to eq(%w[【結果】 【補足】])
+    expect(page.css(".record-outcome .outcome-summary-heading").map { |node| node.text.chomp }).to eq(%w[【結果】 【補足】])
     evidence = page.css(".record-outcome-sources li")[1]
     expect(evidence.text).to include("Candy", candy_reply)
     expect(evidence.css("mark").map(&:text)).to eq([ schedule, allocation ])

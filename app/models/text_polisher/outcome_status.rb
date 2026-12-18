@@ -12,13 +12,15 @@ class TextPolisher
 
     def self.confirmed?(parts)
       last = parts.reverse.find { |part| !part[:omitted] }
-      return false unless last
-
-      labels = Array(last[:headings])
-      return false if labels.include?("advice") || !labels.intersect?(%w[tried found status])
+      return false unless last && factual?(Array(last[:headings]))
 
       text = last.fetch(:original).strip
       !text.match?(HISTORICAL) && !text.match?(PENDING) && text.match?(FINISHED)
     end
+
+    def self.factual?(labels)
+      !labels.include?("advice") && labels.intersect?(%w[tried found status])
+    end
+    private_class_method :factual?
   end
 end
