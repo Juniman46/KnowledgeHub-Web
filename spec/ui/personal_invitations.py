@@ -1,4 +1,4 @@
-"""Exercise the mobile, two-account invitation flow using only the Rails CI server."""
+"""Exercise the cross-device, two-account invitation flow using only the Rails CI server."""
 
 import os
 import re
@@ -12,6 +12,8 @@ ORIGIN = "http://127.0.0.1:3000"
 TEAM = "招待の動作確認スタジオ"
 MOBILE_UA = ("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 "
              "(KHTML, like Gecko) Chrome/136.0.0.0 Mobile Safari/537.36")
+IPAD_UA = ("Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 "
+           "(KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")
 
 
 def seed_accounts():
@@ -49,9 +51,14 @@ def sign_in(page, email, password):
 
 
 def share_text(page, code):
+    line = page.get_by_role("button", name="LINEで送る", exact=True)
+    expect(line).to_be_visible()
+    expect(line).to_be_enabled()
+    expect(page.get_by_text("LINEに表示名・招待用ID・有効期限を渡します。", exact=False)).to_be_visible()
+    expect(page.get_by_text("このボタンからLINEで送れるのは", exact=False)).to_be_hidden()
     # No navigation or outgoing request to LINE. Check only the proposed share text.
     with page.expect_response(lambda response: response.url.startswith("https://line.me/R/share?")) as share:
-        page.get_by_role("button", name="LINEで送る").click()
+        line.click()
     assert share.value.status == 204
     text = parse_qs(urlsplit(share.value.url).query)["text"][0]
     assert "ミナ" in text and code in text and "24時間" in text and "@example.test" not in text
@@ -106,6 +113,50 @@ def send_invitation(page, text, code):
     expect(page.get_by_role("heading", name="招待した仲間の参加待ち")).to_be_visible()
 
 
+def check_large_screens(browser, email, password, code):
+    devices = [
+        {"viewport": {"width": 1366, "height": 900}},
+        {"viewport": {"width": 820, "height": 1180}, "user_agent": IPAD_UA, "has_touch": True},
+    ]
+    for device in devices:
+        context = browser.new_context(**device, service_workers="block")
+        external = []
+
+        def only_rails(route):
+            if route.request.url.startswith(ORIGIN + "/"):
+                return route.continue_()
+            external.append(urlsplit(route.request.url).hostname)
+            route.fulfill(status=204)
+
+        try:
+            context.route("**/*", only_rails)
+            page = context.new_page()
+            sign_in(page, email, password)
+            expect(page.locator("[data-invitation-recipient-target=code]")).to_have_text(code)
+            copy = page.get_by_role("button", name="IDをコピー", exact=True)
+            line = page.get_by_role("button", name="LINEで送る", exact=True)
+            expect(copy).to_be_visible()
+            expect(line).to_be_visible()
+            expect(line).to_be_disabled()
+            expect(line).to_have_accessible_description(re.compile("スマートフォンのみ.*IDをコピー"))
+            expect(page.get_by_text("このボタンからLINEで送れるのは", exact=False)).to_be_visible()
+            expect(page.get_by_text("LINEに表示名・招待用ID・有効期限を渡します。", exact=False)).to_be_hidden()
+            left, right = copy.bounding_box(), line.bounding_box()
+            assert left["x"] < right["x"] and abs(left["y"] - right["y"]) < 2
+            expect(page.get_by_role("button", name="QRコードを表示する")).to_be_enabled()
+            # Exercise ID copy without touching the system clipboard or opening LINE.
+            page.evaluate("""() => Object.defineProperty(navigator.clipboard, "writeText", {
+              configurable: true, value: async value => { window.copied = value }
+            })""")
+            copy.click()
+            expect(page.get_by_text("招待用IDをコピーしました。", exact=False)).to_be_visible()
+            assert page.evaluate("window.copied") == code
+            expect(page).to_have_url(ORIGIN + "/account")
+            assert not external
+        finally:
+            context.close()
+
+
 def check_personal_invitations(browser):
     guest_email, host_email, password = seed_accounts()
     contexts = [browser.new_context(viewport={"width": 390, "height": 844},
@@ -123,6 +174,7 @@ def check_personal_invitations(browser):
         check_qr(guest)
         expect(guest.get_by_role("button", name="IDをコピー")).to_be_visible()
 
+        check_large_screens(browser, guest_email, password, code)
         sign_in(host, host_email, password)
         send_invitation(host, text, code)
         guest.bring_to_front()

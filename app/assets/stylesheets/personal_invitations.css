@@ -51,8 +51,17 @@
 .invite-actions .studio-action { flex: 1; padding-inline: .3rem; font-size: clamp(.92rem, 4vw, 1.05rem); }
 .invite-actions .invite-line { background: white; border-color: #9cbaa1; }
 .invite-line .studio-icon { color: #00844b; }
-.invite-line-tip { display: none; }
-.personal-invites:has(.invite-line:not([hidden])) .invite-line-tip { display: block; }
+.invite-actions .invite-line:disabled {
+  background: #edf0ef;
+  border-color: #c8cfcc;
+  color: #58635e;
+  opacity: 1;
+  -webkit-text-fill-color: currentColor;
+}
+.invite-line:disabled .studio-icon { color: inherit; }
+.invite-actions:has(.invite-line[hidden]) ~ .invite-line-tip,
+.invite-actions:has(.invite-line:disabled) ~ .invite-line-tip .invite-line-mobile,
+.invite-actions:has(.invite-line:enabled) ~ .invite-line-tip .invite-line-desktop { display: none; }
 .invite-divider {
   color: var(--muted);
   display: flex;

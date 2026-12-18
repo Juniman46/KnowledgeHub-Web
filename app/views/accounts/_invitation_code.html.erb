@@ -22,13 +22,17 @@
             data-invitation-recipient-target="copyButton" data-action="invitation-recipient#copy">
       <%= studio_icon(:clipboard_check) %>IDをコピー
     </button>
-    <button type="button" class="studio-action studio-action--outline invite-line" hidden
+    <button type="button" class="studio-action studio-action--outline invite-line" hidden disabled
+            aria-describedby="invite-line-tip"
             data-invitation-recipient-target="line" data-action="invitation-recipient#line">
       <%= studio_icon(:message) %>LINEで送る
     </button>
   </div>
   <span role="status" data-invitation-recipient-target="status"></span>
-  <p class="invite-tip invite-line-tip">LINEには表示名と招待用IDを渡します。代表者との個別トークを選んでください。</p>
+  <p id="invite-line-tip" class="invite-tip invite-line-tip">
+    <span class="invite-line-mobile">LINEに表示名・招待用ID・有効期限を渡します。代表者との個別トークを選んでください。</span>
+    <span class="invite-line-desktop">このボタンからLINEで送れるのはスマートフォンのみです。「IDをコピー」を押して、代表者との個別トークに貼り付けてください。</span>
+  </p>
   <div class="invite-divider">直接会えるとき</div>
   <%= button_to invitation_code_path, class: "studio-action studio-action--outline",
                 params: { kind: "qr", user_id: @user.id }, form: { data: { turbo: false } } do %>
