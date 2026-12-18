@@ -15,4 +15,23 @@ RSpec.describe Record, type: :model do
     replay = record.complete_consultation!(membership: owner, body: "", proposal: proposal)
     expect(replay).to eq(:already_completed)
   end
+
+  it "配置変更前の確認内容や掲載案を、再確認なしで別の本文として採用させない" do
+    team = Team.create!(name: "設備係")
+    owner = team.memberships.create!(user: create(:user), role: "member", joined_at: Time.current)
+    record = team.records.create!(title: "備品", origin: "consultation", status: "open", opened_by_membership: owner)
+    entry = RecordEntry.publish!(record: record, membership: owner, kind: "original", body: "備品は使えますか。")
+    memo = RecordEntry.publish!(record: record, membership: owner, kind: "progress", body: "雨天時は使用禁止。")
+    ids = [ memo.latest_version.id ]
+    verifier = Rails.application.message_verifier(:outcome_sources)
+    purpose = "record/#{record.id}/membership/#{owner.id}"
+    token = verifier.generate([ ids, "summary-v3", {} ], purpose: purpose)
+
+    expect { OutcomeSource.read(record, owner, token) }.to raise_error(OutcomeSource::InvalidSelection)
+
+    context = [ "consultation-summary-v3", owner.id, record.id, ids, nil, entry.latest_version.id ]
+    review = TextPolisher::Review.new([]).sign(context)
+    consultation = ConsultationPolishing.new(record, owner, [ memo.latest_version ], nil)
+    expect { TextPolisher::Review.restore(review, consultation.context) }.to raise_error(TextPolisher::Review::Expired)
+  end
 end

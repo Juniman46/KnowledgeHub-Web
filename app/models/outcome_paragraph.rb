@@ -5,12 +5,25 @@ class OutcomeParagraph
   private_constant :FIRST_PERSON, :SUGGESTION
 
   def self.compose(pairs, lead: nil, result: false)
-    rest = supplements(pairs)
-    return rest.empty? ? "" : "【現状】\n#{rest}" unless lead
+    return current_status(pairs) unless lead
 
+    conditions, notes = sections(pairs)
     heading = result ? "【結果】" : "【現状】"
-    main = "#{heading}\n#{lead_sentence(*lead)}"
-    rest.empty? ? main : "#{main}\n\n【補足】\n#{rest}"
+    main = [ "#{heading}\n#{lead_sentence(*lead)}", *paragraphs(conditions) ].join("\n\n")
+    notes.empty? ? main : "#{main}\n\n【補足】\n#{paragraphs(notes).join("\n\n")}"
+  end
+
+  def self.supplement_attributions(pairs)
+    sections(pairs).last.map { |text, names, kind| [ signed(text, names, kind), names ] }
+  end
+
+  def self.sections(pairs)
+    passages(pairs).partition { |text, _names, _kind| TextPolisher::DecisionCondition.match?(text) }
+  end
+
+  def self.current_status(pairs)
+    lines = paragraphs(passages(pairs))
+    lines.empty? ? "" : "【現状】\n#{lines.join("\n\n")}"
   end
 
   def self.lead_sentence(text, speaker, kind)
@@ -21,12 +34,22 @@ class OutcomeParagraph
     "#{name}の#{source}によると、#{third_person(inline(text), name)}"
   end
 
-  def self.supplements(pairs)
+  def self.passages(pairs)
     authors_by_text(pairs).chunk { |(_text, kind), speakers| [ kind, speakers.to_a ] }.map do |(kind, names), entries|
       text = join_passages(entries.map { |(body, _kind), _speakers| body })
-      speakers = names.map { |name| honorific(name) }.join("・")
-      kind == "progress" ? "#{speakers}の以前の対応メモによると、#{third_person(text, speakers)}" : attributed(text, speakers)
-    end.join("\n\n")
+      [ text, names, kind ]
+    end
+  end
+
+  def self.paragraphs(passages)
+    passages.map { |passage| signed(*passage) }
+  end
+
+  def self.signed(text, names, kind)
+    speakers = names.map { |name| honorific(name) }.join("・")
+    return attributed(text, speakers) unless kind == "progress"
+
+    "#{speakers}の以前の対応メモによると、#{third_person(text, speakers)}"
   end
 
   def self.attributed(text, names)
@@ -69,6 +92,6 @@ class OutcomeParagraph
   def self.inline(value)
     value.to_s.gsub(/\R+/, " ").gsub(/\A[[:space:]\uFEFF]+|[[:space:]\uFEFF]+\z/, "")
   end
-  private_class_method :lead_sentence, :supplements, :attributed, :third_person, :honorific,
-                       :authors_by_text, :join_passages, :inline
+  private_class_method :sections, :current_status, :lead_sentence, :passages, :paragraphs, :signed, :attributed,
+                       :third_person, :honorific, :authors_by_text, :join_passages, :inline
 end

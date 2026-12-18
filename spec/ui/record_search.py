@@ -43,6 +43,27 @@ Team.transaction do
   end
   share.call(equipment, "貸出時計", "電池の在庫を確認した。")
   share.call(customer, "受付での案内", "交換窓口をお客様に案内した。")
+
+  # Persist a fixed proposal through the normal completion path without calling AI.
+  sender = User.create!(email: "#{SecureRandom.uuid}@example.test", password: SecureRandom.hex,
+                        display_name: "Candy", email_verified_at: Time.current)
+  peer = team.memberships.create!(user: sender, role: "member", joined_at: Time.current)
+  consult = lambda do |title, body|
+    ConsultationForm.new(category_id: customer.id, title: title, body: body, submission_key: SecureRandom.uuid).save!(member)
+  end
+  body = "レッスンの後に貸出用マットを一枚ずつ広げて表と裏を拭き、両面が乾いたことを確認して丸めました。"
+  body += "受付で貸出枚数と返却枚数が一致していることを確認してから、入口の棚に返却しました。"
+  body += "ただし、濡れたマットは棚に戻さず、奥の乾燥ラックに掛けました。"
+  share.call(customer, "貸出品の返却案内", body)
+  consult.call("確認中の貸出品", "返却場所を教えてください。\\nマット\\nリング\\nボール\\nタオル\\nブロック")
+  record = consult.call("貸出マットの返却場所", "マットはどこに戻しますか？")
+  reply = RecordEntry.publish!(record: record, membership: peer, kind: "reply", body: "ラックの目印は青いシールです。")
+  memo = RecordEntry.publish!(record: record, membership: member, kind: "progress", body: body)
+  versions = [reply.latest_version, memo.latest_version]
+  fields = { proposed_texts: versions.map(&:body), lead_index: 1, result_confirmed: true }
+  proposal = OutcomeProposal.polished(record, member, versions, fields, order: [0, 1])
+  review = OutcomeReplyReview.issue(record, member, [reply])
+  abort unless record.complete_consultation!(membership: member, body: nil, reply_review: review, proposal: proposal) == :completed
 end
 """,
         text=True,
@@ -51,6 +72,53 @@ end
                  TARGET_TITLE=TARGET_TITLE, TARGET_BODY=TARGET_BODY),
     )
     return email, password
+
+
+def check_completed_cards(page):
+    def card(title):
+        return page.locator(".record-card").filter(has=page.get_by_role("link", name=title, exact=True))
+
+    completed = card("貸出マットの返却場所")
+    shared = card("貸出品の返却案内")
+    summary = completed.locator(".record-summary")
+    details = completed.locator("details.record-supplements")
+    toggle = details.locator("summary")
+    expect(summary.locator("strong")).to_have_text("【結果】")
+    expect(summary).to_contain_text("乾燥ラックに掛けました。")
+    expect(toggle).to_contain_text("補足を見る")
+    expect(toggle).to_contain_text("1件")
+    expect(toggle).to_contain_text("Candy")
+    expect(shared.locator("details.record-supplements")).to_have_count(0)
+    for width in (320, 390):
+        page.set_viewport_size({"width": width, "height": 844})
+        for result in (summary, shared.locator(".record-summary")):
+            assert result.evaluate("p => p.scrollHeight <= p.clientHeight + 1")
+        assert card("確認中の貸出品").locator(".record-summary").evaluate("p => p.scrollHeight > p.clientHeight")
+        # A newline after the heading would put the first character on the next line.
+        assert summary.evaluate("""p => {
+          const heading = p.querySelector('strong');
+          const node = heading.nextSibling;
+          const glyph = document.createRange();
+          const start = node.textContent.search(/\\S/);
+          glyph.setStart(node, start);
+          glyph.setEnd(node, start + 1);
+          return glyph.getBoundingClientRect().top < heading.getBoundingClientRect().bottom;
+        }""")
+        expect(details.locator("p")).to_be_hidden()
+        toggle.click()
+        expect(details.locator("p")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        toggle.press("Enter")
+        expect(details.locator("p")).to_be_hidden()
+
+    keyword = page.get_by_role("searchbox", name="キーワード", exact=True)
+    keyword.fill("青いシール")
+    page.get_by_role("button", name="検索", exact=True).click()
+    expect(details.locator("mark")).to_have_text("青いシール")
+    expect(details.locator("mark")).to_be_visible()
+    page.get_by_role("link", name="検索を解除", exact=True).click()
+    expect(keyword).to_have_value("")
+    expect(details.locator("p")).to_be_hidden()
 
 
 def check_record_search(page):
@@ -215,6 +283,7 @@ if __name__ == "__main__":
             page.get_by_label("パスワード", exact=True).fill(password)
             page.get_by_role("button", name="ログイン").click()
             page.get_by_role("link", name=TEAM, exact=True).click()
+            check_completed_cards(page)
             check_record_search(page)
             check_additional_category(page)
             check_helpful_reactions(page)

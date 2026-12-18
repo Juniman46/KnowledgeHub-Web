@@ -16,11 +16,11 @@ class ConsultationPolishing
     texts = @versions.map(&:body)
     texts << @result_input if @result_input
     plan = TextPolisher.review(texts: texts, membership: @membership, consultation: self)
-    plan.only_confirm_sources(own_indices)
+    plan.preserve_lead(lead_index).only_confirm_sources(own_indices)
   end
 
   def context
-    [ "consultation-summary-v3", @membership.id, record.id, @versions.map(&:id), @result_input, original&.id ]
+    [ "consultation-summary-v4", @membership.id, record.id, @versions.map(&:id), @result_input, original&.id ]
   end
 
   def input(sources)

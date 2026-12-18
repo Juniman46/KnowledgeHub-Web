@@ -20,8 +20,13 @@ class TextPolisher
         accepted << i unless PROTECTED.match?(text) || ParticipantSafety.explicit_action?(text)
         proposal.merge(headings: [])
       end
-      accepted.clear if accepted.size == parts.size
-      [ checked, accepted ]
+      [ checked, allowed_omissions(parts, accepted) ]
+    end
+
+    def self.allowed_omissions(parts, accepted)
+      return [] if accepted.size == parts.size || parts.any? { |part| DecisionCondition.match?(part.fetch(:text)) }
+
+      accepted
     end
 
     def self.review_part(text, proposal)
@@ -29,13 +34,17 @@ class TextPolisher
 
       if ParticipantSafety.unclear_actor?(text) && !flags.include?("actor")
         proposal.merge(ambiguities: flags + [ "actor" ])
-      elsif !draft.empty? && ParticipantSafety.changed_actions?(text, draft)
+      elsif !draft.empty? && unsafe_rewrite?(text, draft)
         proposal.merge(rewrite: "")
       else
         proposal
       end
     end
 
-    private_class_method :review_part
+    def self.unsafe_rewrite?(text, draft)
+      DecisionCondition.match?(text) || DecisionCondition.match?(draft) ||
+        ParticipantSafety.changed_actions?(text, draft)
+    end
+    private_class_method :allowed_omissions, :review_part, :unsafe_rewrite?
   end
 end

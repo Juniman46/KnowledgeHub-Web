@@ -65,6 +65,52 @@ RSpec.describe "4人の発言を結果と補足に分けた相談のAI要約", t
     expect(evidence.css("mark").map(&:text)).to eq([ schedule, allocation ])
   end
 
+  it "一覧だけは結果の見出しを本文と同じ行にし、補足3段落の発言者と全文を表示する" do
+    adopt
+    get team_records_path(team)
+    expect(page.at_css(".record-summary").text).to eq("【結果】ユイさんの対応メモによると、#{result}")
+    expect(page.at_css(".record-summary-clamped")).to be_nil
+    notes = page.at_css("details.record-supplements")
+    expect(notes["open"]).to be_nil
+    expect(notes.at_css("summary").text).to include("3件", "ミナ・Candy・ナオ")
+    expect(notes.css("p").map(&:text)).to eq(paragraph.split("【補足】\n").last.split("\n\n"))
+  end
+
+  it "補足の検索語が見えるように開く。結果だけの一致では閉じたままにする" do
+    adopt
+    get team_records_path(team), params: { q: "candy" }
+    expect(page.css("details.record-supplements[open] mark").map(&:text)).to eq([ "Candy" ])
+    get team_records_path(team), params: { q: "受付で予備" }
+    expect(page.at_css(".record-supplements")["open"]).to be_nil
+    expect(page.at_css(".record-summary mark").text).to eq("受付で予備")
+  end
+
+  context "仲間の返信に条件があるとき" do
+    let(:inventory) { "ただし、青いテープの2個は隣のクラス専用です。" }
+
+    it "確認時から完結後まで例外を発言者付きで本文に残し、補足に重複させない" do
+      proposal = page.at_css(".completion-preview > p").text
+      condition = "ミナさんによると、#{inventory}"
+      expect(proposal.split("【補足】").first).to include(condition)
+      adopt
+      expect(record.reload.outcome_entry.latest_version.body).to eq(proposal)
+      get team_records_path(team)
+      expect(page.at_css(".record-summary").text).to include(condition)
+      expect(page.at_css(".record-supplements").text).not_to include("ミナ")
+      expect(page.at_css(".supplements-speakers").text).to eq("Candy・ナオ")
+    end
+
+    it "従来の保存本文で補足にある例外も、本文を更新せず一覧の見える位置に出す" do
+      adopt
+      version = record.reload.outcome_entry.latest_version
+      version.update!(body: paragraph)
+      get team_records_path(team)
+      expect(page.at_css(".record-summary").text).to include(inventory)
+      expect(page.at_css(".record-supplements").text).not_to include(inventory)
+      expect(version.reload.body).to eq(paragraph)
+    end
+  end
+
   context "相談を訂正してから要約したとき" do
     let(:body) { "今日のクラスは7人です。\nリングが7個必要です。" }
     let(:record) do

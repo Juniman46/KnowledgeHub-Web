@@ -3,14 +3,8 @@ class RecordsController < TeamAccessController
 
   def index
     @category_id = record_list_options[:category_id]
-    records = @team.records.matching_keyword(record_list_options[:q]).includes(
-      :primary_category, :additional_categories, :photo,
-      original_entry: :latest_version,
-      outcome_entry: %i[latest_version author_membership],
-      addenda: %i[latest_version author_membership]
-    )
-    records = records.where(id: RecordCategory.where(category_id: @category_id).select(:record_id)) if @category_id
-    @records = order_records(records)
+    @records = order_records(list_records)
+    @list_summaries = RecordListSummary.for_records(@records)
     @helpful = HelpfulReactionSummary.new(@records.map(&:id), @membership)
   end
 
@@ -65,6 +59,18 @@ class RecordsController < TeamAccessController
   def entry_fields(scope)
     fields = params[scope]
     fields.is_a?(ActionController::Parameters) ? fields.permit(:body, :submission_key) : {}
+  end
+
+  def list_records
+    records = @team.records.matching_keyword(record_list_options[:q]).includes(
+      :primary_category, :additional_categories, :photo,
+      original_entry: :latest_version,
+      outcome_entry: %i[latest_version author_membership],
+      addenda: %i[latest_version author_membership]
+    )
+    return records unless @category_id
+
+    records.where(id: RecordCategory.where(category_id: @category_id).select(:record_id))
   end
 
   def order_records(records)

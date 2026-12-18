@@ -14,6 +14,30 @@ RSpec.describe OutcomeParagraph do
       )
     end
 
+    it "例外の前提も発言者ごとに結果へ残し、通常の補足は元の順序で一度だけ表示する" do
+      lead = [ "返却先を確認しました。", "ユイ", "result" ]
+      rule = "マットは棚に戻します。ただし、濡れた場合はラックに掛けます。"
+      pairs = [ [ "棚は入口です。", "ミナ", "reply" ], [ rule, "Candy", "reply" ], [ "ラックは奥です。", "ナオ", "reply" ] ]
+
+      expect(described_class.compose(pairs, lead: lead, result: true)).to eq(
+        "【結果】\nユイさんの記録によると、返却先を確認しました。\n\nCandyさんによると、#{rule}\n\n" \
+        "【補足】\nミナさんによると、棚は入口です。\n\nナオさんによると、ラックは奥です。"
+      )
+    end
+
+    it "最新の待機状態に条件を添え、以前のメモや仲間の提案を確定結果に変えない" do
+      lead = [ "回答を待っています。", "ユイ", "progress" ]
+      pairs = [
+        [ "平日のみ使えました。", "ユイ", "progress" ],
+        [ "休日なら受付に相談してはどうでしょう。", "ナオ", "reply" ]
+      ]
+
+      expect(described_class.compose(pairs, lead: lead)).to eq(
+        "【現状】\nユイさんの対応メモによると、回答を待っています。\n\n" \
+        "ユイさんの以前の対応メモによると、平日のみ使えました。\n\nナオさんから「休日なら受付に相談してはどうでしょう。」との提案がありました。"
+      )
+    end
+
     it "記録者と実施者を分け、補足がない場合は見出しも省く" do
       lead = [ "担当スタッフが修理しました。", "ユイ", "result" ]
       expect(described_class.compose([], lead: lead, result: true)).to eq(
@@ -73,6 +97,22 @@ RSpec.describe OutcomeParagraph do
     it "引用中の一人称を発言者に置き換えず、敬称を重ねない" do
       pairs = [ [ "私が受付に連絡しました。係員は「了解。私が修理します」と答えました。", "Candyさん" ] ]
       expect(described_class.compose(pairs)).to eq("【現状】\nCandyさんが受付に連絡しました。係員は「了解。私が修理します」と答えました。")
+    end
+  end
+
+  describe ".supplement_attributions" do
+    it "段落ごとに実際の発言者名を対応させ、本文の人名や連名らしい表示名を分解しない" do
+      pairs = [
+        [ "ミナさんが確認しました。", "A・B", "reply" ],
+        [ "在庫があります。", "Candy", "reply" ], [ "在庫があります。", "ナオ", "reply" ],
+        [ "平日のみです。", "ユイ", "progress" ]
+      ]
+
+      expected = [
+        [ "A・Bさんによると、ミナさんが確認しました。", [ "A・B" ] ],
+        [ "Candyさん・ナオさんによると、在庫があります。", %w[Candy ナオ] ]
+      ]
+      expect(described_class.supplement_attributions(pairs)).to eq(expected)
     end
   end
 end

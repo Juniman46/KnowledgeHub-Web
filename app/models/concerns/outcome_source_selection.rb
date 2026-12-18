@@ -23,14 +23,14 @@ module OutcomeSourceSelection
   end
 
   def issue_polished(record, membership, versions, summary)
-    selection = [ versions.map(&:id), "summary-v3", summary.fields ]
+    selection = [ versions.map(&:id), "summary-v4", summary.fields ]
     verifier.generate(selection, purpose: source_purpose(record, membership))
   end
 
   def read(record, membership, token)
     selection = verifier.verified(token, purpose: source_purpose(record, membership)) if token.is_a?(String)
     case selection
-    in [ Array => ids, "summary-v3", Hash => fields ] if ids.present?
+    in [ Array => ids, "summary-v4", Hash => fields ] if ids.present?
       [ ids, OutcomeSummary.new(fields) ]
     in [ Array => ids, true ] if ids.present? then [ ids, nil ]
     else

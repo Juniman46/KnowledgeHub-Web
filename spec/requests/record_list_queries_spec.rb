@@ -46,7 +46,10 @@ RSpec.describe "記録一覧・検索のSQL件数", type: :request do
   end
 
   def add_result_and_addenda(record)
-    publish(record, owner, "outcome", "#{keyword}に問い合わせました。")
+    reply = publish(record, reader, "reply", "場所は受付です。").latest_version
+    outcome = publish(record, owner, "outcome", "【結果】\n#{keyword}に問い合わせました。\n\n【補足】\n追記者さんによると、#{reply.body}")
+    outcome.update!(summary_evidence: { "parts" => [ [ 0 ] ] })
+    OutcomeSource.capture!(outcome, [ reply.id ], adopted_texts: [ reply.body ])
     2.times { |index| publish(record, reader, "addendum", "別の利用例 #{index + 1}") }
   end
 
@@ -75,9 +78,14 @@ RSpec.describe "記録一覧・検索のSQL件数", type: :request do
   def expect_card_contents(size)
     expect(response).to have_http_status(:ok)
     page = Nokogiri::HTML(response.body)
+    expect_card_counts(page, size)
+    expect_entry_text(page)
+  end
+
+  def expect_card_counts(page, size)
     counts = %w[.record-card .record-summary .record-photo-thumbnail .record-addendum].map { |css| page.css(css).size }
     expect(counts).to all(eq(size))
-    expect_entry_text(page)
+    expect(page.css(".record-supplements").size).to eq(size / 2)
   end
 
   def expect_entry_text(page)
