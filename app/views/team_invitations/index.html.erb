@@ -1,53 +1,29 @@
 <% content_for :title, "仲間を招待する｜ナレハブ" %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 
-<main class="signup-page invitation-page">
-  <h1 class="studio-heading"><%= studio_icon(:users) %>仲間を招待する</h1>
+<main class="signup-page invitation-page personal-invites"
+      data-controller="<%= "invitation-refresh" unless @invitation_url %>"
+      data-invitation-refresh-url-value="<%= state_team_personal_invitations_path(@team) %>"
+      data-invitation-refresh-state-value="<%= @invitation_state %>">
+  <div class="invite-hero">
+    <div>
+      <h1>仲間を招待する</h1>
+      <p><%= studio_icon(:users) %> <strong><%= @team.name %></strong></p>
+    </div>
+    <%= image_tag "invitation-people.svg", alt: "" %>
+  </div>
   <% if flash[:notice] %>
     <p role="status"><%= flash[:notice] %></p>
   <% end %>
   <% if flash[:alert] %>
     <p role="alert"><%= flash[:alert] %></p>
   <% end %>
-  <p>招待リンクは<strong>1人用</strong>で、発行から<strong>7日間</strong>有効です。リンクを知っている人が参加できるので、招待する本人にだけ送ってください。</p>
 
   <% if @invitation_url %>
-    <section class="invitation-panel" data-controller="invitation-copy">
-      <div class="signup-field">
-        <label for="invitation-url">招待リンク #<%= @issued_invitation.id %></label>
-        <input id="invitation-url" type="text" readonly value="<%= @invitation_url %>"
-               autocomplete="off" spellcheck="false" data-invitation-copy-target="url">
-      </div>
-      <button type="button" class="studio-action" hidden data-invitation-copy-target="button" data-action="invitation-copy#copy">
-        <%= studio_icon(:clipboard_check) %>リンクをコピー
-      </button>
-      <span role="status" data-invitation-copy-target="status"></span>
-      <p>リンクの表示は今回だけです。画面を離れる前にコピーしてください。</p>
-    </section>
-    <%= link_to "もう1人招待する", team_invitations_path(@team), class: "studio-action studio-action--outline" %>
-  <% else %>
-    <%= button_to "招待リンクを発行する", team_invitations_path(@team), class: "studio-action",
-                  data: { turbo_submits_with: "発行中…" } %>
+    <%= render "direct_links" %>
   <% end %>
-
-  <% if @invitations.any? %>
-    <h2>未使用の招待リンク</h2>
-    <ul class="invitation-list" role="list">
-      <% @invitations.each do |invitation| %>
-        <li>
-          <div>
-            <strong>招待リンク #<%= invitation.id %></strong>
-            <small><%= tag.time invitation.expires_at.in_time_zone("Tokyo").strftime("%Y/%m/%d %H:%M"),
-                                datetime: invitation.expires_at.iso8601 %> まで（日本時間）</small>
-          </div>
-          <details>
-            <summary aria-label="招待リンク #<%= invitation.id %> を取り消す">取り消す</summary>
-            <%= button_to "リンク ##{invitation.id} を無効にする", team_invitation_path(@team, invitation),
-                          method: :delete, class: "invitation-revoke" %>
-          </details>
-        </li>
-      <% end %>
-    </ul>
-  <% end %>
+  <%= render "pending" %>
+  <%= render "lookup" %>
+  <%= render "direct_links" unless @invitation_url %>
   <%= link_to "アカウントに戻る", account_path, class: "records-back" %>
 </main>

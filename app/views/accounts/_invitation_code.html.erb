@@ -1,0 +1,44 @@
+<% if @qr_code %>
+  <section class="invite-qr" data-controller="invitation-qr" data-invitation-qr-code-value="<%= @qr_code.value %>">
+    <h2>招待用QRコード</h2>
+    <p>目の前にいる代表者にだけ見せてください。</p>
+    <canvas hidden data-invitation-qr-target="image" aria-label="代表者に見せる招待用QRコード"></canvas>
+    <span role="status" data-invitation-qr-target="status"></span>
+    <small>発行から10分間・1回限り</small>
+    <small><%= tag.time @qr_code.expires_at.in_time_zone("Tokyo").strftime("%m/%d %H:%M"),
+                        datetime: @qr_code.expires_at.iso8601 %> まで（日本時間）</small>
+    <%= link_to "招待用IDに戻る", account_path(code: 1), class: "studio-action studio-action--outline" %>
+  </section>
+<% else %>
+  <div class="invite-code">
+    <b>あなたの招待用ID</b>
+    <strong data-invitation-recipient-target="code"><%= @invitation_code.value %></strong>
+    <small>発行から24時間・1回限り</small>
+    <small><%= tag.time @invitation_code.expires_at.in_time_zone("Tokyo").strftime("%m/%d %H:%M"),
+                        datetime: @invitation_code.expires_at.iso8601 %> まで（日本時間）</small>
+  </div>
+  <div class="invite-actions">
+    <button type="button" class="studio-action" hidden
+            data-invitation-recipient-target="copyButton" data-action="invitation-recipient#copy">
+      <%= studio_icon(:clipboard_check) %>IDをコピー
+    </button>
+    <button type="button" class="studio-action studio-action--outline invite-line" hidden
+            data-invitation-recipient-target="line" data-action="invitation-recipient#line">
+      <%= studio_icon(:message) %>LINEで送る
+    </button>
+  </div>
+  <span role="status" data-invitation-recipient-target="status"></span>
+  <p class="invite-tip invite-line-tip">LINEには表示名と招待用IDを渡します。代表者との個別トークを選んでください。</p>
+  <div class="invite-divider">直接会えるとき</div>
+  <%= button_to invitation_code_path, class: "studio-action studio-action--outline",
+                params: { kind: "qr", user_id: @user.id }, form: { data: { turbo: false } } do %>
+    <%= studio_icon(:camera) %>QRコードを表示する
+  <% end %>
+  <details class="invite-reissue">
+    <summary>招待用IDを再発行する</summary>
+    <p>いま表示しているIDは使えなくなります。</p>
+    <%= button_to "新しいIDを発行する", invitation_code_path, class: "studio-action studio-action--outline",
+                  params: { kind: "id", user_id: @user.id }, data: { turbo_submits_with: "発行中…" } %>
+  </details>
+<% end %>
+<p class="invite-tip"><%= studio_icon(:mail) %> 招待が届いたら、この画面で参加できます。メールでの手続きは不要です。</p>

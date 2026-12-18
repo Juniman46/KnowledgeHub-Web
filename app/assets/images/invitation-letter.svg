@@ -1,0 +1,23 @@
+<svg viewBox="0 0 176 152" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+ <linearGradient id="fold" x1=".1" x2=".6" y2="1"><stop stop-color="#fcda8f"/><stop offset="1" stop-color="#ec9e48"/></linearGradient>
+ <linearGradient id="leaf" x2=".8" y2="1"><stop stop-color="#74a765"/><stop offset="1" stop-color="#287353"/></linearGradient>
+ <linearGradient id="card" x1=".2" y1="0" x2=".6" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#fff7d6"/></linearGradient>
+ <filter id="shade" x="-.2" y="-.2" width="1.5" height="1.5"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#84431e" flood-opacity=".16"/></filter>
+ </defs>
+ <ellipse cx="90" cy="132" rx="62" ry="6" fill="#dba85c" opacity=".14"/>
+ <path d="M38 113Q17 98 21 60Q45 77 38 113M38 116Q13 115 5 89Q29 92 38 116" fill="#8fb770"/>
+ <path d="M125 119Q129 69 166 56Q165 88 125 119M125 124Q150 91 172 95Q164 116 125 124" fill="url(#leaf)"/>
+ <path d="M130 119Q137 101 158 73M127 121L160 101M35 113L26 78M34 114L15 99" stroke="#fff3cb" fill="none" stroke-width="1.4" opacity=".8"/>
+ <g fill="#ecac43"><path d="M30 24Q31 36 41 36Q31 38 30 48Q28 38 20 36Q28 35 30 24M145 13Q146 23 155 24Q146 25 145 34Q144 25 136 24Q144 23 145 13"/><circle cx="15" cy="53" r="2.5"/><circle cx="158" cy="42" r="2.4"/></g>
+ <g transform="rotate(-9 84 90)" filter="url(#shade)">
+ <path d="M36 61L83 24Q87 21 92 24L139 61V121Q139 128 132 128H43Q36 128 36 121Z" fill="#dc8838"/>
+ <rect x="46" y="35" width="84" height="80" rx="7" fill="url(#card)" stroke="#f0dbb7"/>
+ <path d="M61 56H80M61 65H108M61 74H100" stroke="#c4d7b5" stroke-linecap="round" stroke-width="4"/>
+ <path d="M36 60L86 95L139 60V121Q139 128 132 128H43Q36 128 36 121Z" fill="url(#fold)"/>
+ <path d="M38 125L78 89Q86 82 94 88L137 125Q136 128 131 128H44Q39 127 38 125" fill="#ffce74"/>
+ <path d="M39 124L79 89Q86 83 94 89L136 123" fill="none" stroke="#fff0b4" stroke-width="1.5"/>
+ </g>
+ <g transform="rotate(7 115 40)" filter="url(#shade)"><path d="M96 56C75 43 83 14 114 13C150 12 156 52 127 58Q115 61 108 59L95 65Z" fill="#23805a"/>
+ <path d="M115 48C111 45 101 40 102 33C103 26 111 25 115 30C119 25 126 26 128 32C130 39 119 46 115 48" fill="#fffdf3"/></g>
+</svg>

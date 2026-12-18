@@ -6,6 +6,9 @@
     <h1>ログイン</h1>
     <%= image_tag "studio-reformer.jpg", alt: "" %>
   </div>
+  <div data-controller="invitation-recipient" data-invitation-recipient-signed-out-value="true">
+    <p hidden data-invitation-recipient-target="scanHint" aria-live="polite"></p>
+  </div>
   <% if flash[:notice].present? %>
     <p role="status"><%= flash[:notice] %></p>
   <% end %>

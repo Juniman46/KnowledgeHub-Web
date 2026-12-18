@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_061000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_080000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -98,6 +98,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_061000) do
     t.index ["record_entry_id", "membership_id"], name: "index_helpful_reactions_on_record_entry_id_and_membership_id", unique: true
   end
 
+  create_table "invitation_codes", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.text "kind", null: false
+    t.text "nonce", null: false
+    t.text "token_digest", null: false
+    t.timestamptz "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["token_digest"], name: "index_invitation_codes_on_token_digest", unique: true
+    t.index ["user_id", "kind"], name: "index_invitation_codes_on_user_id_and_kind", unique: true
+    t.check_constraint "kind = ANY (ARRAY['id'::text, 'qr'::text])", name: "invitation_codes_valid_kind"
+  end
+
   create_table "login_sessions", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.datetime "created_at", null: false
@@ -132,6 +145,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_061000) do
     t.index ["outcome_id", "position"], name: "index_outcome_sources_on_outcome_id_and_position", unique: true
     t.index ["outcome_id", "source_version_id"], name: "index_outcome_sources_on_outcome_id_and_source_version_id", unique: true
     t.index ["source_version_id"], name: "index_outcome_sources_on_source_version_id"
+  end
+
+  create_table "personal_invitations", force: :cascade do |t|
+    t.bigint "team_id", null: false
+    t.bigint "issuer_id", null: false
+    t.bigint "recipient_id", null: false
+    t.timestamptz "expires_at", null: false
+    t.timestamptz "accepted_at"
+    t.timestamptz "declined_at"
+    t.timestamptz "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["issuer_id"], name: "index_personal_invitations_on_issuer_id"
+    t.index ["recipient_id"], name: "index_personal_invitations_on_recipient_id"
+    t.index ["team_id"], name: "index_personal_invitations_on_team_id"
+    t.index ["team_id", "recipient_id"], name: "index_personal_invitations_pending", unique: true, where: "((accepted_at IS NULL) AND (declined_at IS NULL) AND (revoked_at IS NULL))"
+    t.check_constraint "(accepted_at IS NULL OR declined_at IS NULL) AND (accepted_at IS NULL OR revoked_at IS NULL) AND (declined_at IS NULL OR revoked_at IS NULL)", name: "personal_invitations_single_outcome"
   end
 
   create_table "photos", force: :cascade do |t|
@@ -236,11 +266,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_061000) do
   add_foreign_key "entry_versions", "record_entries", column: "entry_id"
   add_foreign_key "helpful_reactions", "memberships", on_delete: :cascade
   add_foreign_key "helpful_reactions", "record_entries", on_delete: :cascade
+  add_foreign_key "invitation_codes", "users", on_delete: :cascade
   add_foreign_key "login_sessions", "users", on_delete: :cascade
   add_foreign_key "memberships", "teams"
   add_foreign_key "memberships", "users"
   add_foreign_key "outcome_sources", "entry_versions", column: "source_version_id", on_delete: :cascade
   add_foreign_key "outcome_sources", "record_entries", column: "outcome_id", on_delete: :cascade
+  add_foreign_key "personal_invitations", "memberships", column: "issuer_id"
+  add_foreign_key "personal_invitations", "teams"
+  add_foreign_key "personal_invitations", "users", column: "recipient_id"
   add_foreign_key "photos", "records"
   add_foreign_key "record_categories", "categories"
   add_foreign_key "record_categories", "records"

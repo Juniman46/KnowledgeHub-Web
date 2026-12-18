@@ -1,35 +1,65 @@
-<% heading = @teams.empty? ? "チームへの参加待ち" : "アカウント" %>
+<% pending = @received_invitations.any? %>
+<% waiting = @teams.empty? && !pending %>
+<% heading = pending ? "招待が届きました" : (@teams.empty? ? "チームへの参加待ち" : "アカウント") %>
 <% content_for :title, "#{heading}｜ナレハブ" %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 
-<main class="signup-page">
-  <h1><%= heading %></h1>
+<main class="signup-page invitation-page personal-invites"
+      data-controller="invitation-refresh invitation-recipient"
+      data-invitation-refresh-url-value="<%= @qr_code ? state_account_path(qr: 1) : state_account_path %>"
+      data-invitation-refresh-state-value="<%= @invitation_state %>"
+      data-invitation-recipient-expires-value="<%= @invitation_code&.expires_at&.to_i %>"
+      data-invitation-recipient-name-value="<%= @user.display_name %>">
+  <div class="invite-hero">
+    <div>
+      <p class="invite-account"><%= studio_icon(:user) %> <%= @user.display_name %></p>
+      <h1><%= heading %></h1>
+      <% if waiting && !@qr_code %>
+        <p>下の招待用IDをチームの代表者にだけ送ってください。</p>
+      <% end %>
+    </div>
+    <%= image_tag "invitation-letter.svg", alt: "" %>
+  </div>
   <% if flash[:notice].present? %>
     <p role="status"><%= flash[:notice] %></p>
   <% elsif flash[:alert].present? %>
     <p role="alert"><%= flash[:alert] %></p>
   <% end %>
-  <dl>
-    <dt>ログイン中の利用者</dt>
-    <dd><%= @user.display_name %></dd>
-    <% if @teams.any? %>
-      <dt>所属チーム</dt>
+  <p role="status" data-invitation-recipient-target="scanHint" hidden></p>
+
+  <%= render partial: "received_invitation", collection: @received_invitations, as: :invitation %>
+
+  <% if @teams.any? %>
+    <h2>所属チーム</h2>
+    <ul class="invite-teams" role="list">
       <% @teams.each do |team| %>
-        <dd class="account-team">
+        <li class="account-team">
           <%= link_to team.name, team_records_path(team), id: dom_id(team) %>
           <% if @representative_team_ids.include?(team.id) %>
             <%= link_to "仲間を招待する", team_invitations_path(team), class: "account-invite",
-                        aria: { describedby: dom_id(team) } %>
+                        aria: { describedby: dom_id(team) },
+                        data: { turbo: false, invitation_recipient_target: "team" } %>
           <% end %>
-        </dd>
+        </li>
       <% end %>
-    <% end %>
-  </dl>
-  <% unless flash[:notice] || flash[:alert] %>
-    <p>メールアドレスの確認が完了しました。</p>
+    </ul>
   <% end %>
-  <% if @teams.empty? && !flash[:notice] && !flash[:alert] %>
-    <p>チームの代表者から届いた招待リンクを、このブラウザで開いてください。登録前に開いた方は、同じリンクをもう一度開いてください。</p>
+
+  <% if waiting %>
+    <%= render "invitation_code" %>
+  <% else %>
+    <details class="invite-more" <%= "open" if @qr_code || params[:code] == "1" %>>
+      <summary>別のチームに参加する</summary>
+      <p>参加したいチームの代表者にだけ、招待用IDを送ってください。</p>
+      <%= render "invitation_code" %>
+    </details>
   <% end %>
-  <%= button_to "ログアウト", session_path, method: :delete, class: "signup-action" %>
+
+  <% if @teams.empty? %>
+    <details class="invite-more">
+      <summary>招待リンクを受け取った方へ</summary>
+      <p>代表者から届いた招待リンクを、このブラウザで開いてください。招待用IDを送る必要はありません。</p>
+    </details>
+  <% end %>
+  <%= button_to "ログアウト", session_path, method: :delete, class: "invite-quiet" %>
 </main>

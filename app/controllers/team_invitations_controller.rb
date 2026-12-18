@@ -1,12 +1,13 @@
-class TeamInvitationsController < TeamAccessController
-  before_action :protect_account_link
-  before_action :require_representative
+class TeamInvitationsController < RepresentativeAccessController
   rate_limit to: 20, within: 5.minutes, only: :create, by: -> { @membership.id }, with: lambda {
     redirect_to team_invitations_path(@team), alert: "しばらく待ってから発行してください。", status: :see_other
   }
 
   def index
     @invitations = TeamInvitation.available.where(team: @team).order(id: :desc)
+    @sent_invitations = pending_invitations.preload(:recipient).load
+    @joined_invitation = recent_join
+    @invitation_state = invitation_state(@sent_invitations.map(&:id), @joined_invitation&.id)
     show_issued_link(flash[:issued_invitation_token])
   end
 
@@ -29,10 +30,6 @@ class TeamInvitationsController < TeamAccessController
   end
 
   private
-
-  def require_representative
-    head :not_found unless @membership.role == "representative"
-  end
 
   def link_options
     Rails.application.config.action_mailer.default_url_options || {}

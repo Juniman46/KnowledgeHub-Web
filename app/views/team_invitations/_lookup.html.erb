@@ -1,0 +1,33 @@
+<section data-controller="invitation-scanner" class="invite-lookup" aria-label="招待相手の確認">
+  <%= form_with url: preview_team_personal_invitations_path(@team), method: :post,
+                data: { controller: "invitation-entry", invitation_scanner_target: "form", turbo: false } do |form| %>
+    <%= hidden_field_tag :membership_id, @membership.id %>
+    <%= form.label :invite_code, "招待用ID" %>
+    <div class="invite-entry">
+      <%= form.text_field :invite_code, required: true, maxlength: 80, placeholder: "例　KH-ABCD-2345-EFGH",
+                          autocomplete: "off", autocapitalize: "none", spellcheck: false,
+                          aria: { describedby: "invite-hint" },
+                          data: { invitation_scanner_target: "code", invitation_entry_target: "code",
+                                  action: "paste->invitation-entry#extract" } %>
+      <button type="button" hidden data-invitation-entry-target="paste" data-action="invitation-entry#paste">
+        <%= studio_icon(:clipboard_check) %>貼り付け
+      </button>
+    </div>
+    <span role="status" data-invitation-entry-target="status"></span>
+    <p class="invite-tip" id="invite-hint">招待する本人から届いたIDを入力してください。</p>
+    <button type="submit" class="studio-action"><%= studio_icon(:user) %>招待相手を確認する</button>
+  <% end %>
+  <div hidden data-invitation-scanner-target="controls">
+    <div class="invite-divider">直接会えるとき</div>
+    <button type="button" class="studio-action studio-action--outline" data-action="invitation-scanner#open">
+      <%= studio_icon(:camera) %>QRコードを読み取る
+    </button>
+  </div>
+  <dialog class="invite-camera" data-invitation-scanner-target="dialog" aria-labelledby="invite-camera-title">
+    <h2 id="invite-camera-title">QRコードを読み取る</h2>
+    <video playsinline muted autoplay data-invitation-scanner-target="video"></video>
+    <p role="status" aria-live="polite" data-invitation-scanner-target="status"></p>
+    <button type="button" class="studio-action studio-action--outline" data-action="invitation-scanner#close">閉じる</button>
+  </dialog>
+  <p class="invite-tip"><%= studio_icon(:mail) %> ID・QRで招待すると、登録済みのメールアドレスにお知らせが届きます。</p>
+</section>
