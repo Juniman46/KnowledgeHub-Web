@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_053000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_060000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -182,6 +182,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_053000) do
     t.index ["team_id"], name: "index_records_on_team_id"
   end
 
+  create_table "team_invitations", force: :cascade do |t|
+    t.bigint "team_id", null: false
+    t.bigint "issuer_id", null: false
+    t.text "token_digest", null: false
+    t.timestamptz "expires_at", null: false
+    t.timestamptz "accepted_at"
+    t.timestamptz "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["issuer_id"], name: "index_team_invitations_on_issuer_id"
+    t.index ["team_id"], name: "index_team_invitations_on_team_id"
+    t.index ["token_digest"], name: "index_team_invitations_on_token_digest", unique: true
+    t.check_constraint "accepted_at IS NULL OR revoked_at IS NULL", name: "team_invitations_single_outcome"
+  end
+
   create_table "teams", force: :cascade do |t|
     t.text "name", null: false
     t.datetime "created_at", null: false
@@ -228,4 +243,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_053000) do
   add_foreign_key "record_entries", "records"
   add_foreign_key "records", "memberships", column: "opened_by_membership_id"
   add_foreign_key "records", "teams"
+  add_foreign_key "team_invitations", "memberships", column: "issuer_id"
+  add_foreign_key "team_invitations", "teams"
 end

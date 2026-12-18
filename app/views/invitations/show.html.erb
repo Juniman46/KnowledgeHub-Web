@@ -1,0 +1,29 @@
+<% content_for :title, "チームへの招待｜ナレハブ" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<main class="signup-page invitation-page">
+  <h1 class="studio-heading"><%= studio_icon(:users) %>チームへの招待</h1>
+  <% if @user %>
+    <dl class="invitation-panel">
+      <dt>招待されたチーム</dt>
+      <dd><strong><%= @invitation.team.name %></strong></dd>
+      <dt>ログイン中の利用者</dt>
+      <dd><%= @user.display_name %></dd>
+    </dl>
+    <% if @already_member %>
+      <p>このチームにはすでに参加しています。</p>
+      <%= link_to "チームの記録を見る", team_records_path(@invitation.team), class: "studio-action" %>
+    <% else %>
+      <p>メンバーとして参加すると、このチームの記録を読んだり、投稿したりできます。</p>
+      <%= button_to "このチームに参加する", invitation_path, class: "studio-action",
+                    params: { invitation_id: @invitation.id, user_id: @user.id },
+                    data: { turbo_submits_with: "参加中…" } %>
+      <%= button_to "今は参加しない", invitation_path, method: :delete, class: "studio-action studio-action--outline" %>
+    <% end %>
+  <% else %>
+    <p>ログイン後にチーム名を確認してから、参加するかどうかを選べます。</p>
+    <%= link_to "ログイン", new_session_path, class: "studio-action" %>
+    <%= link_to "アカウントを作成", new_registration_path, class: "studio-action studio-action--outline" %>
+    <p>別のブラウザでメールアドレスを確認した場合は、ログインしたブラウザでもう一度招待リンクを開いてください。</p>
+  <% end %>
+</main>

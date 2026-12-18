@@ -1,0 +1,12 @@
+<% content_for :title, "招待リンクの確認｜ナレハブ" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<main class="signup-page">
+  <h1>この招待リンクは使えません</h1>
+  <p>すでに使用されたか、有効期限が切れた可能性があります。参加を希望する場合は、チームの代表者に新しいリンクを依頼してください。</p>
+  <% if @user %>
+    <%= link_to "アカウントに戻る", account_path, class: "studio-action" %>
+  <% else %>
+    <%= link_to "トップに戻る", root_path, class: "studio-action" %>
+  <% end %>
+</main>

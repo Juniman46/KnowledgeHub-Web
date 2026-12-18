@@ -1,0 +1,49 @@
+.account-team, .invitation-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.account-team a, .invitation-list summary, .invitation-revoke {
+  min-height: 2.75rem;
+  padding-block: .625rem;
+}
+.account-invite, .invitation-list summary {
+  color: var(--pine);
+  font-size: .94rem;
+  font-weight: 600;
+}
+.invitation-page h2 {
+  margin: 1.75rem 0 .5rem;
+  font-size: 1.1rem;
+  color: var(--pine);
+}
+.invitation-page .button_to { margin-bottom: .8rem; }
+.invitation-page > a.studio-action + a { margin-top: .8rem; }
+.invitation-panel {
+  margin: 1.25rem 0;
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: var(--sage);
+}
+.invitation-panel dd:first-of-type { font-size: 1.3rem; }
+.invitation-panel > :last-child { margin-bottom: 0; }
+.invitation-panel p, .invitation-list small { color: var(--muted); font-size: .9rem; }
+.invitation-panel [role="status"]:not(:empty) {
+  display: block;
+  margin-top: .65rem;
+  color: var(--pine);
+  font-weight: 600;
+}
+.invitation-list { list-style: none; padding: 0; margin: 0; }
+.invitation-list li { border-top: 1px solid var(--line); padding-block: .85rem; }
+.invitation-list small { display: block; }
+.invitation-list details[open] { width: 100%; }
+.invitation-revoke {
+  width: 100%;
+  border: 1px solid currentColor;
+  border-radius: .65rem;
+  color: #8c302c;
+  background: transparent;
+}

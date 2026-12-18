@@ -36,9 +36,11 @@ class SessionsController < ApplicationController
   end
 
   def sign_in(user)
+    invitation_id = session[:pending_team_invitation_id]
     reset_session
     session[:login_session_id] = LoginSession.create!(user: user).id
-    redirect_to account_path, status: :see_other
+    session[:pending_team_invitation_id] = invitation_id if invitation_id
+    redirect_to invitation_id ? invitation_path : account_path, status: :see_other
   end
 
   def redirect_if_signed_in
