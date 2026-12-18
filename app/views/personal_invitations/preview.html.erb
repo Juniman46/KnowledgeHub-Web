@@ -1,0 +1,24 @@
+<% content_for :title, "招待内容の確認｜ナレハブ" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<main class="signup-page invitation-page personal-invites">
+  <div class="invite-hero">
+    <div>
+      <h1>招待内容の確認</h1>
+      <p><%= @code.kind == "qr" ? "QRコードを読み取りました。" : "招待用IDを確認しました。" %></p>
+    </div>
+    <%= image_tag "invitation-people.svg", alt: "" %>
+  </div>
+  <dl class="invite-fields">
+    <dt><%= studio_icon(:user) %> 招待する人</dt>
+    <dd><%= @code.user.display_name %>さん</dd>
+    <dt><%= studio_icon(:users) %> 招待先のチーム</dt>
+    <dd><%= @team.name %></dd>
+  </dl>
+  <p class="invite-tip"><%= studio_icon(:shield) %> 本人から直接受け取った<%= @code.kind == "qr" ? "QRコード" : "ID" %>か、チーム名に間違いがないかをご確認ください。</p>
+  <p>参加すると、このチームの過去の記録も閲覧できます。</p>
+  <%= button_to "#{@code.user.display_name}さんを招待する", team_personal_invitations_path(@team),
+                params: { confirmation: @confirmation, membership_id: @membership.id },
+                class: "studio-action", data: { turbo_submits_with: "招待中…" } %>
+  <%= link_to "入力に戻る", team_invitations_path(@team), class: "records-back" %>
+</main>

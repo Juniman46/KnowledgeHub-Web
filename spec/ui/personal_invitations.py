@@ -1,0 +1,139 @@
+"""Exercise the mobile, two-account invitation flow using only the Rails CI server."""
+
+import os
+import re
+import subprocess
+from urllib.parse import parse_qs, urlsplit
+from uuid import uuid4
+
+from playwright.sync_api import expect, sync_playwright
+
+ORIGIN = "http://127.0.0.1:3000"
+TEAM = "招待の動作確認スタジオ"
+MOBILE_UA = ("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 "
+             "(KHTML, like Gecko) Chrome/136.0.0.0 Mobile Safari/537.36")
+
+
+def seed_accounts():
+    guest = f"guest-{uuid4().hex}@example.test"
+    host = f"host-{uuid4().hex}@example.test"
+    password = uuid4().hex
+    subprocess.run(
+        ["bin/rails", "runner", "-"],
+        input="""
+abort "Requires RAILS_ENV=test and test mail" unless Rails.env.test? && ActionMailer::Base.delivery_method == :test
+Team.transaction do
+  team = Team.create!(name: ENV.fetch("INVITE_TEAM"))
+  account = lambda do |key, name|
+    User.create!(display_name: name, email: ENV.fetch(key), password: ENV.fetch("TEST_PASSWORD"),
+                 email_verified_at: Time.current)
+  end
+  account.call("GUEST_EMAIL", "ミナ")
+  team.memberships.create!(user: account.call("HOST_EMAIL", "ユウキ"), role: "representative",
+                           joined_at: Time.current, welcome_seen_at: Time.current)
+end
+""",
+        env=dict(os.environ, INVITE_TEAM=TEAM, GUEST_EMAIL=guest, HOST_EMAIL=host, TEST_PASSWORD=password),
+        text=True,
+        check=True,
+    )
+    return guest, host, password
+
+
+def sign_in(page, email, password):
+    page.goto(ORIGIN + "/session/new")
+    page.get_by_label("メールアドレス", exact=True).fill(email)
+    page.get_by_label("パスワード", exact=True).fill(password)
+    page.get_by_role("button", name="ログイン", exact=True).click()
+    expect(page).to_have_url(ORIGIN + "/account")
+
+
+def share_text(page, code):
+    # No navigation or outgoing request to LINE. Check only the proposed share text.
+    with page.expect_response(lambda response: response.url.startswith("https://line.me/R/share?")) as share:
+        page.get_by_role("button", name="LINEで送る").click()
+    assert share.value.status == 204
+    text = parse_qs(urlsplit(share.value.url).query)["text"][0]
+    assert "ミナ" in text and code in text and "24時間" in text and "@example.test" not in text
+    return text
+
+
+def check_qr(page):
+    page.get_by_role("button", name="QRコードを表示する").click()
+    canvas = page.locator("canvas[data-invitation-qr-target=image]")
+    expect(canvas).to_be_visible()
+    # Decode the rendered pixels with the same self-hosted fallback as the camera reader.
+    page.wait_for_function("""() => {
+      const image = document.querySelector('canvas[data-invitation-qr-target=image]')
+      return image && image.width > 0 && image.width === image.height && !image.hidden
+    }""")
+    assert canvas.evaluate("""async image => {
+      await import("jsqr")
+      const {width, height} = image
+      const pixels = image.getContext("2d").getImageData(0, 0, width, height)
+      const payload = window.jsQR(pixels.data, width, height)?.data || ""
+      const prefix = location.origin + "/account#invite="
+      return payload.startsWith(prefix) && /^KHQ-[a-f0-9]{32}$/.test(payload.slice(prefix.length))
+    }""")
+    page.get_by_role("link", name="招待用IDに戻る").click()
+
+
+def send_invitation(page, text, code):
+    page.get_by_role("link", name="仲間を招待する", exact=True).click()
+    expect(page.get_by_role("button", name="QRコードを読み取る")).to_be_visible()
+    expect(page.get_by_role("button", name="貼り付け", exact=True)).to_be_visible()
+    field = page.get_by_label("招待用ID", exact=True)
+    # Simulate pasting a whole message without touching the system clipboard.
+    field.evaluate("""(input, text) => {
+      const clipboardData = new DataTransfer()
+      clipboardData.setData("text/plain", text)
+      input.dispatchEvent(new ClipboardEvent("paste", {clipboardData, bubbles: true, cancelable: true}))
+    }""", text)
+    expect(field).to_have_value(code)
+    page.get_by_role("button", name="招待相手を確認する").click()
+    expect(page.get_by_role("heading", name="招待内容の確認")).to_be_visible()
+    expect(page.get_by_role("main")).to_contain_text(TEAM)
+    assert code not in page.url
+    page.get_by_role("button", name="ミナさんを招待する", exact=True).click()
+    expect(page.get_by_role("heading", name="招待した仲間の参加待ち")).to_be_visible()
+
+
+def check_personal_invitations(browser):
+    guest_email, host_email, password = seed_accounts()
+    contexts = [browser.new_context(viewport={"width": 390, "height": 844},
+                                    user_agent=MOBILE_UA, service_workers="block") for _ in range(2)]
+    try:
+        for context in contexts:
+            context.route("**/*", lambda route: route.continue_() if route.request.url.startswith(ORIGIN + "/")
+                          else route.fulfill(status=204))
+        guest, host = [context.new_page() for context in contexts]
+        sign_in(guest, guest_email, password)
+        expect(guest.get_by_role("heading", name="チームへの参加待ち")).to_be_visible()
+        code = guest.locator("[data-invitation-recipient-target=code]").inner_text().strip()
+        assert re.fullmatch(r"KH(?:-[A-Z2-9]{4}){3}", code)
+        text = share_text(guest, code)
+        check_qr(guest)
+        expect(guest.get_by_role("button", name="IDをコピー")).to_be_visible()
+
+        sign_in(host, host_email, password)
+        send_invitation(host, text, code)
+        guest.bring_to_front()
+        # Stay on the account page. No email, invitation URL or manual reload.
+        expect(guest.get_by_role("heading", name="招待が届きました")).to_be_visible(timeout=35000)
+        expect(guest.get_by_role("main")).to_contain_text(TEAM)
+        expect(guest.get_by_role("main")).to_contain_text("ユウキ")
+        guest.get_by_role("button", name="このチームに参加する").click()
+        expect(guest.get_by_role("heading", name="ようこそ！")).to_be_visible()
+        expect(guest.get_by_role("main")).to_contain_text(TEAM)
+    finally:
+        for context in contexts:
+            context.close()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        try:
+            check_personal_invitations(browser)
+        finally:
+            browser.close()

@@ -1,0 +1,19 @@
+<section class="invite-received" aria-label="<%= invitation.team.name %>からの招待">
+  <dl class="invite-fields">
+    <dt><%= studio_icon(:users) %> 招待されたチーム</dt>
+    <dd><%= invitation.team.name %></dd>
+    <dt><%= studio_icon(:user) %> 招待した代表者</dt>
+    <dd><%= invitation.issuer.user.display_name %>さん</dd>
+  </dl>
+  <p class="invite-tip">チーム名と代表者を確認してから参加してください。</p>
+  <small><%= tag.time invitation.expires_at.in_time_zone("Tokyo").strftime("%Y/%m/%d %H:%M"),
+                      datetime: invitation.expires_at.iso8601 %> まで（日本時間）</small>
+  <%= button_to "このチームに参加する", accept_personal_invitation_path(invitation),
+                params: { user_id: @user.id }, class: "studio-action", data: { turbo_submits_with: "参加中…" } %>
+  <details class="invite-reissue">
+    <summary>今回は見送る</summary>
+    <p>あとで参加する場合は、新しい招待が必要です。</p>
+    <%= button_to "参加を見送る", personal_invitation_path(invitation), method: :delete,
+                  params: { user_id: @user.id }, class: "invitation-revoke" %>
+  </details>
+</section>

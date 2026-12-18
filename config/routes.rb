@@ -9,7 +9,13 @@ Rails.application.routes.draw do
     patch :correct_email, on: :member
   end
   resource :session, only: %i[new create destroy]
-  resource :account, only: :show
+  resource :account, only: :show do
+    get :state, on: :member
+  end
+  resource :invitation_code, only: :create
+  resources :personal_invitations, only: :destroy, controller: "received_invitations" do
+    post :accept, on: :member
+  end
   resource :email_confirmation, only: :show
   resource :password_reset, only: %i[new create edit update]
   draw :teams

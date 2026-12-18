@@ -10,6 +10,8 @@ from uuid import uuid4
 from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
+from personal_invitations import check_personal_invitations
+
 BASE_URL = "http://127.0.0.1:3000"
 
 
@@ -163,5 +165,6 @@ if __name__ == "__main__":
         browser = playwright.chromium.launch()
         try:
             check_account_forms(browser.new_page(viewport={"width": 390, "height": 844}))
+            check_personal_invitations(browser)
         finally:
             browser.close()

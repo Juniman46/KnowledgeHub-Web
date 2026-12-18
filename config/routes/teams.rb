@@ -1,7 +1,7 @@
 resource :invitation, only: %i[show create destroy]
 
 resources :teams, only: [] do
-  resources :invitations, only: %i[index create destroy], controller: "team_invitations"
+  draw :team_invitations
   resource :welcome, only: %i[show create], controller: "team_welcomes"
   resources :records, only: %i[index show] do
     post "replies", to: "records#create_reply", as: :replies

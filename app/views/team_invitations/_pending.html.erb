@@ -1,0 +1,25 @@
+<% if @joined_invitation %>
+  <p class="invite-joined"><%= studio_icon(:users) %> <strong><%= @joined_invitation.recipient.display_name %>さん</strong>が参加しました。</p>
+<% end %>
+<% if @sent_invitations.any? %>
+  <section class="invite-pending">
+    <h2>招待した仲間の参加待ち</h2>
+    <p class="invite-tip">本人が参加を確定するまで、チームの記録は表示されません。</p>
+    <ul class="invitation-list" role="list">
+      <% @sent_invitations.each do |invitation| %>
+        <li>
+          <div>
+            <strong><%= invitation.recipient.display_name %>さん</strong>
+            <small><%= tag.time invitation.expires_at.in_time_zone("Tokyo").strftime("%Y/%m/%d %H:%M"),
+                                datetime: invitation.expires_at.iso8601 %> まで（日本時間）</small>
+          </div>
+          <details>
+            <summary>招待を取り消す</summary>
+            <%= button_to "この招待を無効にする", team_personal_invitation_path(@team, invitation),
+                          method: :delete, params: { membership_id: @membership.id }, class: "invitation-revoke" %>
+          </details>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
