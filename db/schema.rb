@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_080000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_061000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -221,7 +221,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_080000) do
     t.timestamptz "email_verified_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "registration_invitation_id"
     t.index ["email"], name: "index_users_on_email", unique: true
+    t.index ["registration_invitation_id"], name: "index_users_on_registration_invitation_id"
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
@@ -248,4 +250,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_080000) do
   add_foreign_key "records", "teams"
   add_foreign_key "team_invitations", "memberships", column: "issuer_id"
   add_foreign_key "team_invitations", "teams"
+  add_foreign_key "users", "team_invitations", column: "registration_invitation_id", on_delete: :nullify
 end
