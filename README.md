@@ -1,10 +1,24 @@
 # ナレハブ｜KnowledgeHub
 
-<b>写真と一言でチームに相談</b>
+**写真と一言で、チームに相談。**　仲間の経験を、次のレッスンに。
+
+[ナレハブを開く（公開β版）](https://knowledgehub-web.onrender.com/) · [MVPの機能と使い方](#mvp) · [「整う」と原文の扱い](#totonou) · [技術構成と設計図](#tech) · [ローカルで試す](#local)
 
 ## （１）サービス概要
 
-<b>ナレハブ｜KnowledgeHub</b>は、一人で現場対応に迷ったスタッフが、仲間の過去の対応をスマホで探せる少人数チーム向けのWebアプリです。<br />　記録で解決できないときは、<b>写真と一言で仲間に相談</b>できます。<br />　実際に対応した人が結果を一言で残せます。指定された検証用チームでは、AIの「整う」で文章を整理できます。
+レッスン直前、器具の留め具がゆるんでいる。前に対応した人は休みで、部品の名前も分からない。そんなときに、**一覧の写真を見比べて前回の記録を探し、誰が何を試してどうなったか**をスマホで確かめられる、少人数チーム向けのWebアプリです。
+
+たとえば「型番を購入店に伝え、交換部品の注文窓口を確認しました」という一言が残っていれば、次の担当者は、まず型番と購入店を確認できます。参考になる記録がなければ、写真を添えて仲間に相談できます。自分で解決したことも、そのままチームの記録に残せます。
+
+### 公開版を試すには
+
+1. [トップページ](https://knowledgehub-web.onrender.com/)の「アカウントを作成」から、表示名・メールアドレス・パスワード（15文字以上）を登録します。確認メールのリンクを開いてからログインします。
+2. **検証用チームには開発者が手動でメンバーを追加します。** 「チームへの参加待ち」と表示された場合は開発者に参加を依頼し、追加後に同じ画面を再読み込みしてください。
+3. 「所属チーム」からチーム名を選びます。初回は「チームの記録を見る」を押すと、「すべて」の記録が更新順に並びます。
+
+検証には架空の相談と、個人情報の写っていない設備・備品の写真を使ってください。手元で試す場合は、[ローカル専用のデモ](#local)で、チームに参加済みの状態から始められます。
+
+[利用規約](https://knowledgehub-web.onrender.com/terms) · [プライバシーポリシー](https://knowledgehub-web.onrender.com/privacy) · [お問い合わせ](https://knowledgehub-web.onrender.com/contact)
 
 ## （２）アイデアの背景
 
@@ -85,131 +99,158 @@ Qastをスマホで試すと、「質問する」「メモを書く」の入口�
 
 チームが持つルールなど、実際に現場で働くスタッフの経験や知恵を残し、困ったときに次の一手を決められることでチームの時間を創り出そう！そんな想いを込めたサービスです。
 
-## （７）MVPで実現すること
+<a name="mvp"></a>
 
-ナレハブでは相談から始まった一件も、自分で解決して残した一件も<b>「記録」</b>と呼びます。初回参加後は、スマホで「チームの記録」の「すべて」を開きます。そこから共通のカテゴリボタンで一覧を絞り、件数が多いときは検索窓も使えます。カテゴリボタンは、急いでいてもひと目で選べる数にこだわりました。カテゴリから探すときは文字を打たずに済み、相談・返答・対応結果を残すときは短いフリック入力で足りる設計を目指します。
+## （７）MVPで使える機能
 
-「設備・備品」「お客様対応」は仮称です。ボタンの名前・数・並びは、複数業種の事例を使い、投稿する人と後から探す人が同じ入口を選べるかを試して決めます。
+ナレハブでは、仲間に相談して対応した一件も、自分で解決して共有した一件も「記録」と呼びます。
 
-| 現場でやりたいこと | MVPで用意するもの |
+### まず、過去の記録を探す
+
+「チームの記録」で「設備・備品」「お客様対応」などのカテゴリを選びます。キーワードは表題・相談文・返信・対応結果から検索できます。更新順と表題順を切り替えられます。「すべて」に戻ると、検索語と並び順を保ったまま全カテゴリを探せます。
+
+- **相談中**　相談文を最大4行と「結果の記録待ち」を表示します。
+- **完結済み**　対応結果を行数で切らずに表示します。表題や写真を押すと詳細が開きます。「チームの記録に戻る」で絞り込み条件と元のカードの位置に戻れます。
+- **AIによる要約**　「整う」で相談を要約した場合は、【結果】または【現状】のすぐ後から本文が始まります。補足がある場合は「補足を見る」に件数と発言者を表示します。補足に検索語が含まれているときは、自動で開いて該当箇所を強調します。
+
+#### 一覧の表示例（架空の相談）
+
+レッスン用のリングが7個必要なのに、手元で使えるのは6個。受付で予備を借りた経緯を、次の担当者に残した例です。
+
+**【結果】** ユイさんの対応メモによると、受付で予備を1個借り、必要な7個がそろいました。
+
+Candyさんによると、青いテープの2個は隣のクラス専用です。
+
+<details>
+<summary>補足を見る　2件　ミナ・ナオ</summary>
+
+ミナさんによると、棚にはリングが8個ありました。
+
+ナオさんによると、受付に予備が1個あります。
+
+</details>
+
+### 状況に合わせて記録を残す
+
+| こんなとき | 操作 |
 | --- | --- |
-| 「前にどうした？」を調べる | 「チームの記録」がカードで並ぶ。初回参加後は「すべて」が選ばれており、カテゴリを押すと該当する記録に絞り込める。相談の一言や、対応した本人が残した結果の一言を載せ、写真があればサムネイルを添える。結果がまだなら「結果の記録待ち」と示す。次にすることが分かれば、一覧で確認を終えられる。 |
-| 候補を絞る・気になる一件を確かめる | 候補が多いときは、一覧の検索窓で相談文・回答・対応結果にある言葉を使って絞り込む。カードをタップすると、相談、仲間の助言、日付付きの対応結果を読める。一覧に戻ると、選んだカテゴリや検索語を引き継ぎ、開いたカードの位置から続きを見られる。 |
-| 見つからなかったので仲間に聞く | カテゴリで絞った一覧からはそのカテゴリを引き継ぎ、「すべて」からは投稿先のカテゴリを選んで、短い相談文を投稿する。必要なら設備や備品の写真を1枚添える。入力欄には「分かれば、名前や場所もひとこと」と添える。同じチームのメンバーがアプリ内で短文を返せる。 |
-| 実際にどうなったかを残す | 対応した本人が「やってみた結果」を一言で記録する。自力で解決したときも、カテゴリを一つ選んで対応結果から直接記録できる。別の場面でも役立つ結果を残したときは、その記録にカテゴリを追加できる。どちらの一覧からも同じ一件を開ける。 |
-| 文章の作成を補助する | 検証用チームでは「整う」を利用できます。原文のままでも保存できます。 |
-| 次の人の経験を足す | 別のメンバーが検索した記録に、自分が試した結果を日付・記録者付きで追記する。前回の記録も読める。 |
+| まだ解決していない | 「みんなに聞く」でカテゴリ・表題・相談文を入力します。写真は任意で1枚（JPEG・PNG、5 MiB以内）。「投稿内容を確認」で内容を見直してから投稿します。 |
+| 仲間の相談に答えたい | 相談を開き「返信する」で助言を共有します。相談者は「対応メモを書く・下書きを開く」で、自分用の下書きを保存したり、対応経過をチームに共有したりできます。 |
+| 試した結果が分かった | 相談者が「対応結果を記録する」から手入力するか、共有済みの対応メモや返信を選んで原文を確認し、相談を完結します。 |
+| 自分で解決した | 「みんなに共有する」で主カテゴリ・表題・対応結果を入力します。確認して共有すると、完結済みの記録として一覧に並びます。 |
+| 後から別の方法を試した | 「自分の経験を追記する」で元の結果を残したまま、名前と日付付きで追記できます。対応結果と個々の追記には、それぞれ「助かった」を付けたり取り消したりできます。 |
 
-### 閲覧と共有の範囲
+相談の完結時と直接共有時には、関連するカテゴリを追加できます。どのカテゴリから開いても同じ記録を読めます。返信や完結のタイミングが重なったときは、書きかけの内容を残し、最新の状況を確認できるようにしています。
 
-初回MVPでは、開発者が検証用のチームを一つ用意し、スタッフはそれぞれ自分のアカウントで参加します。先に参加したスタッフが対応結果を残した後、開発者が新しいスタッフを手動でチームに追加します。新しく加わった人が、参加前の記録を探して自分の対応結果を追記できることを確かめます。
+### 架空の事例でたどる、次の人への引き継ぎ
 
-設備や備品のトラブルは、部品の名前や状況をうまく説明できるまで待ってくれません。質問者は、その場で分かることを自分の言葉で投稿できます。
+1. **相談する人**が「設備・備品」で過去の写真を見比べます。参考になる記録がなければ、「フットバーの留め具がゆるみました。交換部品はどこに問い合わせればよいですか？」と写真付きで相談します。
+2. **返信する人**が「購入店に型番を伝えると、窓口を調べてもらえます」と助言します。相談者は実際に問い合わせ、窓口が分かったことを対応結果に残します。部品の交換が済んだかどうかも書いておきます。
+3. **後から参加した人**は、部品名を知らなくても写真を手掛かりに記録を探せます。前回の対応を参考に購入店へ連絡し、在庫まで確認できたら、その経験を追記します。
 
-- 投稿した時点で、質問の原文と添えた写真はログインした同じチームの全員が閲覧でき、仲間はその相談に回答できます。回答も投稿した時点でチームに共有されます。
-- 保存前の下書きは他のメンバーには表示されません。
-- 検索結果と添付写真にも同じチームの閲覧制限を適用します。
+<a name="totonou"></a>
 
-### 架空のデモで確かめる一件
+### 文章を整理する「整う」（任意）
 
-1. <b>Aが探して相談する</b><br />　スタッフAが「設備・備品」を押し、一覧の写真と一言を見比べる。候補が多いので検索窓に「フットバー」と入力する。参考になる記録が見つからず、そのカテゴリのまま部品の写真に「これ、前どこに聞いたっけ？」と一言添えて投稿する。チームのBには、Aが書いた言葉と写真がそのまま見える。
-2. <b>Bが返信し、Aが対応結果を残す</b><br />　Aは仲間からの返信を参考に購入店へ問い合わせ、分かったことをチームに共有する。
-3. <b>後から加わったCが記録を使う</b><br />　後日、Aが対応結果を残したチームにスタッフCが加わる。Cは部品名を知らない。「設備・備品」を押し、一覧の写真からAの記録を見つける。カードにある対応結果の一言を読んで「まず、この機種の型番と購入店を確認しよう」と判断できれば、一覧だけで用が済む。<br />　経緯を確かめたいときはそのカードを開き、Bの助言とAが実際に取った対応を読み分ける。一覧に戻ると、同じカードの位置から続けて見比べられる。Cも自分の対応結果を追記できる。
+本番では、開発者が利用を有効にした検証用チームに限って使えます。「整う」を押したときだけ、用途に応じて次の本文をOpenAIに送ります。
 
-初回は質問の写真1枚とテキストの対応結果で一巡できる範囲に絞り、フォームからデータベースに保存し、その場でチーム内検索に反映します。
+| 場面 | 送る本文 | 掲載前の確認 |
+| --- | --- | --- |
+| 相談を完結する | 現在の相談文、選んだ対応メモ・返信、任意で入力した「今回の対応・結果」 | 発言者と原文を見比べて要約を採用します。要約の直接編集はできません。 |
+| 直接共有する | 入力した対応結果のみ | 掲載案を確認し、必要に応じて編集してから採用できます。 |
 
-### 本リリース以降の候補
+相談では、本文に番号と種類を付けてまとめて1回送信します。選ばなかった発言、手入力用の下書き、確認画面での回答は送りません。写真・表題・カテゴリ・表示名は別途添付しません。**本文中の氏名や連絡先は送信対象になるため、個人情報・機密情報は入力・選択しないでください。**
 
-オーナーが自分でスタッフを迎え入れる段階で、既存のチームへの招待機能を用意します。別のスタジオが自分たちで利用を始める段階で、チームを新規作成する機能を検討します。回答への写真添付と、古い記録の見直し通知も候補とします。
+- 「隣のクラス専用」のように利用条件や例外を示す表現を検出した場合は、補足を閉じても読めるように本文に残します。文脈に依存する条件もあるため、採用前に「原文と要約を見比べる」で確認します。
+- 相談の要約を採用すると、入力した「今回の対応・結果」の原文もチームに共有されます。完結後も、採用時の発言者と原文の版、要約に使った箇所をたどれます。
+- AIを使わない場合や通信に失敗した場合も、手入力で完結できます。「選んだ原文を使う」では、選択した発言だけを掲載し、任意入力の「今回の対応・結果」は含めません。直接共有では入力した原文で保存できます。
 
-## （８）懸念点と対策
+## （８）閲覧範囲と記録の訂正
 
-| 懸念 | MVPでの対応と確かめ方 |
+| 場面 | 記録の扱い |
 | --- | --- |
-| AIの出力に誤りがある | 保存前に内容を確認し、必要に応じて原文で保存する。 |
-| 信頼してよい記録か判断しにくい | 回答と実施結果を分け、記録者・日付・対応内容が分かるようにする。以前の対応と条件が違うときは、元の記録を残して新しい結果を追記する。 |
-| 写真や相談に業務上の機密が入る | 卒制デモは架空の内容と設備・備品の画像に限定する。AIへ写真・氏名・チームの履歴を自動添付しない。送信対象をボタンのそばで示す。未ログインの人や、ログイン済みでもチームに参加していない人が記録や添付写真を取得できないことを確認する。同じアカウントでチームに参加した後は、参加前の記録と写真を閲覧できることも確かめる。 |
+| チームへの参加 | 一覧・検索・詳細・写真の閲覧にはログインと対象チームへの所属が必要です。後から参加した人も過去の記録を読めます。対応メモの下書きは相談者本人だけが読めます。 |
+| 対応の経緯を知りたいとき | 相談の掲載案の確認画面と完結後の詳細では、長い相談文を1行で表示し、「全文を読む」で開けます。完結後は「やり取りの履歴」から仲間の返信と対応メモを確認できます。 |
+| 投稿に誤りがあったとき | 自分の相談文・返信・対応結果・追記は、訂正履歴を残して直せます。相談で採用したAI要約の訂正は、名前付きの追記で行います。 |
+| 写真や相談を取り下げたいとき | 相談者は写真だけを外せます。相談全体を取り下げると、返信・対応結果・追記・写真も一覧や以前のリンクから閲覧できなくなります。 |
+| 相談者が退会したとき | 共有済みの記録には当時の表示名と「（退会）」が残ります。未完結の相談は、チームに在籍する代表者または最後に返信した人が代理で完結できます。 |
 
-## （９）今後の発展と検証
+## （９）MVPで確かめることと今後の予定
 
-### 初回MVPで確かめること
+[公開環境での検証計画](https://github.com/Juniman46/KnowledgeHub-Web/issues/41)では、後から参加したスタッフに架空の設備写真と状況を渡し、操作の説明なしで次のことができるかを確かめます。
 
-最初の完了条件は、別のスタッフが説明を受けずにスマホで過去の一件を探し、「誰が何を試し、何が分かり、自分なら次に何をするか」を話せることです。対応した人の記録時間も観察し、AIの確認・修正に時間がかかるなら、整える量や表示の仕方を見直します。
+- スマホで過去の記録を見つけ、**誰が何を試し、何が分かり、自分なら次に何をするか**を話せる。
+- 相談から完結した記録と、直接共有された記録の両方を見つけ、自分の経験を追記できる。
 
-スマホの一覧は、同じ記録を1列と2列で試します。部品名を伏せた写真を見せ、代行スタッフ役が片手で「前回はどこに何を送ったか」を正しく読み取れるか、答えのある記録を見落として同じ質問をしないかを確かめます。
+記録する側についても、対応結果を残すまでの時間、「整う」の掲載案を確認・修正する時間、迷った画面を記録します。試用後は、前回の担当者が不在でも対応できた具体例を聞き、改善に生かします。
 
-### デモの後、現場で確かめること
+今後は、利用者によるチーム作成や招待、相談への複数写真の添付、返信への写真添付、古い記録の見直し通知を検討します。
 
-短いデモの後は、以前対応した人が不在の日に記録が開かれたか、別の人が新しい結果を一言でも足せたかを協力者に聞きます。投稿数を増やすことより、次に同じ場面が来たとき実際に役立った一件を手掛かりに改善します。デプロイ後は、協力を得られた店舗での試用を目指します。
+<a name="tech"></a>
 
-### 初回MVP後の検証候補
+## （１０）技術構成と設計図
 
-- <b>同じ検索語でチーム全体を探す</b><br />　選んだカテゴリで記録が見つからないとき、入力した検索語を保ったまま、同じチームの全カテゴリに検索範囲を広げる案です。検索語を打ち直さず、目的の記録にたどり着けるかを試します。
-- <b>一件の相談に複数の写真を添える</b><br />　器具全体と不具合のある部品をそれぞれ撮り、同じ相談に添えられる案です。写真が1枚のときと比べて、仲間がどの部分に何が起きたかをつかみやすくなるか、相談する人にどれだけ手間が増えるかを確かめます。
-
-## （１０）技術スタック案
-
-| 用途 | 候補と選定理由 |
+| 用途 | 採用技術と使い方 |
 | --- | --- |
-| Webアプリ・画面 | Ruby on Rails、ERB、Hotwireを第一候補とする。学んだフォームとデータ保存を生かし、検索や「整う」のプレビューは必要な箇所だけ更新する。スマホで見たときの写真・見出し・余白・タップしやすさはモックを基準に検証する。初回はRailsで画面まで扱い、Reactを分離して実装する負担を抑える。 |
-| データと写真 | PostgreSQLで相談・回答・対応結果・チーム所属の関連を扱う。写真はActive Storageと非公開のオブジェクトストレージを候補とし、画面と画像の両方で所属を確認する。 |
-| AI連携 | RailsサーバーからOpenAI APIを利用する。APIキーはサーバー側で管理する。 |
-| 開発・公開 | ローカル開発は学習経験のあるDockerを利用する。公開先はRenderを候補とし、データの永続化と画像保存を含む費用を確認して決める。 |
+| アプリケーション | Ruby 3.3.14、Ruby on Rails 8.1.4.1。ERB、Turbo、Stimulusで投稿前の確認や原文の開閉を実装しています。 |
+| データベース | PostgreSQL。相談の完結時は、対応結果・採用元・カテゴリ・完結状態を同じトランザクションで保存します。 |
+| 写真 | Active Storageとlibvips。本番はS3互換の非公開ストレージを使い、原寸画像・サムネイルともにRailsで所属を確認して配信します。 |
+| 認証・メール | bcrypt、Action Mailer。メール認証とパスワード再設定に、本番ではResend、開発ではMailpitを使います。 |
+| 文章整理 | RailsからOpenAI Responses APIを呼び出し、相談の要約では発言者と原文の対応をRails側で管理します。 |
+| 開発・公開 | ローカルはDocker Compose、公開先はRenderです。 |
+| テスト | GitHub ActionsでPRごとにRSpec・RuboCopとPlaywright（Chromium）を実行します。テストデータにはFactoryBot、カバレッジ計測にはSimpleCovを使います。 |
 
-スマホで撮った設備写真の閲覧範囲と、通信に失敗した場合の入力の保持を確認します。
+[画面遷移図（Figma）](https://www.figma.com/design/7HEp4iotF9RZ9buk0kutnz/?node-id=28-3) · [MVPのER図（PNG）](docs/er-diagram.png) · [開発計画](https://github.com/Juniman46/KnowledgeHub-Web/issues/42)
 
-Railsは、各マイナーバージョンの初回リリースから原則1年間は不具合修正、2年間はセキュリティ修正を提供します。実装開始時にRailsと依存ライブラリのサポート状況を確かめてバージョンを選びます。[Railsの保守方針](https://guides.rubyonrails.org/maintenance_policy.html)・[Active Storageガイド](https://guides.rubyonrails.org/active_storage_overview.html)
+<a name="local"></a>
 
-## 画面遷移図
+## ローカルで試す
 
-[ナレハブの画面遷移図をFigmaで見る（再提出版・全体図）](https://www.figma.com/design/7HEp4iotF9RZ9buk0kutnz/?node-id=28-3)
-
-## ER図
-
-[ナレハブのMVP全体ER図を見る（PNG）](docs/er-diagram.png)
-
-## ローカル開発環境の起動
-
-MacまたはWindowsでDocker Desktopを起動し、クローンしたリポジトリのルートで実行します。
+MacまたはWindowsでDocker Desktopを起動し、クローンしたリポジトリのルートで実行します。通常の起動、デモ、テストに外部サービスのAPIキーは不要です。
 
 ```sh
 docker compose up --build -d
 docker compose logs -f web
 ```
 
-PostgreSQLが起動すると、Railsがデータベースの作成・マイグレーションを行います。ログに `Listening on` が表示されたら `Ctrl+C` でログ表示を終了し、ブラウザで [ナレハブの仮TOP](http://localhost:3000/) を開きます。[起動確認用のURL](http://localhost:3000/up) ではRailsの応答を確認できます。
+PostgreSQLの起動後、Webコンテナで `bin/rails db:prepare` が実行されます。`Listening on` が表示されたら `Ctrl+C` でログ表示を終了し、[ナレハブ](http://localhost:3000/)を開きます。Railsの応答は [ヘルスチェック](http://localhost:3000/up) で確認できます。
 
-テスト用データベースを準備して、起動確認の自動テストを実行します。
-
-```sh
-docker compose exec -T -e RAILS_ENV=test web bin/rails db:prepare
-docker compose exec -T -e RAILS_ENV=test web bundle exec rspec
-```
-
-作業を終えるときは `docker compose down` で停止します。データベースはDockerのボリュームに保存され、次回の `docker compose up -d` で再利用できます。
-
-### Macのローカル開発で「整う」を有効にする
-
-Docker Composeの開発環境では、既存の `.env.local` に入っている `OPENAI_API_KEY` を使えます。リポジトリのルートで、次のコマンドの `/absolute/path/to/.env.local` を既存ファイルの絶対パスに置き換えて実行します。
+### 記録を探すデモ
 
 ```sh
-env -u OPENAI_API_KEY docker compose --env-file "/absolute/path/to/.env.local" \
-  -f compose.yaml -f compose.openai.yaml up --build -d
+docker compose exec -T -e ISSUE_10_DEMO=1 web bin/rails db:seed
 ```
 
-Composeがファイルを読み、OpenAIのキーと有効化フラグを `web` に渡します。キーはコマンドに書かず、`docker compose config` やコンテナの環境変数を表示するコマンドも避けてください。
+[ローカルのログイン画面](http://localhost:3000/session/new)で、次の開発環境専用アカウントを使います。
 
-開発用の追加設定は `config/credentials/text_polisher/` に配置します。設定ファイルはGitやDockerイメージには含めません。通常の開発やテストには不要です。
+- メールアドレス　`issue10-member@example.test`
+- パスワード　`LocalDemoIssue10-Only!`
 
-有効化して「整う」を押すと、画面で案内した本文をOpenAIに送信します。個人情報や機密情報を入力せず、架空のデータで試してください。通常の起動コマンドに戻すと無効になります。
+「みなとピラティス（検証用）」には写真なしの架空の記録が4件あります。「設備・備品」で「フットバー」を検索し、「フットバーの交換窓口」で対応結果と追記を読み比べてください。
 
-通信に失敗したときも原文で保存できます。
+### 2人で相談から完結まで試すデモ
 
-本番の回数枠は既存のPostgreSQLで管理します。専用のRender Key Valueは不要です。本番で検証用チームに提供するときは、承認後に[「整う」の本番反映手順](docs/production-text-polishing.md)に沿って、外部送信を無効にしたままマイグレーションを適用してください。
+```sh
+docker compose exec -T web bin/rails runner db/seeds/issue_12_demo.rb
+```
 
-### 確認メールとパスワード再設定を試す
+検索デモにログイン中なら、先に「アカウント」からログアウトします。通常ウィンドウとプライベートウィンドウで[ログイン画面](http://localhost:3000/session/new)を開き、それぞれ別のアカウントで「相談投稿の検証チーム（架空）」に入ります。共通パスワードは開発環境専用の `LocalDemoIssue12-Only!` です。
 
-開発環境では、送信したメールを [Mailpit](http://localhost:8025/) で確認できます。Windowsで別のworktreeと並行して起動するときは、このworktreeでPowerShellから専用のComposeプロジェクトとポートを指定します。
+| アカウント | 試す操作 |
+| --- | --- |
+| 投稿者 `issue12-author@example.test` | 「みんなに聞く」で相談を投稿し、返信が来たら「対応結果を記録する」で完結します。 |
+| 返信者 `issue12-reader@example.test` | 相談を開いて返信します。完結後は記録を検索し、「自分の経験を追記する」から追記できます。 |
+
+作業を終えるときは `docker compose down` で停止します。データベースはDockerのボリュームに残り、次回の `docker compose up -d` で再利用できます。
+
+<details>
+<summary>メール認証とパスワード再設定を試す</summary>
+
+1. [ナレハブ](http://localhost:3000/)で `typo@example.test` などの架空のアドレスを登録します。「確認メールのご案内」でアドレスを訂正して再送できます。
+2. [Mailpit](http://localhost:8025/)で届いたメールを開き、確認リンクから認証してログインします。
+3. ログアウト後、ログイン画面からパスワードの再設定を申請します。Mailpitに届いたリンクで新しいパスワードを保存し、再度ログインします。
+
+別の作業ディレクトリと同時に起動する場合は、別のComposeプロジェクト名とポートを指定します。以下はPowerShellの例です。
 
 ```powershell
 $env:WEB_PORT = "3008"
@@ -217,44 +258,62 @@ $env:MAILPIT_PORT = "8028"
 docker compose -p narehub-issue8 up --build -d
 ```
 
-1. [ナレハブ](http://localhost:3008/) で `typo@example.test` などの架空アドレスを使って登録します。確認待ち画面で `corrected@example.test` に訂正して再送します。
-2. [Mailpit](http://localhost:8028/) で訂正後のアドレス宛のメールを開き、確認リンクからログイン画面に進んでログインします。
-3. ログアウトし、ログイン画面のパスワード再設定リンクから訂正後のアドレスで申請します。Mailpitに届いた再設定リンクを開いて新しいパスワードを保存し、ログイン画面で新しいパスワードを使います。
+この構成では [アプリ](http://localhost:3008/) と [Mailpit](http://localhost:8028/) のポートが変わります。停止は同じPowerShellで `docker compose -p narehub-issue8 down` を実行します。
 
-確認メールとパスワード再設定メールのリンクには、本番の公開ホスト名 `APP_HOST`（例 `knowledgehub-web.onrender.com`）を使います。RenderのWebサービスでは `APP_HOST` を省略すると、Renderが用意する `RENDER_EXTERNAL_HOSTNAME` を使います。どちらもホスト名のみを指定し、リンクはHTTPSで生成します。
+</details>
 
-RenderのFreeプランではResendのHTTPS APIで配信します。Renderの対象Webサービスの「Environment」に次の2項目を追加し、保存・デプロイします。
+<details>
+<summary>Macの開発環境で「整う」を有効にする（任意）</summary>
 
-| 設定名 | 設定する値 |
-| --- | --- |
-| `RESEND_API_KEY` | Resendの「API Keys」で作成した `Sending access` のキー |
-| `MAILER_FROM` | 本人宛てのテストでは `onboarding@resend.dev`。一般利用時はResendで認証した自分のドメインのアドレス |
+開発用のキーと、機能ごとの設定ファイルがある場合に限り、実際のOpenAI APIを利用できます。通常のデモには不要です。
 
-`onboarding@resend.dev` で実際に受信できるのは、Resendに登録した本人のアドレスだけです。ナレハブに登録したブラウザで「確認メールのご案内」を開き、「確認メールを再送する」を押します。受信した最新のメールのリンクから認証し、ログインできることを確認します。
+1. Git管理外の `.env.local` に開発用の `OPENAI_API_KEY` を設定します。キーの値はコマンドやログに載せないでください。
+2. `config/credentials/text_polisher/` に、試したい機能の設定ファイル（相談は `consultation_v1.txt`、直接共有は `direct_share_v1.txt`）を配置します。各ファイルは空でないUTF-8テキストで64 KiB以内です。これらのファイルはリポジトリに含まれません。
+3. 次のパスを既存ファイルの絶対パスに置き換えて実行します。
 
-SMTPを使う本番環境では `SMTP_ADDRESS`、`SMTP_PORT`（既定587）、`SMTP_USERNAME`、`SMTP_PASSWORD`、`MAILER_FROM` を設定します。両方が設定されていればResendを優先します。配信サービスが未設定の場合は送信を無効にします。
-
-止める場合は `docker compose -p narehub-issue8 down` を実行します。
-
-### チームの記録一覧を試す
-
-開発環境に架空のチームと記録を入れ、ログイン後の一覧を確認できます。Windowsで別のworktreeと並行して起動する場合は、Docker Desktopの起動後、PowerShellで次を実行します。
-
-```powershell
-$env:WEB_PORT = "3010"
-$env:MAILPIT_PORT = "8030"
-docker compose -p narehub-issue10 up --build -d
-docker compose -p narehub-issue10 exec -T web bin/rails db:prepare
-docker compose -p narehub-issue10 exec -T -e ISSUE_10_DEMO=1 web bin/rails db:seed
+```sh
+env -u OPENAI_API_KEY docker compose --env-file "/absolute/path/to/.env.local" \
+  -f compose.yaml -f compose.openai.yaml up --build -d
 ```
 
-Edgeで `http://localhost:3010/` を開き、`issue10-member@example.test` / `LocalDemoIssue10-Only!` でログインします。アカウント画面から「みなとピラティス（検証用）」を開き、「すべて」の更新順と表題順、各投稿の入口を確認できます。「フットバーの交換窓口」には開閉できる追記が1件あります。架空の記録4件には写真がなく、サムネイルの確認は写真を扱うIssue #13で行います。
+「整う」を押すと実際に本文が送信されます。検証には架空の情報だけを使ってください。`docker compose config` など、環境変数の値を出力するコマンドは避けてください。通常の `docker compose up -d` で起動し直すと外部送信は無効になります。
 
-## 自動テスト（RSpec・FactoryBot・SimpleCov）
+</details>
 
-### gemを追加・変更したとき
+## テストと開発手順
 
-リポジトリのルートで、Docker Desktopを起動してから順に実行します。各コマンドが成功してから次へ進みます。
+Webコンテナの起動後に、テスト用DBを準備してRSpecとRuboCopを実行します。
+
+```sh
+docker compose exec -T -e RAILS_ENV=test web bin/rails db:prepare
+docker compose exec -T -e RAILS_ENV=test web bundle exec rspec
+docker compose exec -T web bundle exec rubocop
+```
+
+[GitHub Actionsの設定](.github/workflows/ci.yml)では、上記のテストに加えて、Chromiumで相談写真・パスワード表示・記録検索を検証します。記録検索のテストには、スマホ幅での結果の全文表示、補足の開閉、検索時の自動展開も含みます。
+
+<details>
+<summary>個別テスト、テストデータ、カバレッジの確認</summary>
+
+```sh
+docker compose exec -T -e RAILS_ENV=test web bundle exec rspec spec/requests/records_spec.rb spec/requests/consultation_summary_spec.rb
+```
+
+| 場所 | 役割 |
+| --- | --- |
+| [spec/factories](spec/factories) | FactoryBotのユーザーとテスト用データの定義 |
+| [spec/support/factory_bot.rb](spec/support/factory_bot.rb) | RSpecで `build`・`create` を使う設定 |
+| [spec/rails_helper.rb](spec/rails_helper.rb) | テストDBのスキーマ確認、トランザクション、共通設定の読み込み |
+| [spec/spec_helper.rb](spec/spec_helper.rb) | Railsの読み込み前にSimpleCovを開始し、行・分岐のカバレッジを計測 |
+
+所属・権限のテストでは、同じチームのメンバーと別チームの利用者を用意し、閲覧・更新の許可と拒否の両方を確認します。相談の要約は[固定応答を使ったテスト](spec/requests/consultation_summary_spec.rb)で、採用した原文と表示の対応を確認します。
+
+レポートは `coverage/index.html` に出力されます。個別実行後に全体を計測するときは、ファイルを指定せずにRSpecを再実行してください。Macでは `open coverage/index.html`、PowerShellでは `Start-Process .\coverage\index.html` で開けます。CIでは `rspec-coverage` から取得できます。
+
+</details>
+
+<details>
+<summary>gemの変更と本番用イメージのビルド</summary>
 
 ```sh
 docker compose run --rm --no-deps -T web bundle install
@@ -263,92 +322,20 @@ docker compose ps
 docker compose logs --tail=50 web
 ```
 
-現在の開発環境は `.:/app` を共有しています。最初のコマンドでPC側の `Gemfile.lock` を更新し、その内容で開発イメージを再作成します。ビルド中だけの `bundle install` ではPC側のlockfileは更新されません。`Gemfile.lock` は手書きせず、更新されたファイルも変更内容に含めます。
+開発環境は `.:/app` を共有しています。最初のコマンドで手元の `Gemfile.lock` を更新し、開発イメージを再作成します。更新されたロックファイルも変更に含めてください。
 
-### テスト実行と再計測
-
-`web` が起動してから、テスト用DBを準備して全テストを実行します。
-
-```sh
-docker compose exec -T -e RAILS_ENV=test web bin/rails db:prepare
-docker compose exec -T -e RAILS_ENV=test web bundle exec rspec
-```
-
-RSpecを実行するたびにSimpleCovが動き、`coverage/index.html` を生成・更新します。機能が増えても全体の再計測には同じコマンドを使います。初回導入時の想定は既存の起動確認2件とFactoryBot確認1件の計3件です。実行結果の件数と失敗数を確認します。
-
-PowerShellでレポートを開く場合：
-
-```powershell
-Get-Item .\coverage\index.html | Select-Object FullName, LastWriteTime, Length
-Start-Process .\coverage\index.html
-```
-
-Macの場合：
-
-```sh
-open coverage/index.html
-```
-
-個別の確認が必要な場合は、次のようにファイルを指定できます。
-
-```sh
-docker compose exec -T -e RAILS_ENV=test web bundle exec rspec spec/factory_bot_spec.rb
-docker compose exec -T -e RAILS_ENV=test web bundle exec rspec spec/requests/health_spec.rb spec/requests/home_spec.rb
-```
-
-個別実行後に全体のカバレッジを確認するときは、最後に引数なしの `bundle exec rspec` を実行します。
-
-### テストデータの置き場所
-
-| 場所 | 役割 |
-| --- | --- |
-| `spec/factories/*.rb` | FactoryBotのテストデータ定義。Rails起動時に自動で読み込みます。 |
-| `spec/support/factory_bot.rb` | RSpecで `build`・`create` などを短く呼び出す共通設定。 |
-| `spec/factory_bot_spec.rb` | モデル不要のHashを生成する導入確認。 |
-| `spec/spec_helper.rb` | Rails読み込み前にSimpleCovを開始。 |
-| `spec/rails_helper.rb` | Rails起動、テストDBスキーマ確認、トランザクション、support読み込み。 |
-
-`sample_payload` は保存不要のテスト用Hashです。`build(:sample_payload)` で生成し、`build(:sample_payload, label: "別のサンプル")` で属性を上書きできます。`sequence` でサンプルのメール文字列が重複しないようにしています。`skip_create` はこのHashに保存処理がないことを示す設定です。このfactoryはUserや所属モデルの代わりには使いません。
-
-翌週、Userモデルの実装時に `spec/factories/users.rb` と `spec/models/user_spec.rb` を追加します。Team・所属を表すモデルのfactoryは、それぞれのモデルとDB構造が実装された週に追加します。共通設定はそのまま使います。`FactoryBot.find_definitions` やfactoryファイルの手動requireは追加しません。
-
-モデルのspecには `type: :model`、HTTP経由の権限テストには `type: :request` を明示します。RSpec Railsの各exampleで作る通常のDBデータは `use_transactional_fixtures = true` によるトランザクションで後片付けします。`before(:all)` でデータを作らず、`let`・`let!`・`before` を使います。
-
-所属・権限テストでは、同じチームの2人と別チームの利用者を明示的に用意し、閲覧・更新の許可と拒否を分けて検証します。既存モデルの関連・必須属性・権限の値を確認してから定義し、未確定のモデルやroleを先に作りません。DB保存が必要な検証は `create` を使い、対象単体のバリデーションなど保存前の検証では `build` を検討します。関連やcallbackによっては `build` 中にもDB操作が起こり得るため、factoryの定義も確認します。
-
-### カバレッジの見方
-
-- レポートで `app/controllers/home_controller.rb` などアプリのRubyファイルが掲載されていることを確認します。`/up` だけでは主にRails側のコードが動くため、既存の仮TOPテストも含めて測定します。
-- 実行回数が1回以上の行は実行済み、0回の行は未実行です。通常は緑／赤で区別されます。コメント・空行など計測対象外の行は割合の分母に入りません。色だけでなく実行回数・凡例も見ます。
-- Rails profileは `app/`・`lib/` の未ロードRubyファイルも対象にし、テストコード・設定・DB管理ファイル等を除外します。未実装のファイルが自動生成されるわけではありません。
-- 行カバレッジに加え、`if` 等の分岐を通ったかを見るbranch coverageも有効です。分岐のない段階ではこの数値に意味を持たせません。
-- この設定はRubyコードの計測です。ERBテンプレートの `cover_views` は有効にしていません。CSSの見た目やブラウザのJavaScript動作の検証も別に行います。
-- 実行済みの行が多くても、仕様どおりの結果を確認した保証にはなりません。権限はRSpecの期待値で許可・拒否を確認します。今は最低カバレッジ率の強制を設けません。
-
-`SimpleCov.start` は、`require_relative "../config/environment"` より前に実行します。`.rspec` の `--require spec_helper` と `rails_helper.rb` からの `require "spec_helper"` が読み込み順を守ります。同じファイルのrequireは重複実行されません。SimpleCovをRails起動後に読み込まれる `spec/support` へ移さないでください。
-
-SimpleCov 1.3系のRails profileには未ロードRubyファイルの追跡と基本の分類が含まれるため、旧APIの `track_files`・`add_filter`・`add_group` を追加する必要はありません。生成物の `coverage/` はGitとDockerのビルド対象から除外します。
-
-### 本番用イメージの確認
-
-本番用 `Dockerfile` では `BUNDLE_WITHOUT="development:test"` とし、テスト用gemを本番イメージへインストールしません。この設定を変更したときは、次のローカルビルドも確認します。開発Composeは `Dockerfile.dev` を使うため、確認対象が異なります。
+開発用の `Dockerfile.dev` と、本番用の `Dockerfile` は別です。本番用は開発・テスト用のgemを除外します。依存関係を変更した場合は本番用のビルドも確認します。
 
 ```sh
 docker build -t knowledgehub:test-tooling-check .
 ```
 
-### 参考資料
+</details>
 
-- [FactoryBot Rails公式](https://github.com/thoughtbot/factory_bot_rails)
-- [FactoryBotのRSpec設定](https://thoughtbot.github.io/factory_bot/setup/summary.html)
-- [SimpleCov 1.3.2公式](https://github.com/simplecov-ruby/simplecov/blob/v1.3.2/README.md)
-- [SimpleCov 1.3.2 Rails profile](https://github.com/simplecov-ruby/simplecov/blob/v1.3.2/lib/simplecov/profiles/rails.rb)
-- [RSpec Rails 8.1.0設定テンプレート](https://github.com/rspec/rspec-rails/blob/v8.1.0/lib/generators/rspec/install/templates/spec/rails_helper.rb)
+<details>
+<summary>Windowsで相談投稿の検証スクリプトを実行する</summary>
 
-
-### Issue #12 のWindows検証
-
-専用worktreeのPowerShellでDocker Desktopの desktop-linux を使用します。
+専用の作業ディレクトリで、Docker Desktopの `desktop-linux` コンテキストを使う場合の例です。
 
 ```powershell
 $env:WEB_PORT = '3012'
@@ -359,8 +346,18 @@ docker --context desktop-linux compose -p narehub-issue12 exec -T web bin/rails 
 ./script/verify_issue12.ps1
 ```
 
-Edgeで http://localhost:3012/session/new を開きます。架空アカウントは投稿者 `issue12-author@example.test` と閲覧者 `issue12-reader@example.test`、共通パスワードは `LocalDemoIssue12-Only!` です。アカウント画面の「相談投稿の検証チーム（架空）」から、初回の歓迎画面を経て一覧を開きます。Mailpitは http://localhost:8032/ です。
+[アプリ](http://localhost:3012/session/new) と [Mailpit](http://localhost:8032/) を開き、上記の2人のアカウントを使えます。検証ログは `tmp/issue12-logs/` に保存されます。停止は `docker --context desktop-linux compose -p narehub-issue12 down` です。
 
-投稿者で「みんなに聞く」→カテゴリ・表題・相談文→「投稿内容を確認」→「戻って修正」→再確認→「この内容で投稿する」を操作します。確認・修正では保存せず、確定で相談中の記録が一件できます。投稿者をログアウトし、閲覧者で同じチームの一覧の表題を開き、修正後の「相談の原文」を確認します。
+</details>
 
-検証ログは専用worktree内の `tmp/issue12-logs/` に保存します。写真は #13、返信・対応結果・一覧位置復元は #14、カテゴリ絞り込みは #20 の範囲です。
+<details>
+<summary>本番のメール配信、写真保存、AI連携の設定</summary>
+
+確認メールと再設定メールには `APP_HOST` を使います。省略時は `RENDER_EXTERNAL_HOSTNAME` を参照します。ホスト名だけを指定し、リンクはHTTPSで生成します。
+
+- Resendを使う場合は `RESEND_API_KEY` と `MAILER_FROM` を設定します。送信テスト用の `onboarding@resend.dev` は本人宛ての確認に限り、一般利用者への送信には認証済みドメインのアドレスを使います。
+- SMTPを使う場合は `SMTP_ADDRESS`、`SMTP_PORT`（既定587）、`SMTP_USERNAME`、`SMTP_PASSWORD`、`MAILER_FROM` を設定します。両方を設定した場合はResendを優先し、どちらも未設定の場合は配信を無効にします。
+
+写真は[非公開ストレージの設定と確認手順](docs/private-storage.md)を参照してください。「整う」の許可チーム・利用上限・外部送信の切り替えは[本番反映手順](docs/production-text-polishing.md)にまとめています。
+
+</details>
