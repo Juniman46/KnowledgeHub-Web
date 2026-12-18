@@ -73,14 +73,8 @@ class TextPolisher
       result.map(&:join)
     end
 
-    # Keep source order for evidence. In the published paragraph only, lead
-    # with the owner's observed result, never a colleague's suggested action.
-    def display_order(versions)
-      order = versions.each_index.to_a
-      lead = order.reverse.find do |index|
-        versions[index].entry.kind == "progress" && @sources[index].any? { |part| result?(part) }
-      end
-      lead ? [ lead ] | order : order
+    def result_confirmed?(index)
+      index.present? && OutcomeStatus.confirmed?(@sources.fetch(index))
     end
 
     private
@@ -90,13 +84,6 @@ class TextPolisher
 
       allowed = questions.filter_map { |question| question.key if question.options.key?("custom") }
       raise InvalidAnswer unless (supplements.keys - allowed).empty?
-    end
-
-    def result?(part)
-      return false if part[:omitted]
-
-      headings = Array(part[:headings])
-      headings.intersect?(%w[found status]) && !headings.include?("advice")
     end
   end
 end

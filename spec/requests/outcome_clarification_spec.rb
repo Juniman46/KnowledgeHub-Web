@@ -29,7 +29,10 @@ RSpec.describe "「整う」の確認から一つの対応結果を掲載する"
   let(:answers) { { "3_0_actor" => "staff", "3_1_battery" => "same" } }
   let(:clarified) { "担当スタッフが時計を点検しました。同じ電池を入れ直したら動きました。" }
   let(:adopted) { [ reply, suggestion, suggestion, clarified ] }
-  let(:paragraph) { "#{clarified}（ユイ）#{reply}（ミナ）#{suggestion}（リオ・ナオ）" }
+  let(:paragraph) do
+    "【結果】\nユイさんの対応メモによると、#{clarified}\n\n【補足】\nミナさんによると、#{reply}\n\n" \
+      "リオさん・ナオさんから「#{suggestion}」との提案がありました。"
+  end
 
   before do
     adapter = double("固定応答")
@@ -42,7 +45,7 @@ RSpec.describe "「整う」の確認から一つの対応結果を掲載する"
     expect(response).to have_http_status(:ok)
   end
 
-  it "曖昧な2点だけを一度に聞き、結果を先頭にした1段落を再送しても採用元4件を一度だけ残す" do
+  it "曖昧な2点だけを一度に聞き、結果を先頭にした要約を再送しても採用元4件を一度だけ残す" do
     expect_questions
     resolve
     expect(response).to have_http_status(:ok)
@@ -72,7 +75,7 @@ RSpec.describe "「整う」の確認から一つの対応結果を掲載する"
 
     it "同文をまとめても二人の署名は区別し、元の名前を証跡に保存する" do
       resolve
-      expect(page.at_css(".completion-preview > p").text).to include("#{suggestion}（リオ 1・リオ 2）")
+      expect(page.at_css(".completion-preview > p").text).to include("リオ 1さん・リオ 2さんから「#{suggestion}」との提案がありました。")
       final = fields.merge(adopt: "1", preview_token: value("outcome[preview_token]"), proposed_texts: adopted)
       post team_record_outcome_path(team, record), params: { outcome: final }
       expect(response).to have_http_status(:see_other)
@@ -86,7 +89,7 @@ RSpec.describe "「整う」の確認から一つの対応結果を掲載する"
     resolve(choices: answers.transform_values { "keep" })
 
     expect(response).to have_http_status(:ok)
-    expected = "#{memo}（ユイ）#{reply}（ミナ）#{suggestion}（リオ・ナオ）"
+    expected = paragraph.sub(clarified, memo)
     expect(page.css(".completion-preview > p").map { |node| node.text.strip }).to eq([ expected ])
     expect(record.reload.outcome_entry).to be_nil
   end

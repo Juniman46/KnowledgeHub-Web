@@ -23,7 +23,7 @@
         チームに共有する内容
         <span class="completion-ai-label"><%= studio_icon(:sparkles) %>AIによる要約</span>
       </h2>
-      <p class="consultation-body"><%= @proposal.preview_body %></p>
+      <%= formatted_outcome_body(@proposal.preview_body, summary: true) %>
     </section>
     <% if @proposal.result_input %>
       <p class="completion-caption">追記した原文もチームに共有されます。</p>

@@ -44,13 +44,14 @@ RSpec.describe "原文と「整う」の掲載案を見比べて保存する", t
       expect(page.text).not_to include("掲載文を編集する")
       expect(textarea_values("outcome[proposed_texts][]")).to eq(proposals)
       inline_reply = reply_body.sub("。", "。 ")
-      expect_single_preview("#{inline_reply}（ミナ）#{proposals.last}（ユイ）")
+      expected = "【現状】\nユイさんの対応メモによると、#{proposals.last}\n\n【補足】\nミナさんによると、#{inline_reply}"
+      expect_single_preview(expected)
       expect(record.reload.status).to eq("open")
 
       adopted = fields.merge(adopt: "1", preview_token: value("outcome[preview_token]"), proposed_texts: proposals)
       2.times { complete(adopted) }
       expect(response).to have_http_status(:see_other)
-      expect(record.reload.outcome_entry.published_version.body).to eq("#{inline_reply}（ミナ）#{proposals.last}（ユイ）")
+      expect(record.reload.outcome_entry.published_version.body).to eq(expected)
       expect(OutcomeSource.order(:position).pluck(:source_version_id, :adopted_text)).to eq(versions.zip(proposals))
 
       reply.correct_body!(member: colleague, body: "現在の返信内容です。", base_version: 1)
@@ -63,7 +64,7 @@ RSpec.describe "原文と「整う」の掲載案を見比べて保存する", t
       expect(page.css(".record-text-heading")).to be_empty
     end
 
-    context "発言者を残したひと続きの掲載案" do
+    context "発言者を先に示す掲載案" do
       let(:reply) { publish(record, colleague, "reply", "メーカーに交換を依頼してみてはどうでしょう。") }
       let(:memo) { publish(record, owner, "progress", "購入店からの回答を待っています。") }
 
@@ -81,7 +82,7 @@ RSpec.describe "原文と「整う」の掲載案を見比べて保存する", t
         expect(response).to have_http_status(:ok)
         texts = textarea_values("outcome[proposed_texts][]")
         expect(texts).to eq(rewrites.flatten)
-        expected = "#{texts.last}（ユイ）#{texts.first}（ミナ）"
+        expected = "【結果】\nユイさんの対応メモによると、#{texts.last}\n\n【補足】\nミナさんによると、#{texts.first}"
         expect_single_preview(expected)
         expect(page.text).to include(*originals)
         complete(fields.merge(adopt: "1", preview_token: value("outcome[preview_token]"), proposed_texts: texts))
@@ -96,7 +97,7 @@ RSpec.describe "原文と「整う」の掲載案を見比べて保存する", t
         expect(saved_versions.map(&:version_no)).to eq([ 2, 1 ])
       end
 
-      it "自動の見出しを表示せず、確認後に見出しを挿入しても確定させない" do
+      it "回答待ちを現状とし、確認後に別の見出しを挿入しても確定させない" do
         add_unselected_material
         fields = outcome_input.merge(source_version_ids: versions.reverse)
         stub_openai_response([ reply_body, memo_body ], classification_items([ [ %w[advice] ], [ %w[status] ] ]))
@@ -104,7 +105,8 @@ RSpec.describe "原文と「整う」の掲載案を見比べて保存する", t
         preview_outcome(fields)
         expect(response).to have_http_status(:ok)
         expect(textarea_values("outcome[proposed_texts][]")).to eq([ reply_body, memo_body ])
-        expect_single_preview("#{memo_body}（ユイ）#{reply_body}（ミナ）")
+        expected = "【現状】\nユイさんの対応メモによると、#{memo_body}\n\n【補足】\nミナさんから「#{reply_body}」との提案がありました。"
+        expect_single_preview(expected)
         expect(page.text).to include("ミナ", "ユイ", reply_body, memo_body)
         changed = [ "■ 提案・助言\n#{reply_body}", "■ 現在の状況\n#{memo_body}" ]
         adopted = fields.merge(adopt: "1", preview_token: value("outcome[preview_token]"), proposed_texts: changed)
@@ -118,13 +120,14 @@ RSpec.describe "原文と「整う」の掲載案を見比べて保存する", t
         let(:reply) { publish(record, colleague, "reply", "■ 提案・助言\nメーカーに交換を依頼してみてはどうでしょう。") }
         let(:memo) { publish(record, owner, "progress", "■ 現在の状況\n購入店からの返答を待っています。") }
 
-        it "採用元の見出しと改行は保持し、掲載時は一段落にまとめる" do
+        it "採用元の見出しと改行は保持し、掲載時は発言者を添える" do
           fields = outcome_input.merge(source_version_ids: versions.reverse)
           texts = [ reply_body, memo_body ]
           stub_openai_response(texts, classification_items([ [ %w[advice] ], [ %w[status] ] ]))
           preview_outcome(fields)
           expect(response).to have_http_status(:ok)
-          expected = "■ 現在の状況 購入店からの返答を待っています。（ユイ）■ 提案・助言 メーカーに交換を依頼してみてはどうでしょう。（ミナ）"
+          expected = "【現状】\nユイさんの対応メモによると、■ 現在の状況 購入店からの返答を待っています。\n\n【補足】\n" \
+                     "ミナさんから「■ 提案・助言 メーカーに交換を依頼してみてはどうでしょう。」との提案がありました。"
           expect_single_preview(expected)
           adopted = fields.merge(adopt: "1", preview_token: value("outcome[preview_token]"), proposed_texts: texts)
           2.times { complete(adopted) }
@@ -153,10 +156,27 @@ RSpec.describe "原文と「整う」の掲載案を見比べて保存する", t
         expect(response).to have_http_status(:ok)
         texts = [ reply_body, rewrites.last.first ]
         expect(textarea_values("outcome[proposed_texts][]")).to eq(texts)
-        expect_single_preview("#{texts.last}（ユイ）#{texts.first}（ミナ）")
+        expected = "【現状】\nユイさんの対応メモによると、#{texts.last}\n\n【補足】\nミナさんから「#{texts.first}」との提案がありました。"
+        expect_single_preview(expected)
         complete(fields.merge(adopt: "1", preview_token: value("outcome[preview_token]"), proposed_texts: texts))
         expect(response).to have_http_status(:see_other)
         expect(record.reload.outcome_entry.outcome_sources.order(:position).pluck(:adopted_text)).to eq(texts)
+      end
+
+      context "対応メモが2件ある場合" do
+        let(:source_kinds) { %w[progress progress] }
+
+        it "前の対応メモに解決と書いてあっても最新の回答待ちを先に示す" do
+          earlier = publish(record, owner, "progress", "一度復旧しました。")
+          recent = publish(record, owner, "progress", "再発し、返事を待っています。")
+          ids = [ earlier.latest_version.id, recent.latest_version.id ]
+          texts = [ earlier.latest_version.body, recent.latest_version.body ]
+          stub_openai_response(texts, classification_items([ [ %w[found] ], [ %w[status] ] ]))
+          preview_outcome(outcome_input.merge(source_version_ids: ids.reverse))
+          expect_single_preview(
+            "【現状】\nユイさんの対応メモによると、#{texts.last}\n\n【補足】\nユイさんの以前の対応メモによると、#{texts.first}"
+          )
+        end
       end
 
       context "前回の復旧と今回の経過" do
@@ -186,7 +206,8 @@ RSpec.describe "原文と「整う」の掲載案を見比べて保存する", t
           preview_outcome(fields)
           expect(response).to have_http_status(:ok)
           texts = parts.map(&:join)
-          expected = "#{texts.last}（ユイ）#{texts.first}（仲間A）#{texts.second}（仲間B）"
+          expected = "【現状】\nユイさんの対応メモによると、#{texts.last}\n\n【補足】\n仲間Aさんによると、#{texts.first}\n\n" \
+                     "仲間Bさんから「#{texts.second}」との提案がありました。"
           expect_single_preview(expected)
           signatures = [ "仲間A（仲間の返信） · 第1版", "仲間B（仲間の返信） · 第1版", "ユイ（対応メモ） · 第1版" ]
           expect(textarea_values("outcome[proposed_texts][]")).to eq(texts)
@@ -366,7 +387,7 @@ RSpec.describe "原文と「整う」の掲載案を見比べて保存する", t
       expect(response).to have_http_status(:see_other)
       complete(adopted)
       expect(response).to have_http_status(:conflict)
-      expected = "#{proposals.first}（ミナ）#{proposals.last}（ユイ）".tr("\n", " ")
+      expected = "【現状】\nユイさんの対応メモによると、#{proposals.last}\n\n【補足】\nミナさんによると、#{proposals.first.tr("\n", " ")}"
       expect(page.text).to include("直前のAI要約", expected)
       expect(record.reload.outcome_entry.published_version.body).to eq(manual)
       expect(OutcomeSource.count).to be_zero

@@ -15,7 +15,7 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
   let(:selected) { [ reply.latest_version, memo.latest_version ] }
   let(:originals) { selected.map(&:body) }
   let(:fixed_proposal) { [ originals.first.sub("。", "。\n"), originals.last ] }
-  let(:summary) { "予備があります。 確認してください。（ミナ）交換窓口からの返事を待っています。（ユイ）" }
+  let(:summary) { "【現状】\nユイさんの対応メモによると、交換窓口からの返事を待っています。\n\n【補足】\nミナさんによると、予備があります。 確認してください。" }
   let(:adapter) { spy("文章を整える固定応答") }
   let(:polishing_available) { true }
   let(:manual) { "手入力欄に残っていた途中の下書きです。" }

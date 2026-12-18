@@ -22,9 +22,11 @@ module RecordsHelper
     end)
   end
 
-  def formatted_outcome_body(body)
+  def formatted_outcome_body(body, summary: false)
     lines = body.to_s.lines.map do |line|
-      if OUTCOME_HEADINGS.include?(line.chomp)
+      if summary && OutcomeParagraph::HEADINGS.include?(line.chomp)
+        tag.strong(line.chomp, class: "outcome-summary-heading") + "\n"
+      elsif OUTCOME_HEADINGS.include?(line.chomp)
         tag.strong(line, class: "record-text-heading")
       else
         line

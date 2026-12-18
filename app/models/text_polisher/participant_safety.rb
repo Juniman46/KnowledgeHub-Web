@@ -8,6 +8,23 @@ class TextPolisher
     ROLES = { "は" => "が", "へ" => "に" }.freeze
     private_constant :WORD, :NOUN, :BINDING, :ROLES
 
+    def self.explicit_action?(text)
+      text.match?(/#{NOUN}\p{Space}*[がは][^。！？]*た[。！？]?\s*\z/)
+    end
+
+    # Only a simple contact + action pair. Extra words such as 自分で or
+    # ミナも could already identify the actor.
+    def self.unclear_actor?(text)
+      text.match?(/\A#{NOUN}[にへ](?:相談して?|連絡し)、#{NOUN}を[^、]+\z/) && Clarification::ACTION.match?(text)
+    end
+
+    # Two actions outside the known event vocabulary could trade places even
+    # with identical subjects and objects. Keep the original if the content
+    # characters change order. Kana inflections and punctuation can still vary.
+    def self.changed_actions?(source, draft)
+      source.scan(/#{NOUN}\p{Space}*[がは]/).size > 1 && source.scan(WORD) != draft.scan(WORD)
+    end
+
     def self.bindings(text, source: nil)
       explicit = source&.scan(BINDING)&.to_set(&:first)
       bindings = []

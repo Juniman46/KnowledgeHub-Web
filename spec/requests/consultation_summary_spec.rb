@@ -1,7 +1,7 @@
 require "rails_helper"
 require "net/http"
 
-RSpec.describe "4人の発言を一段落にまとめた相談のAI要約", type: :request do
+RSpec.describe "4人の発言を結果と補足に分けた相談のAI要約", type: :request do
   let(:password) { "test-consultation-summary" }
   let(:team) { Team.create!(name: "リングの確認チーム") }
   let(:owner) { join_team("ユイ") }
@@ -16,7 +16,10 @@ RSpec.describe "4人の発言を一段落にまとめた相談のAI要約", type
   let(:inventory) { "棚にはリングが8個ありました。" }
   let(:spare) { "受付に予備が1個あります。" }
   let(:result) { "受付で予備を1個借り、必要な7個がそろいました。" }
-  let(:paragraph) { "#{result}（ユイ）#{inventory}（ミナ）#{schedule}#{allocation}（Candy）#{spare}（ナオ）" }
+  let(:paragraph) do
+    "【結果】\nユイさんの対応メモによると、#{result}\n\n【補足】\nミナさんによると、#{inventory}\n\n" \
+      "Candyさんが予約表を確認したところ、隣のクラスは今日だけ19時から18時に変更されていました。#{allocation}\n\nナオさんによると、#{spare}"
+  end
   let!(:versions) do
     [ publish(join_team("ミナ"), inventory), publish(join_team("Candy"), candy_reply),
       publish(join_team("ナオ"), spare), publish(owner, result, kind: "progress") ]
@@ -38,9 +41,10 @@ RSpec.describe "4人の発言を一段落にまとめた相談のAI要約", type
     expect(response).to have_http_status(:ok)
   end
 
-  it "結果を先頭に、長い返信の途中の時刻・条件・数量を残し、表示した一段落と根拠をそのまま公開する" do
+  it "結果を先頭に、長い返信の途中の時刻・条件・数量を残し、表示した要約と根拠をそのまま公開する" do
     expect(page.at_css(".completion-preview").text).to include("AIによる要約")
     expect(page.css(".completion-preview > p").map(&:text)).to eq([ paragraph ])
+    expect(page.css(".completion-preview .outcome-summary-heading").map(&:text)).to eq(%w[【結果】 【補足】])
     expect(page.css(".completion-evidence mark").map(&:text)).to eq([ inventory, schedule, allocation, spare, result ])
     expect(adoption[:proposed_texts]).to eq([ inventory, schedule + allocation, spare, result ])
 
@@ -55,6 +59,7 @@ RSpec.describe "4人の発言を一段落にまとめた相談のAI要約", type
 
     get team_record_path(team, record)
     expect(page.css(".record-outcome .consultation-body").map(&:text)).to eq([ paragraph ])
+    expect(page.css(".record-outcome .outcome-summary-heading").map(&:text)).to eq(%w[【結果】 【補足】])
     evidence = page.css(".record-outcome-sources li")[1]
     expect(evidence.text).to include("Candy", candy_reply)
     expect(evidence.css("mark").map(&:text)).to eq([ schedule, allocation ])

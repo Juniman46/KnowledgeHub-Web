@@ -54,11 +54,11 @@ RSpec.describe "「整う」の送信前の案内", type: :request do
       expect(page.at_css(".polish-safety").text).to include("押すと、入力した対応結果の文章を整えます。")
     end
 
-    it "相談完結では現在の相談本文・選んだ発言・任意入力の送信と1段落の要約をボタンのそばに表示する" do
+    it "相談完結では現在の相談本文・選んだ発言・任意入力の送信と要約の構成をボタンのそばに表示する" do
       open_consultation
 
       expect_active_notice
-      expect(page.at_css(".polish-info strong").text).to eq("AIが要点を1段落にまとめます。")
+      expect(page.at_css(".polish-info strong").text).to eq("AIが【結果】または【現状】をまとめ、必要に応じて【補足】を添えます。")
       expect(page.at_css(".polish-info p").text).to eq("現在の相談本文、選んだ発言の本文、入力した「今回の対応・結果」をOpenAIに送信します。")
       explanation = page.at_css("#polish-hint .polish-safety span")
       expect(explanation.children.map(&:text)).to eq([ "押すと、選んだ本文を合わせて文章を整えます。", "", "個人情報は含めないでください" ])

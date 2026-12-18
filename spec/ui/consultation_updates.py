@@ -6,6 +6,8 @@ from uuid import uuid4
 
 from playwright.sync_api import expect
 
+from completed_consultation import check_completed_consultation
+
 TEAM = "通知確認チーム"
 TITLE = "貸出備品の確認"
 ADVICE = "備品の裏側に型番が書かれています。"
@@ -30,7 +32,8 @@ Team.transaction do
     team.memberships.create!(user: user, role: "member", joined_at: Time.current, welcome_seen_at: Time.current)
   end
   category = Category.find_or_create_by!(name: "設備・備品")
-  ConsultationForm.new(category_id: category.id, title: ENV.fetch("RECORD_TITLE"), body: "備品の交換方法を知りたいです。",
+  ConsultationForm.new(category_id: category.id, title: ENV.fetch("RECORD_TITLE"),
+                       body: "備品の交換方法を知りたいです。\\n型番の場所も教えてください。",
                        submission_key: SecureRandom.uuid).save!(members.first)
 end
 """,
@@ -127,6 +130,7 @@ def check_consultation_updates(browser):
     latest.get_by_role("link", name="対応結果を記録する", exact=True).click()
     complete_with_manual_result_when_ai_is_disabled(latest)
     finished = review_notification(reader, reply, FOLLOWUP, "相談が完結しました。", RESULT)
+    check_completed_consultation(finished, CORRECTED_ADVICE)
     finished.close()
     latest.close()
     writer.close()

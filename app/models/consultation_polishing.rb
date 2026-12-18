@@ -20,7 +20,7 @@ class ConsultationPolishing
   end
 
   def context
-    [ "consultation-summary-v2", @membership.id, record.id, @versions.map(&:id), @result_input, original&.id ]
+    [ "consultation-summary-v3", @membership.id, record.id, @versions.map(&:id), @result_input, original&.id ]
   end
 
   def input(sources)
@@ -53,7 +53,11 @@ class ConsultationPolishing
     fields = { proposed_texts: texts.first(@versions.size), result_input: @result_input,
                original_version_id: original.id, parts: review.evidence }
     fields[:proposed_result] = texts.fetch(@versions.size) if @result_input
-    OutcomeProposal.polished(record, @membership, @versions, fields, order: review.display_order(@versions))
+    # A later update can supersede an earlier success.
+    lead = @result_input ? @versions.size : @versions.rindex { |version| version.entry.kind == "progress" }
+    fields[:result_confirmed] = review.result_confirmed?(lead)
+    fields[:lead_index] = lead
+    OutcomeProposal.polished(record, @membership, @versions, fields, order: @versions.each_index.to_a)
   end
 
   private

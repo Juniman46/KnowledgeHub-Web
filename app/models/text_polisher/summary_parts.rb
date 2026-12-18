@@ -12,15 +12,30 @@ class TextPolisher
     def self.prepare(parts, proposals)
       accepted = []
       checked = proposals.map.with_index do |proposal, i|
-        next proposal unless proposal.is_a?(Hash) && proposal[:headings] == [ "omit" ]
+        text = parts.fetch(i).fetch(:text)
+        next review_part(text, proposal) unless proposal in { headings: [ "omit" ] }
 
         raise Error unless proposal in { rewrite: "", candidates: [], ambiguities: [] }
 
-        accepted << i unless PROTECTED.match?(parts.fetch(i).fetch(:text))
+        accepted << i unless PROTECTED.match?(text) || ParticipantSafety.explicit_action?(text)
         proposal.merge(headings: [])
       end
       accepted.clear if accepted.size == parts.size
       [ checked, accepted ]
     end
+
+    def self.review_part(text, proposal)
+      return proposal unless proposal in { ambiguities: Array => flags, rewrite: String => draft }
+
+      if ParticipantSafety.unclear_actor?(text) && !flags.include?("actor")
+        proposal.merge(ambiguities: flags + [ "actor" ])
+      elsif !draft.empty? && ParticipantSafety.changed_actions?(text, draft)
+        proposal.merge(rewrite: "")
+      else
+        proposal
+      end
+    end
+
+    private_class_method :review_part
   end
 end

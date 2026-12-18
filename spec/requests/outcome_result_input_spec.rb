@@ -43,7 +43,7 @@ RSpec.describe "相談の「整う」前に追記する今回の対応・結果"
     expect(record.reload.outcome_entry).to be_nil
   end
 
-  it "追記の要約をそのまま採用・再送すると記録者名で一段落にし、選んだ発言の版と採用文を保つ" do
+  it "追記の要約をそのまま採用・再送すると記録者名を先頭に置き、選んだ発言の版と採用文を保つ" do
     polish
     adoption = final_fields
     2.times do
@@ -52,7 +52,7 @@ RSpec.describe "相談の「整う」前に追記する今回の対応・結果"
     end
 
     entry = record.reload.record_entries.where(kind: "outcome").sole
-    expect(entry.entry_versions.sole.body).to eq("#{rewritten}（ユイ）#{reply}（ミナ）")
+    expect(entry.entry_versions.sole.body).to eq("【結果】\nユイさんの記録によると、#{rewritten}\n\n【補足】\nミナさんによると、#{reply}")
     expect(entry.outcome_sources.sole).to have_attributes(source_version_id: version.id, speaker_name: "ミナ",
                                                           adopted_text: reply)
     expect(record.progress_notes).to be_empty
@@ -112,13 +112,14 @@ RSpec.describe "相談の「整う」前に追記する今回の対応・結果"
     expect(response).to have_http_status(:ok)
     adopt(final_fields.merge(result_input: multiline, proposed_result: multiline.gsub("\n", "\r\n")))
     expect(response).to have_http_status(:see_other)
-    expect(record.reload.outcome_entry.published_version.body).to eq("時計の時刻を合わせた。 動作を確認した。（ユイ）#{reply}（ミナ）")
+    expected = "【現状】\nユイさんの記録によると、時計の時刻を合わせた。 動作を確認した。\n\n【補足】\nミナさんによると、#{reply}"
+    expect(record.reload.outcome_entry.published_version.body).to eq(expected)
   end
 
   it "空白だけの追記は送信対象にせず、確認後の新規追記も保存しない" do
     expect(adapter).to receive(:call).once.with(texts: [ reply ]).and_return([ reply ])
     preview(fields.merge(result_input: " 　"))
-    expect(preview_paragraphs).to eq([ "#{reply}（ミナ）" ])
+    expect(preview_paragraphs).to eq([ "【現状】\nミナさんによると、#{reply}" ])
     expect(page.css("[name='outcome[proposed_result]']")).to be_empty
     adopt(final_fields.except(:proposed_result))
     expect_rejected
@@ -164,7 +165,7 @@ RSpec.describe "相談の「整う」前に追記する今回の対応・結果"
     preview(final_fields.except(:adopt).merge(result_input: new_input))
     expect_rejected
     expect(textarea("outcome[result_input]")).to eq(new_input)
-    expect(page.text).to include("直前のAI要約", "#{rewritten}（ユイ）#{reply}（ミナ）")
+    expect(page.text).to include("直前のAI要約", "【結果】\nユイさんの記録によると、#{rewritten}\n\n【補足】\nミナさんによると、#{reply}")
     expect(page.css("button[name='outcome[adopt]']")).to be_empty
   end
 
@@ -228,7 +229,7 @@ RSpec.describe "相談の「整う」前に追記する今回の対応・結果"
   def expect_proposal(result)
     expect(readonly_textarea("outcome[proposed_result]")).to eq(result)
     expect(readonly_textarea("outcome[proposed_texts][]")).to eq(reply)
-    expect(preview_paragraphs).to eq([ "#{result}（ユイ）#{reply}（ミナ）" ])
+    expect(preview_paragraphs).to eq([ "【結果】\nユイさんの記録によると、#{result}\n\n【補足】\nミナさんによると、#{reply}" ])
   end
 
   def expect_rejected

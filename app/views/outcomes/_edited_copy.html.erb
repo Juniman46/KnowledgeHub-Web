@@ -14,6 +14,6 @@
       <%= formatted_outcome_body(text) %>
     <% end %>
   <% else %>
-    <p class="consultation-body"><%= proposal.preview_body %></p>
+    <%= formatted_outcome_body(proposal.preview_body, summary: true) %>
   <% end %>
 </section>

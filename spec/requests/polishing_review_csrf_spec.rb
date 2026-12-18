@@ -138,7 +138,7 @@ RSpec.describe "「整う」のフォーム送信とCSRF保護", type: :request 
       submit(page.at_css("button[name='outcome[adopt]']"),
              outcome: { source_version_ids: [ version.id ], proposed_texts: [ text ] })
       expect(response).to have_http_status(:see_other)
-      expect(record.reload.outcome_entry.latest_version.body).to eq("#{text}（#{user.display_name}）")
+      expect(record.reload.outcome_entry.latest_version.body).to eq("【現状】\n#{user.display_name}さんの対応メモによると、#{text}")
       expect(adapter).to have_received(:call).once
     end
   end

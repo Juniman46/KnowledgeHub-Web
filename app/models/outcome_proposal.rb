@@ -82,9 +82,15 @@ class OutcomeProposal
   end
 
   def preview_body
-    passages = display_order.map { |index| [ texts[index], speaker_at(index) ] }
-    passages.unshift([ proposed_result, recorder_name ]) if result_input
-    OutcomeParagraph.compose(passages)
+    fields = @summary.fields
+    index = fields[:lead_index]
+    lead = if result_input
+             [ proposed_result, recorder_name, "result" ]
+           elsif index
+             [ texts.fetch(index), speaker_at(index), "progress" ]
+           end
+    passages = (display_order - [ index ]).map { |i| [ texts.fetch(i), speaker_at(i), versions[i].entry.kind ] }
+    OutcomeParagraph.compose(passages, lead: lead, result: fields[:result_confirmed])
   end
 
   def body

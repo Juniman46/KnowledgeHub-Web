@@ -192,7 +192,12 @@
   overflow: hidden;
 }
 
-/* Keep the complete paragraph above its optional source comparison. */
+.outcome-summary-heading {
+  color: var(--pine);
+  font-weight: 750;
+  letter-spacing: .035em;
+}
+
 .completion-preview {
   border: 1px solid #a6c5a7;
   border-radius: var(--radius);
