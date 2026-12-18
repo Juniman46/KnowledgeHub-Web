@@ -37,11 +37,19 @@ class SessionsController < ApplicationController
 
   def sign_in(user)
     login, registration_invitation_id = LoginSession.start!(user)
-    invitation_id = session[:pending_team_invitation_id] || registration_invitation_id
+    invitation_id = login_invitation_id(registration_invitation_id)
     reset_session
     session[:login_session_id] = login.id
     session[:pending_team_invitation_id] = invitation_id if invitation_id
     redirect_to invitation_id ? invitation_path : account_path, status: :see_other
+  end
+
+  def login_invitation_id(registration_id)
+    current_id = session[:pending_team_invitation_id]
+    return registration_id unless current_id
+    return current_id unless registration_id
+
+    TeamInvitation.available.exists?(id: current_id) ? current_id : registration_id
   end
 
   def redirect_if_signed_in

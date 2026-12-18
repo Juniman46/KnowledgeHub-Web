@@ -47,11 +47,11 @@ class RegistrationsController < ApplicationController
 
   def load_pending_user
     @user = User.find_by(id: session[:pending_registration_id])
-    return redirect_to new_registration_path unless @user
+    return redirect_to new_registration_path, status: :see_other unless @user
 
     if @user.email_verified_at?
       session.delete(:pending_registration_id)
-      return redirect_to new_session_path, notice: "メールアドレスは確認済みです。ログインしてください。"
+      return redirect_to new_session_path, notice: "メールアドレスは確認済みです。ログインしてください。", status: :see_other
     end
 
     @pending_email = @user.email

@@ -144,6 +144,8 @@ RSpec.describe "メール認証とパスワード再設定", type: :request do
           patch correct_email_registration_path, params: { user: { email: "other@example.test" } }
         end
       end.not_to change(ActionMailer::Base.deliveries, :size)
+      expect(response).to have_http_status(:see_other)
+      expect(response).to redirect_to(new_session_path)
       expect(User.find_by!(email: email).email_verified_at).to be_present
     end
 
@@ -267,6 +269,19 @@ RSpec.describe "メール認証とパスワード再設定", type: :request do
       expect(browser.response.body).to include(other.name)
       expect(browser.response.body).not_to include(team.name)
       expect(user.reload.registration_invitation_id).to be_nil
+    end
+
+    it "ログインする端末に取り消し済みの招待が残っていても登録時の有効な招待先に戻る" do
+      stale, raw = TeamInvitation.issue!(issuer)
+      browser.get invitation_path(token: raw)
+      stale.revoke!(issuer)
+      register_from_invitation
+      browser.get email_link.request_uri
+      browser.post session_path, params: { email:, password: }
+      browser.follow_redirect!
+      expect(browser.response).to have_http_status(:ok)
+      expect(browser.response.body).to include(team.name, "このチームに参加する")
+      expect(user.memberships).to be_empty
     end
 
     def register_from_invitation
