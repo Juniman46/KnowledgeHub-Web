@@ -1,9 +1,11 @@
 <% detail_path = team_record_path(@team, record, record_list_options) %>
+<% posted_at = record.original_entry&.published_at unless record.completed? %>
+<% just_posted = posted_at && posted_at.beginning_of_minute == record.updated_at.beginning_of_minute %>
 <li class="record-card" id="<%= dom_id(record) %>" tabindex="-1">
   <div class="record-card-meta">
     <%= render "records/record_tags", record: record %>
     <span class="record-updated">
-      更新 <%= tag.time l(record.updated_at.in_time_zone("Tokyo").to_date), datetime: record.updated_at.iso8601 %>
+      <%= just_posted ? "投稿" : "更新" %> <%= record_time(just_posted ? posted_at : record.updated_at) %>
     </span>
   </div>
   <h2><%= link_to safe_join([record.title, studio_icon(:chevron_right)]), detail_path %></h2>
@@ -30,7 +32,7 @@
       <div>
         <% if (outcome = record.outcome_entry) %>
           <p class="record-entry-meta">
-            記録 <%= tag.time l(outcome.published_at.in_time_zone("Tokyo").to_date), datetime: outcome.published_at.iso8601 %>
+            <%= record.direct_share? ? "投稿" : "記録" %> <%= record_time outcome.published_at %>
             · <%= outcome.author_signature %>
           </p>
         <% end %>
@@ -41,6 +43,9 @@
       <% end %>
     <% else %>
       <p class="record-pending">結果の記録待ち</p>
+      <% if posted_at && !just_posted %>
+        <p class="record-posted">投稿 <%= record_time posted_at %></p>
+      <% end %>
     <% end %>
   </div>
   <% if record.addenda.any? %>
@@ -53,7 +58,7 @@
       <% displayed_addenda(record, record.addenda).each do |addendum| %>
         <div class="record-addendum">
           <p class="record-updated">
-            <%= tag.time l(addendum.published_at.in_time_zone("Tokyo").to_date), datetime: addendum.published_at.iso8601 %>
+            <%= record_time addendum.published_at %>
             <%= addendum.author_signature %>
           </p>
           <p class="record-addendum-body"><%= addendum.latest_version&.body %></p>

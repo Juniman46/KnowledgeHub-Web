@@ -8,7 +8,7 @@ RSpec.describe "チームの記録詳細", type: :request do
   let(:record) do
     team.records.create!(title: "貸出用時計の相談", opened_by_membership: opener, origin: "consultation", status: "open")
   end
-  let(:published_at) { Time.zone.local(2026, 12, 2, 9) }
+  let(:published_at) { Time.utc(2026, 12, 2, 0, 5) }
   let(:original_body) { "貸出用の時計が止まりました。" }
 
   before { add_entry("original", original_body, "編集後の相談文です。") }
@@ -40,6 +40,33 @@ RSpec.describe "チームの記録詳細", type: :request do
       expect(section("仲間の返信").text).to include("まだ返信はありません。")
     end
 
+    it "同日でも投稿の分を区別でき、同じ分に更新した相談の時刻は一度だけ表示する" do
+      record.touch(time: published_at + 35.seconds)
+      earlier = team.records.create!(title: "予備の電池", opened_by_membership: colleague,
+                                     origin: "consultation", status: "open")
+      first = RecordEntry.publish!(record: earlier, membership: colleague, kind: "original", body: "予備はある？")
+      first.update!(published_at: published_at - 1.minute)
+      earlier.touch(time: first.published_at)
+
+      get team_records_path(team)
+      list = html
+      expect(list.css(".record-card-meta .record-updated").map(&:text)).to all(include("投稿"))
+      expect(list.css(".record-card time").map(&:text)).to eq([ "2026-12-02 09:05", "2026-12-02 09:04" ])
+    end
+
+    it "同じ日の相談と返信を日本時間で区別する" do
+      add_entry("reply", "電池を探します。", author: colleague, at: published_at + 15.minutes)
+      record.touch(time: published_at + 15.minutes)
+      get team_records_path(team)
+      card = html.at_css(".record-card")
+      expect(card.at_css(".record-card-meta .record-updated time").text).to eq("2026-12-02 09:20")
+      expect(card.at_css(".record-footer .record-posted time").text).to eq("2026-12-02 09:05")
+
+      get team_record_path(team, record)
+      expect(section("相談の原文").at_css("time").text).to eq("2026-12-02 09:05")
+      expect(section("仲間の返信").at_css("time").text).to eq("2026-12-02 09:20")
+    end
+
     it "相談は投稿時の原文を残し、仲間の返信は最新の本文を投稿日時・ID順で表示する" do
       add_entry("reply", "先に登録された翌日の助言", author: colleague, at: published_at + 1.day)
       add_entry("reply", "修正前の助言", "最初の助言", author: colleague)
@@ -56,10 +83,11 @@ RSpec.describe "チームの記録詳細", type: :request do
       expect(response.body).not_to include("編集後の相談文です。", "修正前の助言", "未完結の対応結果")
     end
 
-    it "完結した相談では返信と対応結果を読み分け、結果の投稿日と投稿者名を確認できる" do
+    it "完結した相談では返信と対応結果を読み分け、結果の投稿日時と投稿者名を確認できる" do
       record.update!(status: "completed")
       add_entry("reply", "電池を確認してみてください。", author: colleague)
-      outcome = add_entry("outcome", "動作確認の途中です。", "電池を交換し、時計が動きました。", at: Time.utc(2026, 12, 3, 16))
+      add_entry("progress", "予備の電池を手配しました。", at: published_at + 1.hour)
+      add_entry("outcome", "動作確認の途中です。", "電池を交換し、時計が動きました。", at: Time.utc(2026, 12, 3, 16))
 
       get team_record_path(team, record)
 
@@ -67,7 +95,9 @@ RSpec.describe "チームの記録詳細", type: :request do
       expect(section("仲間の返信").text).to include("電池を確認してみてください。")
       result = section("対応結果")
       expect(result.text).to include("電池を交換し、時計が動きました。", opener.user.display_name)
-      expect(result.at_css("time").text.strip).to eq(I18n.l(outcome.published_at.in_time_zone("Tokyo").to_date))
+      expect(html.at_css(".record-heading time").text).to eq("2026-12-02 09:05")
+      expect(section("対応メモ").at_css("time").text).to eq("2026-12-02 10:05")
+      expect(result.at_css("time").text).to eq("2026-12-04 01:00")
       expect(result.text).not_to include("電池を確認してみてください。", "動作確認の途中です。")
     end
 

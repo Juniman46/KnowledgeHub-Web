@@ -5,6 +5,10 @@ module RecordsHelper
   end.push(TextPolisher::SectionPlan::UNCLASSIFIED_HEADING).freeze
   private_constant :OUTCOME_HEADINGS
 
+  def record_time(timestamp, **options)
+    tag.time timestamp.in_time_zone("Tokyo").strftime("%Y-%m-%d %H:%M"), datetime: timestamp.iso8601, **options
+  end
+
   def record_status_label(record)
     return "相談中" unless record.completed?
 
