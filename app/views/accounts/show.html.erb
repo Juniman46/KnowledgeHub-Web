@@ -10,10 +10,19 @@
     <% if @teams.any? %>
       <dt>所属チーム</dt>
       <% @teams.each do |team| %>
-        <dd><%= link_to team.name, team_records_path(team) %></dd>
+        <dd class="account-team">
+          <%= link_to team.name, team_records_path(team), id: dom_id(team) %>
+          <% if @representative_team_ids.include?(team.id) %>
+            <%= link_to "仲間を招待する", team_invitations_path(team), class: "account-invite",
+                        aria: { describedby: dom_id(team) } %>
+          <% end %>
+        </dd>
       <% end %>
     <% end %>
   </dl>
   <p>メールアドレスの確認が完了しました。</p>
+  <% if @teams.empty? %>
+    <p>チームの代表者から届いた招待リンクを、このブラウザで開いてください。登録前に開いた方は、同じリンクをもう一度開いてください。</p>
+  <% end %>
   <%= button_to "ログアウト", session_path, method: :delete, class: "signup-action" %>
 </main>

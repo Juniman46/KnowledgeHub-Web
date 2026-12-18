@@ -11,6 +11,9 @@
     <p role="status"><%= flash[:notice] %></p>
   <% end %>
   <p>確認メールのリンクを開くと、ログインできるようになります。</p>
+  <% if session[:pending_team_invitation_id] %>
+    <p>別のブラウザでメールを確認した場合は、ログインしたブラウザでもう一度、元の招待リンクを開いてください。</p>
+  <% end %>
   <p>メールが届かない場合は、アドレスを確認して再送してください。</p>
 
   <%= form_with model: @user, url: correct_email_registration_path, method: :patch do |form| %>
