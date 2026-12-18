@@ -16,8 +16,12 @@
     <% end %>
     <% if (summary = record.summary_entry&.latest_version&.body).present? %>
       <div>
-        <% if record.completed? %><span class="record-result-label">対応結果</span><% end %>
-        <p class="record-summary"><%= summary %></p>
+        <% if record.completed? %>
+          <span class="record-result-label">対応結果</span>
+          <%= render "records/list_result", result: @list_summaries[record.outcome_entry], body: summary %>
+        <% else %>
+          <p class="record-summary record-summary-clamped"><%= summary %></p>
+        <% end %>
       </div>
     <% end %>
   </div>

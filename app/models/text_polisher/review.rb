@@ -44,6 +44,18 @@ class TextPolisher
       self.class.new(restricted)
     end
 
+    # Never publish a partial lead. Even a sentence without known condition
+    # words can qualify or reverse the apparent outcome of the preceding one.
+    def preserve_lead(index)
+      return self unless index
+
+      complete = @sources.dup
+      complete[index] = @sources.fetch(index).map do |part|
+        part[:omitted] ? part.merge(omitted: false, text: part.fetch(:original)) : part
+      end
+      self.class.new(complete)
+    end
+
     def evidence
       @sources.map { |parts| parts.each_index.reject { |index| parts[index][:omitted] } }
     end

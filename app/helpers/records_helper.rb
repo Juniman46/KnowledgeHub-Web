@@ -22,6 +22,14 @@ module RecordsHelper
     end)
   end
 
+  def record_list_text(text, keyword)
+    return text if keyword.blank?
+
+    # Escape both ordinary text and highlighted fragments. All search input is literal.
+    parts = text.split(/(#{Regexp.escape(keyword)})/i)
+    safe_join(parts.map.with_index { |part, i| i.odd? ? tag.mark(part) : part })
+  end
+
   def formatted_outcome_body(body, summary: false)
     lines = body.to_s.lines.map do |line|
       if summary && OutcomeParagraph::HEADINGS.include?(line.chomp)

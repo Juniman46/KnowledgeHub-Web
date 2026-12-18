@@ -82,6 +82,17 @@ RSpec.describe "チームの記録一覧", type: :request do
       sign_in
     end
 
+    it "手入力の見出しらしい行は折り畳まず、検索語や本文をHTMLとして解釈しない" do
+      text = "【結果】\n本文。\n\n【補足】\n<b>.*</b>\n5行目。\nただし、雨天時は使用禁止。"
+      completed.outcome_entry.latest_version.update!(body: text)
+      get team_records_path(team), params: { q: "<b>.*</b>" }
+      content = page_html.at_css(".record-summary")
+      expect(content.text).to eq(text)
+      expect(content.at_css("mark").text).to eq("<b>.*</b>")
+      expect(content.at_css("b, strong")).to be_nil
+      expect(page_html.at_css(".record-supplements, .record-summary-clamped")).to be_nil
+    end
+
     it "すべての記録を更新順で表示し、相談と完結の状態や一言を読み分けられる" do
       get team_records_path(team)
 

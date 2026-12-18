@@ -12,6 +12,30 @@ RSpec.describe TextPolisher::SummaryParts do
     expect(review.evidence).to eq([ [ 1, 2 ], [ 0, 1, 2, 3 ] ])
   end
 
+  it "省略候補の中の例外と、その前後の文脈を選択した原文に対応させて残す" do
+    text = "通常は棚へ。例外があります。濡れたマットは乾燥ラックへ。"
+    review = plan([ text ], [ [ omit, omit, found ] ])
+
+    expect(review.texts).to eq([ text ])
+    expect(review.evidence).to eq([ [ 0, 1, 2 ] ])
+  end
+
+  it "条件の対象を変えたり、原文にない条件を足した書き換えを戻す" do
+    texts = [ "土曜日と日曜日は、土曜日のみ入れます。", "入室はスタッフです。" ]
+    rewrites = [ "土曜日と日曜日は、日曜日のみ入れます。", "入室はスタッフのみです。" ]
+    expect(plan(texts, rewrites.map { |draft| [ found.merge(rewrite: draft) ] }).texts).to eq(texts)
+  end
+
+  it "省略指定された追記で先行する復旧報告が覆った場合は現状として扱う" do
+    [ "現在は使用停止中です。", "その後また真っ暗です。" ].each do |ending|
+      text = "復旧しました。#{ending}"
+      review = plan([ text ], [ [ found, omit ] ]).preserve_lead(0)
+      expect(review.texts).to eq([ text ])
+      expect(review.evidence).to eq([ [ 0, 1 ] ])
+      expect(review.result_confirmed?(0)).to be(false)
+    end
+  end
+
   it "選択した発言を丸ごと省略できない" do
     expect(plan([ "青いテープです。" ], [ [ omit ] ]).texts).to eq([ "青いテープです。" ])
   end

@@ -272,8 +272,8 @@
 }
 
 .record-summary, .record-addendum-body { white-space: pre-line; }
-.record-summary {
-  line-height: 1.55;
+.record-summary { line-height: 1.55; }
+.record-summary-clamped {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
@@ -540,3 +540,54 @@
 .record-history .record-section { margin: 0 0 1rem; }
 .record-history h2 { font-size: 1rem; }
 .record-history .record-replies { margin-top: .45rem; gap: .6rem; }
+
+/* Completed results must keep the last sentence, including any exceptions. */
+.record-summary:has(.outcome-summary-heading) { line-break: strict; text-wrap: balance; }
+.record-summary .outcome-summary-heading { margin-inline-start: -.46em; white-space: nowrap; }
+.record-supplements {
+  margin-top: .65rem;
+  border-block: 1px solid #dce5d7;
+  line-height: 1.55;
+}
+.record-supplements summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .5rem;
+  position: relative;
+  padding: .5rem 1.35rem .5rem 0;
+  min-height: 2.85rem;
+  list-style: none;
+  font-size: .875rem;
+  font-weight: 650;
+  color: var(--pine);
+}
+.record-supplements summary::-webkit-details-marker { display: none; }
+.record-supplements summary::after {
+  content: "";
+  position: absolute;
+  right: .42rem;
+  top: 50%;
+  margin-top: -.35rem;
+  width: .48rem;
+  height: .48rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.record-supplements[open] summary::after { transform: rotate(225deg); margin-top: -.12rem; }
+.record-supplements[open] .supplements-show, .record-supplements:not([open]) .supplements-hide { display: none; }
+.supplements-count {
+  padding: .06rem .43rem;
+  border-radius: 1rem;
+  color: #275538;
+  background: #eaf3e2;
+  font-size: .76rem;
+}
+.supplements-speakers { color: var(--muted); font-size: .8125rem; font-weight: 450; min-width: 0; }
+.record-supplements p { padding-bottom: .8rem; }
+.record-card :is(.record-summary, .record-supplements) mark { color: inherit; background: #ffebb0; }
+@media (max-width: 355px) {
+  .record-supplements summary { font-size: .8125rem; gap: .2rem .35rem; }
+  .supplements-speakers { font-size: .75rem; }
+}
