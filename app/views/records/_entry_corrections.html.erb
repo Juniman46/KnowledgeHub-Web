@@ -1,7 +1,7 @@
 <% if entry.public_correction_target? && (version = entry.latest_version) %>
   <% if version.correction_author_name? %>
     <p class="record-entry-meta">
-      訂正 <%= tag.time version.created_at.in_time_zone("Tokyo").strftime("%Y-%m-%d %H:%M"), datetime: version.created_at.iso8601 %>
+      訂正 <%= record_time version.created_at %>
       · <%= link_to "訂正履歴を見る", team_record_entry_correction_path(@team, @record, entry, record_list_options) %>
     </p>
   <% end %>

@@ -6,14 +6,14 @@
   <% if @published %>
     <section>
       <h2><%= original_entry_heading(@record, @entry) %></h2>
-      <p><%= @entry.author_name %><%= @left_mark %> · <%= tag.time @entry.published_at.in_time_zone("Tokyo").strftime("%Y-%m-%d %H:%M"), datetime: @entry.published_at.iso8601 %> · 第<%= @published.version_no %>版</p>
+      <p><%= @entry.author_name %><%= @left_mark %> · <%= record_time @entry.published_at %> · 第<%= @published.version_no %>版</p>
       <p class="consultation-body"><%= @published.body %></p>
     </section>
   <% end %>
   <% @corrections.each do |version| %>
     <section>
       <h2>第<%= version.version_no %>版の訂正</h2>
-      <p><%= version.correction_author_name %><%= @left_mark %> · <%= tag.time version.created_at.in_time_zone("Tokyo").strftime("%Y-%m-%d %H:%M"), datetime: version.created_at.iso8601 %></p>
+      <p><%= version.correction_author_name %><%= @left_mark %> · <%= record_time version.created_at %></p>
       <p class="consultation-body"><%= version.body %></p>
     </section>
   <% end %>

@@ -3,7 +3,7 @@
   <% if entry.ai_summary? %>
     <span class="completion-ai-label"><%= studio_icon(:sparkles) %><%= entry.record.studio_sample? ? "サンプル要約" : "AIによる要約" %></span>
   <% end %>
-  <%= tag.time l(entry.published_at.in_time_zone("Tokyo").to_date), datetime: entry.published_at.iso8601 %>
+  <%= record_time entry.published_at %>
 </p>
 <% if entry.kind == "outcome" %>
   <%= formatted_outcome_body(body, summary: entry.ai_summary?) %>

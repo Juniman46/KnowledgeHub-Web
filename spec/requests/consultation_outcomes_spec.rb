@@ -42,7 +42,7 @@ RSpec.describe "相談を対応結果で完結する", type: :request do
       expect(response).to have_http_status(:not_found)
     end
 
-    it "完結日と最終更新日が異なるときも一覧に結果と完結時の記録者・日付を表示する" do
+    it "完結日と最終更新日が異なるときも一覧に結果と完結時の記録者・日時を表示する" do
       submit
       outcome = record.reload.outcome_entry
       outcome.update!(published_at: Time.utc(2026, 12, 10, 16))
@@ -50,11 +50,11 @@ RSpec.describe "相談を対応結果で完結する", type: :request do
       get team_records_path(team, sort: "title")
       card = html.at_css(".record-card")
       expect(card.text).to include("完結済み", result_body, owner.user.display_name)
-      expect(card.at_css(".record-entry-meta time").text).to eq(I18n.l(Date.new(2026, 12, 11)))
-      expect(card.at_css(".record-updated time").text).to eq(I18n.l(Date.new(2026, 12, 13)))
+      expect(card.at_css(".record-entry-meta time").text).to eq("2026-12-11 01:00")
+      expect(card.at_css(".record-updated time").text).to eq("2026-12-13 01:00")
     end
 
-    it "日本時間の午前2時台に完結した記録では、一覧の記録日と更新日が同じ日付になる" do
+    it "日本時間の午前2時台の完結を分単位で表示し、日時属性には秒も残す" do
       submit
       completed_at = Time.utc(2026, 12, 9, 17, 29, 47)
       record.reload.outcome_entry.update!(published_at: completed_at)
@@ -62,9 +62,11 @@ RSpec.describe "相談を対応結果で完結する", type: :request do
 
       get team_records_path(team)
       card = html.at_css(".record-card")
-      expected_date = I18n.l(Date.new(2026, 12, 10))
-      expect(card.at_css(".record-entry-meta time").text).to eq(expected_date)
-      expect(card.at_css(".record-updated time").text).to eq(expected_date)
+      [ ".record-entry-meta time", ".record-updated time" ].each do |selector|
+        time = card.at_css(selector)
+        expect(time.text).to eq("2026-12-10 02:29")
+        expect(Time.iso8601(time["datetime"])).to eq(completed_at)
+      end
     end
 
     it "チームの仲間が完結後も原文・返信・共有済み経過を読み返せて、個人の下書きは表示されない" do

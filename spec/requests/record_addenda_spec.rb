@@ -46,7 +46,7 @@ RSpec.describe "完結した記録への追記", type: :request do
     expect(section("対応結果").text).not_to include(addendum_body)
   end
 
-  it "元の確定結果の本文・記録者・時刻を保ち、追記には新しい記録者と日本時間の日付を表示する" do
+  it "元の確定結果の本文・記録者・時刻を保ち、追記には新しい記録者と日本時間の日時を表示する" do
     published_at = outcome.published_at
     submit
     added = record.addenda.sole
@@ -60,12 +60,12 @@ RSpec.describe "完結した記録への追記", type: :request do
     delete session_path
     sign_in(owner)
     get team_record_path(team, record)
-    date = I18n.l(Date.new(2026, 12, 10))
-    expect(section("仲間の追記").at_css("time").text.strip).to eq(date)
+    timestamp = "2026-12-10 02:29"
+    expect(section("仲間の追記").at_css("time").text.strip).to eq(timestamp)
     get team_records_path(team)
     entry = html.at_css(".record-card .record-addendum")
     expect(entry.text).to include(addendum_body, newcomer.display_name)
-    expect(entry.at_css("time").text.strip).to eq(date)
+    expect(entry.at_css("time").text.strip).to eq(timestamp)
   end
 
   context "相談を経ずに共有した記録" do
@@ -86,6 +86,20 @@ RSpec.describe "完結した記録への追記", type: :request do
       expect(section("仲間の返信")).to be_nil
       get team_records_path(team)
       expect(html.at_css(".record-addenda summary").text).to include("コメント1件を見る", "コメント1件を閉じる")
+    end
+
+    it "同じ日の共有時刻と、その後のコメントによる更新時刻を区別する" do
+      outcome.update!(published_at: 2.hours.ago)
+      submit
+      get team_records_path(team)
+      card = html.at_css(".record-card")
+      expect(card.at_css(".record-entry-meta time").text).to eq("2026-12-10 00:29")
+      expect(card.at_css(".record-card-meta .record-updated time").text).to eq("2026-12-10 02:29")
+      expect(card.at_css(".record-addendum time").text).to eq("2026-12-10 02:29")
+
+      get team_record_path(team, record)
+      expect(section("共有内容").at_css("time").text).to eq("2026-12-10 00:29")
+      expect(section("仲間のコメント").at_css("time").text).to eq("2026-12-10 02:29")
     end
 
     it "空白のコメントは保存せず、コメント欄で再入力を促す" do
