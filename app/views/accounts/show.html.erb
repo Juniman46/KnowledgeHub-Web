@@ -3,6 +3,8 @@
 <% heading = pending ? "招待が届きました" : (@teams.empty? ? "チームへの参加待ち" : "アカウント") %>
 <% content_for :title, "#{heading}｜ナレハブ" %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<%# Turbo visits reuse the previous document, including its referrer policy. %>
+<% content_for :head, tag.meta(name: "referrer", content: response.headers["Referrer-Policy"]) %>
 
 <main class="signup-page invitation-page personal-invites"
       data-controller="invitation-refresh invitation-recipient"
