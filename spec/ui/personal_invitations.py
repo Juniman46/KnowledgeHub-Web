@@ -65,8 +65,17 @@ def share_text(page, code):
     return text
 
 
+def submit_native_form(page, label):
+    # Rails disables CSRF checks in this test environment. Verify the browser's actual Origin.
+    with page.expect_request(lambda req: req.method == "POST" and req.is_navigation_request()) as submitted:
+        page.get_by_role("button", name=label, exact=True).click()
+    assert submitted.value.header_value("origin") == ORIGIN
+
+
 def check_qr(page):
-    page.get_by_role("button", name="QRコードを表示する").click()
+    # Load the account response policy directly, as when refreshing after login.
+    page.reload()
+    submit_native_form(page, "QRコードを表示する")
     canvas = page.locator("canvas[data-invitation-qr-target=image]")
     expect(canvas).to_be_visible()
     # Decode the rendered pixels with the same self-hosted fallback as the camera reader.
@@ -105,7 +114,7 @@ def send_invitation(page, text, code):
       input.dispatchEvent(new ClipboardEvent("paste", {clipboardData, bubbles: true, cancelable: true}))
     }""", text)
     expect(field).to_have_value(code)
-    page.get_by_role("button", name="招待相手を確認する").click()
+    submit_native_form(page, "招待相手を確認する")
     expect(page.get_by_role("heading", name="招待内容の確認")).to_be_visible()
     expect(page.get_by_role("main")).to_contain_text(TEAM)
     assert code not in page.url

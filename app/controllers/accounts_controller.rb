@@ -1,5 +1,5 @@
 class AccountsController < ApplicationController
-  before_action :protect_account_link
+  before_action :protect_invitation_form
   before_action :require_login
 
   def show

@@ -26,7 +26,7 @@ RSpec.describe "既存チームへの招待", type: :request do
       expect(response).to have_http_status(:see_other)
       expect(response).to redirect_to(team_invitations_path(team))
       follow_redirect!
-      expect_protected_page
+      expect_protected_page(referrer: "same-origin")
       link = URI.parse(page.at_css("input#invitation-url")["value"])
       expect(link.host).to eq("example.com")
       expect(link.path).to eq(invitation_path)
@@ -226,9 +226,9 @@ RSpec.describe "既存チームへの招待", type: :request do
     expect_protected_page
   end
 
-  def expect_protected_page
+  def expect_protected_page(referrer: "no-referrer")
     expect(response.headers["Cache-Control"]).to include("no-store")
-    expect(response.headers["Referrer-Policy"]).to eq("no-referrer")
+    expect(response.headers["Referrer-Policy"]).to eq(referrer)
   end
 
   def expect_unavailable

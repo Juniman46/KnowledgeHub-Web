@@ -12,6 +12,13 @@ class ApplicationController < ActionController::Base
     response.set_header("Referrer-Policy", "no-referrer")
   end
 
+  # Native POSTs need a non-null Origin for Rails' CSRF check. Only use this
+  # on forms whose URL contains no secret. Never send a referrer off-site.
+  def protect_invitation_form
+    no_store
+    response.set_header("Referrer-Policy", "same-origin")
+  end
+
   def current_user
     return unless session[:login_session_id]
 

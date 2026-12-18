@@ -171,7 +171,7 @@ RSpec.describe "本人宛てのチーム招待", type: :request do
 
   def expect_private_page
     expect(response.headers["Cache-Control"]).to include("no-store")
-    expect(response.headers["Referrer-Policy"]).to eq("no-referrer")
+    expect(response.headers["Referrer-Policy"]).to eq("same-origin")
   end
 
   def confirm(record)
