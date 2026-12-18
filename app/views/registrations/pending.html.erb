@@ -10,10 +10,13 @@
   <% if flash[:notice].present? %>
     <p role="status"><%= flash[:notice] %></p>
   <% end %>
-  <p>確認メールのリンクを開くと、ログインできるようになります。</p>
-  <% if session[:pending_team_invitation_id] %>
-    <p>別のブラウザでメールを確認した場合は、ログインしたブラウザでもう一度、元の招待リンクを開いてください。</p>
+  <p>確認メールのリンクを開いて、メールアドレスを確認してください。</p>
+  <% if @user.registration_invitation_id %>
+    <p>別の端末でメールを開いても、登録したアカウントで初めてログインすると招待先を確認できます。</p>
+  <% elsif session[:pending_team_invitation_id] %>
+    <p>招待先を確認するには、このブラウザでログインしてください。</p>
   <% end %>
+  <%= link_to "確認が済んだ方はログイン", new_session_path, class: "studio-action" %>
   <p>メールが届かない場合は、アドレスを確認して再送してください。</p>
 
   <%= form_with model: @user, url: correct_email_registration_path, method: :patch do |form| %>

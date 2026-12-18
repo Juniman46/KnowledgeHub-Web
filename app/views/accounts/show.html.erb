@@ -4,6 +4,11 @@
 
 <main class="signup-page">
   <h1><%= heading %></h1>
+  <% if flash[:notice].present? %>
+    <p role="status"><%= flash[:notice] %></p>
+  <% elsif flash[:alert].present? %>
+    <p role="alert"><%= flash[:alert] %></p>
+  <% end %>
   <dl>
     <dt>ログイン中の利用者</dt>
     <dd><%= @user.display_name %></dd>
@@ -20,8 +25,10 @@
       <% end %>
     <% end %>
   </dl>
-  <p>メールアドレスの確認が完了しました。</p>
-  <% if @teams.empty? %>
+  <% unless flash[:notice] || flash[:alert] %>
+    <p>メールアドレスの確認が完了しました。</p>
+  <% end %>
+  <% if @teams.empty? && !flash[:notice] && !flash[:alert] %>
     <p>チームの代表者から届いた招待リンクを、このブラウザで開いてください。登録前に開いた方は、同じリンクをもう一度開いてください。</p>
   <% end %>
   <%= button_to "ログアウト", session_path, method: :delete, class: "signup-action" %>

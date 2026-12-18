@@ -16,10 +16,27 @@ class AuthToken < ApplicationRecord
   end
 
   def self.locate(purpose, raw_token)
-    return unless raw_token.is_a?(String) && raw_token.match?(/\A[A-Za-z0-9_-]{43}\z/)
+    return unless valid_format?(raw_token)
 
     active.find_by(purpose:, token_digest: digest(raw_token))
   end
+
+  # A resend also marks the previous link as used. Only the latest one can show a receipt.
+  def self.confirmed_email_user_id(raw_token)
+    return unless valid_format?(raw_token)
+
+    confirmations = where(purpose: :email_confirmation)
+    link = confirmations.find_by(token_digest: digest(raw_token))
+    return unless link&.used_at? && link.expires_at.future? && link.user.email_verified_at?
+    return unless confirmations.where(user_id: link.user_id).maximum(:id) == link.id
+
+    link.user_id
+  end
+
+  def self.valid_format?(raw_token)
+    raw_token.is_a?(String) && raw_token.match?(/\A[A-Za-z0-9_-]{43}\z/)
+  end
+  private_class_method :valid_format?
 
   def self.digest(raw_token)
     Digest::SHA256.hexdigest(raw_token)

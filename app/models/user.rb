@@ -2,6 +2,7 @@ class User < ApplicationRecord
   MINIMUM_PASSWORD_LENGTH = 15
 
   has_secure_password reset_token: false
+  belongs_to :registration_invitation, class_name: "TeamInvitation", optional: true
   has_many :auth_tokens, dependent: :delete_all
   has_many :memberships
   has_many :active_teams, -> { merge(Membership.active) }, through: :memberships, source: :team

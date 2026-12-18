@@ -13,7 +13,9 @@ class RegistrationsController < ApplicationController
 
   def create
     @user = User.new(params.expect(user: %i[display_name email password]))
+    @user.registration_invitation = pending_invitation
     if @user.save
+      session.delete(:pending_team_invitation_id)
       session[:pending_registration_id] = @user.id
       send_confirmation(@user.confirmation_delivery)
       redirect_to pending_registration_path, status: :see_other
@@ -38,10 +40,21 @@ class RegistrationsController < ApplicationController
 
   private
 
+  def pending_invitation
+    id = session[:pending_team_invitation_id]
+    TeamInvitation.available.find_by(id:) if id
+  end
+
   def load_pending_user
-    @user = User.find_by(id: session[:pending_registration_id], email_verified_at: nil)
-    @pending_email = @user&.email
-    redirect_to new_registration_path unless @user
+    @user = User.find_by(id: session[:pending_registration_id])
+    return redirect_to new_registration_path, status: :see_other unless @user
+
+    if @user.email_verified_at?
+      session.delete(:pending_registration_id)
+      return redirect_to new_session_path, notice: "メールアドレスは確認済みです。ログインしてください。", status: :see_other
+    end
+
+    @pending_email = @user.email
   end
 
   def email_already_registered
