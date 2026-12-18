@@ -17,7 +17,7 @@
     <% if (summary = record.summary_entry&.latest_version&.body).present? %>
       <div>
         <% if record.completed? %>
-          <span class="record-result-label">対応結果</span>
+          <span class="record-result-label"><%= record_body_label(record) %></span>
           <%= render "records/list_result", result: @list_summaries[record.outcome_entry], body: summary %>
         <% else %>
           <p class="record-summary record-summary-clamped"><%= summary %></p>
@@ -44,12 +44,13 @@
     <% end %>
   </div>
   <% if record.addenda.any? %>
+    <% addenda_title = "#{record_addendum_label(record)}#{record.addenda.size}件" %>
     <details class="record-addenda">
       <summary>
-        <span class="record-addenda-show">追記<%= record.addenda.size %>件を見る</span>
-        <span class="record-addenda-hide">追記<%= record.addenda.size %>件を閉じる</span>
+        <span class="record-addenda-show"><%= addenda_title %>を見る</span>
+        <span class="record-addenda-hide"><%= addenda_title %>を閉じる</span>
       </summary>
-      <% record.addenda.each do |addendum| %>
+      <% displayed_addenda(record, record.addenda).each do |addendum| %>
         <div class="record-addendum">
           <p class="record-updated">
             <%= tag.time l(addendum.published_at.in_time_zone("Tokyo").to_date), datetime: addendum.published_at.iso8601 %>

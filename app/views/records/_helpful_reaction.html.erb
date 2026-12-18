@@ -1,6 +1,7 @@
 <% count, reacted = @helpful.for_entry(entry) %>
 <% from_list = local_assigns[:from_list] %>
-<% label = reacted ? "助かったを取り消す" : "助かった" %>
+<% reaction = record_reaction_label(record) %>
+<% label = reacted ? "#{reaction}を取り消す" : reaction %>
 <% options = from_list ? record_list_options.merge(from: "list") : record_list_options %>
 <div class="record-helpful" id="<%= dom_id(entry, :helpful) %>">
   <%= button_to from_list && reacted ? "取り消す" : label,

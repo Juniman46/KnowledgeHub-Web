@@ -71,13 +71,13 @@ RSpec.describe "チームの記録詳細", type: :request do
       expect(result.text).not_to include("電池を確認してみてください。", "動作確認の途中です。")
     end
 
-    it "相談を経ずに共有した対応結果は一度だけ表示する" do
+    it "相談を経ずに投稿した共有内容は一度だけ表示する" do
       record.update!(origin: "direct_share", status: "completed")
       add_entry("outcome", original_body)
 
       get team_record_path(team, record)
 
-      expect(section("対応結果").text).to include(original_body)
+      expect(section("共有内容").text).to include(original_body)
       expect(html.at_css("main").text.scan(original_body).size).to eq(1)
       expect(html.css("h2").map(&:text)).not_to include("相談の原文", "仲間の返信")
       expect(response.body).not_to include("編集後の相談文です。")

@@ -582,7 +582,7 @@ RSpec.describe "原文と「整う」の掲載案を見比べて保存する", t
         record = team.records.sole
         expect(record.outcome_entry.published_version.body).to eq(body)
         get team_record_path(team, record)
-        detail = page.css("section.record-section").find { |section| section.at_css("h2")&.text == "対応結果" }
+        detail = page.css("section.record-section").find { |section| section.at_css("h2")&.text == "共有内容" }
         expect(detail.at_css(".consultation-body").text).to eq(body)
         expect(detail.css(".record-text-heading")).to be_empty
         source = page.at_css("section.record-outcome-sources li")

@@ -1,9 +1,13 @@
 <span class="record-status <%= "record-status-completed" if record.completed? %>">
-  <%= record.completed? ? "完結済み" : "相談中" %>
+  <%= record_status_label(record) %>
 </span>
-<% if record.primary_category %>
+<% if record.primary_category&.visible_to?(record.team_id) %>
   <span class="record-category"><%= record.primary_category.name %></span>
 <% end %>
 <% record.additional_categories.each do |category| %>
+  <% next unless category.visible_to?(record.team_id) %>
   <span class="record-category record-category-extra"><%= category.name %></span>
+<% end %>
+<% if record.studio_sample? %>
+  <span class="record-category-extra">サンプル</span>
 <% end %>

@@ -1,4 +1,4 @@
-<% target_body = selecting ? "現在の相談本文、選んだ発言の本文、入力した「今回の対応・結果」" : "入力した対応結果の本文だけ" %>
+<% target_body = selecting ? "現在の相談本文、選んだ発言の本文、入力した「今回の対応・結果」" : "入力した共有内容の本文だけ" %>
 <div id="polish-hint">
   <div class="polish-info">
     <%= studio_icon(:sparkles) %>
@@ -20,5 +20,5 @@
     <% end %>
     <p>写真・表題・表示名は別途添付しません。本文の氏名・連絡先も送信対象です。卒制デモでは架空の情報だけを使い、個人情報・機密情報・実際のお客様情報は入力・選択しないでください。</p>
   </details>
-  <p class="polish-safety"><%= studio_icon(:shield) %><span><%= selecting ? "押すと、選んだ本文を合わせて文章を整えます。" : "押すと、入力した対応結果の文章を整えます。" %><br>個人情報は含めないでください</span></p>
+  <p class="polish-safety"><%= studio_icon(:shield) %><span><%= selecting ? "押すと、選んだ本文を合わせて文章を整えます。" : "押すと、入力した共有内容の文章を整えます。" %><br>個人情報は含めないでください</span></p>
 </div>

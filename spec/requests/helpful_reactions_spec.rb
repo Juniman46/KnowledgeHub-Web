@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "対応結果と追記への「助かった」", type: :request do
+RSpec.describe "相談の「助かった」と共有の「いいね」", type: :request do
   let(:team) { Team.create!(name: "備品チーム") }
   let(:author) { join(team) }
   let(:reader) { join(team) }
@@ -132,11 +132,41 @@ RSpec.describe "対応結果と追記への「助かった」", type: :request d
     expect_total(other, 0)
   end
 
-  it "直接共有した対応結果にも反応できる" do
+  it "共有内容とコメントの「いいね」を別々に付けて取り消し、相談の「助かった」とは別に集計する" do
     record.update!(origin: "direct_share")
-    post reaction_path(outcome)
+    [ outcome, first_note ].each do |entry|
+      expect { 2.times { post reaction_path(entry) } }.to change(HelpfulReaction, :count).by(1)
+      follow_redirect!
+      expect(html.at_css("[role='status']").text).to eq("「いいね」を付けました。")
+      expect_control(entry, count: 1, selected: true, label: "いいね")
+      expect(reaction_box(entry).at_css("button").text.strip).to eq("いいねを取り消す")
+    end
+    other = create_record(author)
+    get team_records_path(team)
+    expect_total(other, 0)
+    expect_total(record, 2, label: "いいね")
+    delete reaction_path(first_note, from: "list")
     follow_redirect!
-    expect_control(outcome, count: 1, selected: true)
+    expect(html.at_css("[role='status']").text).to eq("「いいね」を取り消しました。")
+    expect_control(first_note, count: 0, selected: false, label: "いいね")
+    expect_control(outcome, count: 1, selected: true, label: "いいね")
+    expect_total(record, 1, label: "いいね")
+  end
+
+  it "一覧のTurbo送信は共有のコメントへの反応と合計を「いいね」のまま更新する" do
+    record.update!(origin: "direct_share")
+    HelpfulReaction.create!(record_entry: outcome, membership: author)
+    headers = { "ACCEPT" => "text/vnd.turbo-stream.html" }
+    path = reaction_path(first_note, from: "list")
+    post path, headers: headers
+    expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+    expect_control(outcome, count: 1, selected: false, label: "いいね")
+    expect_control(first_note, count: 1, selected: true, label: "いいね")
+    expect(html.at_css(".record-helpful-total").text).to eq("いいね 合計2件")
+    delete path, headers: headers
+    expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+    expect_control(first_note, count: 0, selected: false, label: "いいね")
+    expect(html.at_css(".record-helpful-total").text).to eq("いいね 合計1件")
   end
 
   it "原文・返信・対応メモ、相談中の結果と追記には操作欄を表示せず、直接指定しても受け付けない" do
@@ -205,14 +235,14 @@ RSpec.describe "対応結果と追記への「助かった」", type: :request d
     html.at_css("#helpful_record_entry_#{entry.id}")
   end
 
-  def expect_control(entry, count:, selected:)
+  def expect_control(entry, count:, selected:, label: "助かった")
     box = reaction_box(entry)
     expect(box.at_css(".record-helpful-count").text.strip).to eq("#{count}件")
-    expect(box.at_css("button")["aria-label"]).to eq(selected ? "助かったを取り消す" : "助かった")
+    expect(box.at_css("button")["aria-label"]).to eq(selected ? "#{label}を取り消す" : label)
   end
 
-  def expect_total(target, count)
-    expect(html.at_css("#record_#{target.id} .record-helpful-total").text.strip).to eq("助かった 合計#{count}件")
+  def expect_total(target, count, label: "助かった")
+    expect(html.at_css("#record_#{target.id} .record-helpful-total").text.strip).to eq("#{label} 合計#{count}件")
   end
 
   def expect_hidden(path)

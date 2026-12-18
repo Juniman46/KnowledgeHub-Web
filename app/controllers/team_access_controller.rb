@@ -22,7 +22,7 @@ class TeamAccessController < ApplicationController
   end
 
   def list_categories
-    @list_categories ||= Category.order(:id)
+    @list_categories ||= Category.visible_to(@team.id).order(:id)
   end
 
   def selected_list_category_id

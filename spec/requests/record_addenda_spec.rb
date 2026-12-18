@@ -68,17 +68,48 @@ RSpec.describe "完結した記録への追記", type: :request do
     expect(entry.at_css("time").text.strip).to eq(date)
   end
 
-  context "相談を経ずに結果を共有した記録" do
+  context "相談を経ずに共有した記録" do
     let(:origin) { "direct_share" }
 
-    it "完結済みの直接共有にも追記でき、対応結果と区別して読める" do
+    it "共有内容と区別してコメントを投稿でき、一覧ではコメントを開閉できる" do
       get team_record_path(team, record)
-      submit_form(addendum_form)
+      form = addendum_form
+      expect(form.ancestors("details").first.at_css("summary").text.strip).to eq("コメントする")
+      expect(form.at_css("label").text.strip).to eq("コメントの本文")
+      expect(form.at_css("input[type='submit']")["value"]).to eq("コメントを投稿する")
+      submit_form(form)
       expect(response).to redirect_to(team_record_path(team, record))
       follow_redirect!
-      expect(section("対応結果").text).to include(outcome_body)
-      expect(section("仲間の追記").text).to include(addendum_body)
+      expect(html.at_css("[role='status']").text).to eq("コメントを投稿しました。")
+      expect(section("共有内容").text).to include(outcome_body)
+      expect(section("仲間のコメント").text).to include(addendum_body, "このコメントを訂正する")
       expect(section("仲間の返信")).to be_nil
+      get team_records_path(team)
+      expect(html.at_css(".record-addenda summary").text).to include("コメント1件を見る", "コメント1件を閉じる")
+    end
+
+    it "空白のコメントは保存せず、コメント欄で再入力を促す" do
+      expect { submit(body: " ") }.not_to change(RecordEntry, :count)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(addendum_form.at_css("[role='alert']").text).to eq("コメントの本文を入力してください。")
+    end
+  end
+
+  it "同時刻でも共有のコメントは古い順、相談の追記は新しい順に一覧と詳細で表示する" do
+    share = team.records.create!(opened_by_membership: opener, origin: "direct_share",
+                                 title: "練習会", status: "completed")
+    RecordEntry.publish!(record: share, membership: opener, kind: "outcome", body: "参加者募集")
+    [ record, share ].each do |target|
+      %w[先発 後発].each do |text|
+        RecordEntry.publish!(record: target, membership: member, kind: "addendum", body: text)
+      end
+    end
+    get team_records_path(team)
+    list = html
+    { record => %w[後発 先発], share => %w[先発 後発] }.each do |target, order|
+      expect(list.css("#record_#{target.id} .record-addendum-body").map(&:text)).to eq(order)
+      get team_record_path(team, target)
+      expect(html.css(".record-replies .consultation-body").map(&:text)).to eq(order)
     end
   end
 

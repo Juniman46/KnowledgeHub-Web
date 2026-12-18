@@ -25,8 +25,7 @@ class ConsultationForm < RecordPostForm
 
   def save!(membership, photo: nil)
     membership.with_lock(requires_new: true) do
-      raise ActiveRecord::RecordNotFound if membership.left_at?
-
+      validate_for!(membership)
       verify_confirmed_photo!(photo)
       existing = Record.find_by(team: membership.team, submission_key: submission_key)
       raise ActiveRecord::RecordNotFound if existing&.status == "withdrawn"

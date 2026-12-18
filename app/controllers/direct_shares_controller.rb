@@ -3,6 +3,7 @@ class DirectSharesController < RecordPostsController
 
   FORM_CLASS = DirectShareForm
 
+  around_action { |_controller, action| I18n.with_locale(:ja, &action) }
   before_action :load_form, only: %i[confirm polish resolve]
   before_action :load_proposal, only: %i[confirm polish resolve]
   helper_method :proposal_current?, :proposal_token
@@ -42,7 +43,7 @@ class DirectSharesController < RecordPostsController
 
   def create
     record = @form.save!(@membership)
-    redirect_to team_record_path(@team, record, record_list_options), status: :see_other, notice: "対応結果をチームに共有しました。"
+    redirect_to team_record_path(@team, record, record_list_options), status: :see_other, notice: "チームに共有しました。"
   rescue DirectShareForm::SubmissionConflict
     @form.submission_key = issue_key
     @form.errors.add(:base, "この投稿は別の内容で共有済みです。新しい記録として共有する場合は、入力内容を確認してください。")

@@ -68,7 +68,7 @@ module Issue10Demo
 
   def self.create_record(team, author, viewer, sample)
     record = find_or_create_record(team, author, sample)
-    category = Category.find_by!(name: sample.fetch(:category))
+    category = Category.find_by!(team_id: nil, name: sample.fetch(:category))
     record.record_categories.find_or_create_by!(category: category, is_primary: true)
     create_entries(record, viewer, sample)
   end

@@ -39,7 +39,7 @@
   <% end %>
   <% if outcome %>
     <section class="record-section record-outcome">
-      <h2>対応結果</h2>
+      <h2><%= record_body_label(@record) %></h2>
       <div class="record-panel">
         <% if @record.consultation? && outcome.author_membership_id != @record.opened_by_membership_id %>
           <p>代理で完結した人</p>

@@ -5,7 +5,7 @@
   <p><%= @record.title %></p>
   <% if @published %>
     <section>
-      <h2><%= @entry.kind == "outcome" ? "対応結果を確定した時の本文" : "投稿時の本文" %></h2>
+      <h2><%= original_entry_heading(@record, @entry) %></h2>
       <p><%= @entry.author_name %><%= @left_mark %> · <%= tag.time @entry.published_at.in_time_zone("Tokyo").strftime("%Y-%m-%d %H:%M"), datetime: @entry.published_at.iso8601 %> · 第<%= @published.version_no %>版</p>
       <p class="consultation-body"><%= @published.body %></p>
     </section>

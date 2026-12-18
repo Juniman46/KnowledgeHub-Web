@@ -34,7 +34,7 @@
       <%# Never send selected text to the AI or adopt a proposal on implicit Enter. %>
       <% if @source_options.any? %><button type="submit" hidden disabled></button><% end %>
       <%= render "records/consultation_updates", replies: @review_replies %>
-      <% primary = @record.primary_category %>
+      <% primary = @record.primary_category.presence_in(list_categories) %>
       <% categories = list_categories.reject { |category| category == primary } %>
       <% if categories.any? %>
         <details class="completion-categories" <%= "open" if flash[:alert] && !@preview_requested %>>

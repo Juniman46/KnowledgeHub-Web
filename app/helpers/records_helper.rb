@@ -5,6 +5,35 @@ module RecordsHelper
   end.push(TextPolisher::SectionPlan::UNCLASSIFIED_HEADING).freeze
   private_constant :OUTCOME_HEADINGS
 
+  def record_status_label(record)
+    return "相談中" unless record.completed?
+
+    record.direct_share? ? "共有" : "完結済み"
+  end
+
+  def record_body_label(record)
+    record.direct_share? ? "共有内容" : "対応結果"
+  end
+
+  def record_reaction_label(record)
+    record.direct_share? ? "いいね" : "助かった"
+  end
+
+  def record_addendum_label(record)
+    record.direct_share? ? "コメント" : "追記"
+  end
+
+  # The association is preloaded newest first. Read conversations oldest first without another query.
+  def displayed_addenda(record, entries)
+    record.direct_share? ? entries.to_a.reverse : entries
+  end
+
+  def original_entry_heading(record, entry)
+    return "投稿時の本文" unless entry.kind == "outcome"
+
+    record.direct_share? ? "共有時の本文" : "対応結果を確定した時の本文"
+  end
+
   def summary_original_version(record, evidence)
     original = record.original_entry
     version_id = evidence.fetch("original_version_id")

@@ -8,7 +8,7 @@
       <p class="composer-hint">追加カテゴリ · <%= @form.additional_categories.map(&:name).join("、") %></p>
     <% end %>
     <h2><%= @form.title %></h2>
-    <h3>対応結果</h3>
+    <h3>共有内容</h3>
     <%= formatted_outcome_body(@form.published_body) %>
   </article>
   <% if @form.adopted_body %>
@@ -19,7 +19,7 @@
       <p>編集控えは変更前の原文に対応しています。</p>
     <% end %>
   <% end %>
-  <p class="composer-notice"><%= studio_icon(:users) %><%= @team.name %>のメンバー全員に完結済みの記録として共有されます。</p>
+  <p class="composer-notice"><%= studio_icon(:users) %><%= @team.name %>のメンバー全員に共有されます。</p>
   <%= form_with url: publish_share_team_records_path(@team, record_list_options) do |f| %>
     <%= f.hidden_field :confirmation, value: @confirmation %>
     <div class="composer-publish">
