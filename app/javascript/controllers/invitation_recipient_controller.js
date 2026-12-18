@@ -6,8 +6,12 @@ export default class extends Controller {
   static values = { name: String, expires: Number, signedOut: Boolean }
 
   connect() {
-    if (this.hasCopyButtonTarget) this.copyButtonTarget.hidden = !navigator.clipboard?.writeText
-    if (this.hasLineTarget) this.lineTarget.hidden = !/iPhone|Android.+Mobile/i.test(navigator.userAgent)
+    if (this.hasCopyButtonTarget) this.copyButtonTarget.hidden = false
+    if (this.hasLineTarget) {
+      // The LINE text-sharing URL scheme supports smartphones only.
+      this.lineTarget.disabled = !/iPhone|Android.+Mobile/i.test(navigator.userAgent)
+      this.lineTarget.hidden = false
+    }
     this.receiveScan()
     window.addEventListener("hashchange", this.receiveScan)
   }
@@ -27,6 +31,8 @@ export default class extends Controller {
   }
 
   line() {
+    if (!this.hasLineTarget || this.lineTarget.disabled) return
+
     const name = Array.from(this.nameValue.replace(/\s+/g, " ")).slice(0, 40).join("")
     const expires = new Intl.DateTimeFormat("ja-JP", {
       month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tokyo"
