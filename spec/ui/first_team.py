@@ -10,6 +10,9 @@ from playwright.sync_api import expect, sync_playwright
 from personal_invitations import ORIGIN, sign_in, submit_native_form
 
 MOBILE_VIEWPORTS = ((320, 568), (360, 640), (375, 640), (390, 664), (390, 844), (430, 740), (440, 812))
+CHOICE_HEADINGS = ["ひとりで試してみたい", "仲間と一緒に始めたい", "チームに招待されている"]
+CHOICE_ACTIONS = ["まずは体験してみる", "新しくチームを作る", "既存のチームに参加する"]
+TRIAL_COPY = ["仲間のやりとりを、AIがまとめる。", "あなたの一言が、次の人の答えに。"]
 
 
 def seed_accounts():
@@ -37,14 +40,16 @@ end
 def assert_choice_layout(page, wide=False):
     cards = page.locator(".first-team-option")
     expect(cards).to_have_count(3)
+    expect(cards.get_by_role("heading", level=3)).to_have_text(CHOICE_HEADINGS)
+    expect(cards.locator(".studio-action")).to_have_text(CHOICE_ACTIONS)
     expect(cards.locator("img")).to_have_count(3)
     illustrations = page.locator(".first-team .invite-hero img, .first-team-option img")
     expect(illustrations).to_have_count(4)
     for image in illustrations.all():
         expect(image).to_be_visible()
         assert image.evaluate("img => img.decode().then(() => img.naturalWidth > 0)")
-    lines = cards.nth(2).locator(".first-team-copy p span")
-    expect(lines).to_have_text(["仲間のやりとりが、次の人の答えに。", "AIで「整う」様子を体験できます。"])
+    lines = first_trial_card(page).locator(".first-team-copy p span")
+    expect(lines).to_have_text(TRIAL_COPY)
     positions = [cards.nth(index).bounding_box() for index in range(3)]
     if wide:
         assert positions[0]["x"] < positions[1]["x"] < positions[2]["x"]
@@ -53,12 +58,11 @@ def assert_choice_layout(page, wide=False):
     else:
         assert max(box["x"] for box in positions) - min(box["x"] for box in positions) <= 2
         assert positions[0]["y"] < positions[1]["y"] < positions[2]["y"]
-    for index in range(3):
-        card = cards.nth(index)
+    for card, position in zip(cards.all(), positions):
         expect(card.locator("a, button")).to_have_count(1)
         action = card.locator("a, button").bounding_box()
         image = card.locator("img").bounding_box()
-        assert action["width"] >= positions[index]["width"] - 34
+        assert action["width"] >= position["width"] - 34
         assert action["height"] >= 44
         if not wide:
             assert image["x"] < card.get_by_role("heading").bounding_box()["x"]
@@ -66,9 +70,15 @@ def assert_choice_layout(page, wide=False):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+def first_trial_card(page):
+    return page.locator(".first-team-option").filter(
+        has=page.get_by_role("heading", name="ひとりで試してみたい", level=3, exact=True)
+    )
+
+
 def check_requested_viewports(page):
     previous_size = page.viewport_size
-    copy = page.locator(".first-team-option--trial .first-team-copy p span")
+    copy = first_trial_card(page).locator(".first-team-copy p span")
     actions = page.locator(".first-team-option .studio-action")
     for width, height in (*MOBILE_VIEWPORTS, (1366, 900)):
         page.set_viewport_size({"width": width, "height": height})
@@ -101,6 +111,14 @@ def check_choices(page, wide=False):
     create = page.get_by_role("link", name="新しくチームを作る", exact=True)
     join = page.get_by_role("link", name="既存のチームに参加する", exact=True)
     assert_choice_layout(page, wide)
+
+    trial = page.get_by_role("button", name="まずは体験してみる", exact=True)
+    trial.focus()
+    expect(trial).to_be_focused()
+    trial.press("Tab")
+    expect(create).to_be_focused()
+    create.press("Tab")
+    expect(join).to_be_focused()
 
     create.focus()
     expect(create).to_be_focused()
@@ -196,11 +214,13 @@ def check_creation_and_invitation(browser, host_email, guest_email, password):
 
         guest.bring_to_front()
         expect(guest.get_by_role("heading", name="招待が届きました")).to_be_visible(timeout=35000)
+        expect(guest.locator(".first-team-option")).to_have_count(0)
         guest.get_by_role("button", name="このチームに参加する", exact=True).click()
         expect(guest.get_by_text(f"{team} に参加しました。", exact=True)).to_be_visible()
         assert finish_welcome(guest) == records_url
         guest.goto(ORIGIN + "/account")
         expect(guest.get_by_role("link", name=team, exact=True)).to_be_visible()
+        expect(guest.locator(".first-team-option")).to_have_count(0)
         expect(guest.get_by_role("link", name="仲間を招待する", exact=True)).to_have_count(0)
         check_readonly_invitation_copy(host)
 

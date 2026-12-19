@@ -1,5 +1,14 @@
 <h2>どの方法で始めますか？</h2>
 <div class="first-team-options">
+  <section class="first-team-option first-team-option--trial">
+    <%= image_tag "first-team-studio.svg", alt: "", width: 56, height: 56 %>
+    <div class="first-team-copy">
+      <h3>ひとりで試してみたい</h3>
+      <p><span>仲間のやりとりを、AIがまとめる。</span><span>あなたの一言が、次の人の答えに。</span></p>
+    </div>
+    <%= button_to "まずは体験してみる", personal_trial_path, params: { user_id: @user.id }, class: "studio-action" %>
+    <small>あとからチームの作成・<span>参加もできます。</span></small>
+  </section>
   <section class="first-team-option">
     <%= image_tag "first-team-notebook.svg", alt: "", width: 56, height: 56 %>
     <div class="first-team-copy">
@@ -15,15 +24,6 @@
       <p>届いた招待を確認して、<span>仲間に加わります。</span></p>
     </div>
     <%= link_to "既存のチームに参加する", account_path(code: 1), class: "studio-action" %>
-  </section>
-  <section class="first-team-option first-team-option--trial">
-    <%= image_tag "first-team-studio.svg", alt: "", width: 56, height: 56 %>
-    <div class="first-team-copy">
-      <h3>ひとりで試してみたい</h3>
-      <p><span>仲間のやりとりが、次の人の答えに。</span><span>AIで「整う」様子を体験できます。</span></p>
-    </div>
-    <%= button_to "まずは体験してみる", personal_trial_path, params: { user_id: @user.id }, class: "studio-action" %>
-    <small>あとからチームの作成・<span>参加もできます。</span></small>
   </section>
 </div>
 <p><%= link_to "招待がまだ届いていない方へ", account_path(code: 1) %></p>
