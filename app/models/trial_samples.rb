@@ -6,7 +6,7 @@ class TrialSamples
     day = team.created_at.in_time_zone("Tokyo").to_date
     StudioSamples.new(team, posts: trial_posts, practice_member: membership).install! do |record, post|
       time = posting_time(day - post.fetch(:days_ago), post.fetch(:time_jst))
-      apply_timeline(record, time)
+      apply_timeline(record, time, post[:entry_minutes])
     end
   end
 
@@ -32,18 +32,35 @@ class TrialSamples
   def self.apply_override(post)
     case post.fetch(:id)
     when practice(:id)
-      post.merge(practice: true)
+      post.merge(practice: true, entry_minutes: practice(:entry_minutes))
     when ring_example.fetch(:id)
-      post.merge(progress: ring_example.fetch(:progress), summary: ring_summary)
+      post.merge(ring_discussion)
     else
       post
     end
   end
 
-  def self.ring_summary
+  def self.ring_discussion
+    replies, progress, body = ring_example.values_at(:replies, :progress, :body)
+    sources = replies.pluck(:parts) + [ progress ]
+    texts = sources.map { |parts| parts.pluck(:text).join }
+    { body: body, replies: replies.pluck(:name).zip(texts.first(replies.size)),
+      progress: texts.last, summary: ring_summary(texts, sources) }
+  end
+
+  def self.ring_summary(texts, sources)
     result = ring_example.values_at(:visible_condition, :summary_result).join
     body = "【結果】\n#{result}\n\n【補足】\n#{ring_example.fetch(:supplement)}"
-    { body: body, parts: [ [ 0 ], [ 0 ], [ 0 ], [ 0, 1 ] ] }
+    parts = TextPolisher::SectionPlan.sources(texts).zip(sources).map do |source, configured|
+      ring_evidence(source.fetch(:parts), configured)
+    end
+    { body: body, parts: parts }
+  end
+
+  def self.ring_evidence(parts, configured)
+    raise ArgumentError, "体験サンプルの根拠と文の境界が異なります" unless parts.pluck(:text) == configured.pluck(:text)
+
+    parts.zip(configured).filter_map { |part, sample| part.fetch(:part_index) if sample[:evidence] }
   end
 
   def self.posting_time(day, clock)
@@ -52,14 +69,16 @@ class TrialSamples
   end
 
   # Keep replies, the progress note and the outcome in the order they were saved.
-  def self.apply_timeline(record, posted_at)
+  def self.apply_timeline(record, posted_at, entry_minutes)
     updated_at = posted_at
     record.record_entries.order(:id).each_with_index do |entry, index|
-      updated_at = posted_at + index.seconds
+      elapsed = entry_minutes ? entry_minutes.fetch(index) : index
+      updated_at = posted_at + elapsed.minutes
       entry.update_columns(published_at: updated_at, created_at: updated_at, updated_at: updated_at)
       entry.entry_versions.update_all(created_at: updated_at, updated_at: updated_at)
     end
     record.update_columns(created_at: posted_at, updated_at: updated_at)
   end
-  private_class_method :trial_posts, :apply_override, :ring_summary, :posting_time, :apply_timeline
+  private_class_method :trial_posts, :apply_override, :ring_discussion, :ring_summary, :ring_evidence,
+                       :posting_time, :apply_timeline
 end

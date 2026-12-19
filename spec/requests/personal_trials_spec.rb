@@ -90,10 +90,48 @@ RSpec.describe "本人専用の体験チーム", type: :request do
     expect(rings.progress_notes.sole.published_at).to be < outcome.published_at
     expect(outcome.latest_version.body).to include(TrialSamples.ring_example.fetch(:summary_result))
     expect(outcome.outcome_sources.pluck(:speaker_name)).to eq(%w[ミナ Candy ナオ ユイ])
-    expect(outcome.summary_evidence.fetch("parts").last).to eq([ 0, 1 ])
+    expect(outcome.summary_evidence.fetch("original_version_id")).to eq(rings.original_entry.latest_version.id)
+    expected = [
+      [ "棚にリングが8個あったよ。" ],
+      [ "青いテープの2個は隣のクラス専用やで。" ],
+      [ "受付の下も見てみて。", "予備を1個置いといたよ。" ],
+      [ "受付にあった！", "棚の6個と合わせて7個そろったよ。" ]
+    ]
+    expect(ring_evidence(outcome)).to eq(expected)
     expect(trial.trial_completed_at).to be_nil
     members = trial.memberships.where.not(user: owner).includes(:user)
     expect(members.map(&:user)).to all(be_studio_sample)
+  end
+
+  it "練習の相談と返信を同じ日のそれぞれ異なる分に保存し、原文の版と一覧の更新日時を合わせる" do
+    trial = PersonalTrial.start!(owner)
+    practice = trial.trial_sample("elephant")
+    entries = practice.record_entries.order(:id).includes(:latest_version)
+    published = entries.map(&:published_at)
+    day = trial.created_at.in_time_zone("Tokyo").to_date - 1
+    expect(published.map { |time| time.in_time_zone("Tokyo").strftime("%F %R") })
+      .to eq([ "#{day} 19:15", "#{day} 19:22", "#{day} 19:34" ])
+    expect(entries.map { |entry| entry.latest_version.created_at }).to eq(published)
+    expect(practice.created_at).to eq(published.first)
+    expect(practice.updated_at).to eq(published.last)
+    expect(trial.records.matching_keyword("腰の変化")).to be_empty
+  end
+
+  it "旧版の保存済み原文と根拠を、体験チームの再開で新しいサンプルに置き換えない" do
+    trial = owner.create_trial_team!(name: "体験チーム")
+    membership = trial.memberships.create!(user: owner, role: "member", joined_at: Time.current)
+    old_post = StudioSamples::POSTS.find { |post| post.fetch(:id) == "rings" }.merge(
+      progress: "受付にあった！とりあえず7個そろったので今日のクラスいけます！みんなありがとう〜🙏",
+      summary: { body: "【結果】\n所定の数がそろいました。", parts: [ [ 0 ], [ 0 ], [ 0 ], [ 0, 1 ] ] }
+    )
+    StudioSamples.new(trial, posts: [ old_post ], practice_member: membership).install!
+    outcome = trial.trial_sample("rings").outcome_entry
+    expect { expect(PersonalTrial.start!(owner)).to eq(trial) }.not_to(change { counts })
+    original_evidence = [
+      [ "棚にはリングが8個ありました。" ], [ "青いテープの2個は隣のクラス専用です。" ],
+      [ "受付に予備が1個あります。" ], [ "受付にあった！", "とりあえず7個そろったので今日のクラスいけます！" ]
+    ]
+    expect(ring_evidence(outcome.reload)).to eq(original_evidence)
   end
 
   it "相互の一覧、検索、要約、返信、投稿写真をURL指定しても読み書きできない" do
@@ -178,6 +216,14 @@ RSpec.describe "本人専用の体験チーム", type: :request do
 
   def counts
     [ Team, Membership, Category, User, Record, RecordEntry, HelpfulReaction, OutcomeSource ].map(&:count)
+  end
+
+  def ring_evidence(outcome)
+    versions = outcome.outcome_sources.includes(:source_version).map(&:source_version)
+    parts = TextPolisher::SectionPlan.sources(versions.map(&:body))
+    parts.zip(outcome.summary_evidence.fetch("parts")).map do |source, indexes|
+      source.fetch(:parts).values_at(*indexes).pluck(:text)
+    end
   end
 
   def sign_in(user)
