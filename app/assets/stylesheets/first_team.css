@@ -7,26 +7,28 @@
   border-color: var(--line);
 }
 
-.first-team .invite-hero { margin-bottom: .7rem; }
-.first-team h2 { margin: 0 0 .65rem; font-size: 1.25rem; color: var(--pine); }
-.first-team-options { display: grid; gap: .65rem; }
+.first-team .invite-hero { margin-bottom: .35rem; }
+.first-team .invite-hero img { width: clamp(4rem, 24vw, 7.5rem); height: auto; }
+.first-team.invitation-page > h2 { margin: 0 0 .55rem; font-size: 1.12rem; color: var(--pine); }
+.first-team-options { display: grid; gap: .65rem; container-type: inline-size; }
 .first-team-option {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: .5rem .7rem;
+  gap: .5rem .45rem;
   min-width: 0;
-  padding: .75rem;
+  padding: .625rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: white;
 }
 .first-team-option--trial { background: #f3f6e8; border-color: #becfac; }
-.first-team-option img { width: 3.5rem; height: auto; }
+.first-team-option img { width: min(17vw, clamp(3rem, 100cqi - 19rem, 4.75rem)); height: auto; }
 .first-team-copy { min-width: 0; }
-.first-team-copy h3 { margin: 0 0 .2rem; color: var(--pine); line-height: 1.35; }
-.first-team-copy p { margin: 0; line-height: 1.45; }
+.first-team-copy h3 { font-size: clamp(1rem, 5.5cqi, 1.17rem); margin: 0 0 .2rem; color: var(--pine); line-height: 1.35; }
+.first-team-copy p { margin: 0; line-height: 1.45; font-size: clamp(.9375rem, 4.45cqi, 1rem); }
 .first-team-copy p span, .first-team-option small span { display: inline-block; max-inline-size: 100%; }
+.first-team-option--trial .first-team-copy p span { display: block; }
 .first-team-option > :is(.studio-action, .button_to, small) { grid-column: 1 / -1; }
 .first-team-option > form.button_to { margin: 0; }
 .first-team-option small { text-align: center; }
@@ -41,7 +43,40 @@
 }
 .first-team-errors { color: #9b2634; }
 .trial-welcome .trial-hero strong { overflow-wrap: anywhere; }
+@media (max-width: 30rem) {
+  .studio-shell:has(.signup-page.first-team) { --gutter: clamp(.625rem, 10vw - 1.55rem, 1.3rem); }
+}
+@container (max-width: 21.5rem) {
+  .first-team-option { padding-inline: min(.5rem, 3vw); column-gap: .32rem; }
+}
+@container (max-width: 20.49rem) {
+  .first-team-option--trial .first-team-copy { display: contents; }
+  .first-team-option--trial .first-team-copy p { grid-column: 1 / -1; text-align: center; }
+}
+@media (max-width: 22rem) {
+  .first-team .invite-hero img { width: 20%; }
+}
+@media (max-height: 44rem) and (max-width: 51.99rem) {
+  .studio-shell:has(.signup-page.first-team) > .studio-header { margin-bottom: .3rem; padding-block: .4rem; }
+  .first-team .invite-hero img { max-width: 5rem; }
+  .first-team-options { gap: .45rem; }
+  .first-team-option { padding-block: .45rem; row-gap: .35rem; }
+  .first-team-option .studio-action { min-height: 2.875rem; padding-block: .5rem; }
+}
+@media (max-height: 38.75rem) and (max-width: 30rem) {
+  .studio-shell:has(.signup-page.first-team) > .studio-header { padding-block: .24rem; margin-bottom: .18rem; }
+  .first-team .invite-hero { margin-bottom: .12rem; }
+  .first-team .invite-hero img { max-width: 4.25rem; }
+  .first-team.invitation-page > h2 { margin-bottom: .25rem; }
+  .first-team-options { gap: .32rem; }
+  .first-team-option { padding-block: .32rem; row-gap: .2rem; }
+  .first-team-option .studio-action { min-height: 2.75rem; padding-block: .4rem; }
+  .first-team-copy p { line-height: 1.34; }
+}
 @media (min-width: 52rem) {
+  .first-team-option img { width: 6.5rem; }
+  .first-team-copy { align-self: start; }
+  .first-team-copy p span { display: block; }
   .first-team-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .first-team-option {
     grid-template-columns: minmax(0, 1fr);

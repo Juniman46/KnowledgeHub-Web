@@ -64,7 +64,7 @@ def check_plant(page):
     find(page, "観葉植物")
     expect(page.locator(".record-card")).to_have_count(1)
     page.get_by_role("link", name=PLANT, exact=True).click()
-    expect(page.get_by_role("heading", name=PLANT, exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", name=PLANT, exact=True, level=1)).to_be_visible()
     photo = page.get_by_role("img", name="スタジオの入り口に飾った、白い鉢のモンステラ")
     photo.evaluate("img => img.decode()")
     with page.expect_popup() as popup:

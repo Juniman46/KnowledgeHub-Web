@@ -9,6 +9,8 @@ from playwright.sync_api import expect, sync_playwright
 
 from personal_invitations import ORIGIN, sign_in, submit_native_form
 
+MOBILE_VIEWPORTS = ((320, 568), (360, 640), (375, 640), (390, 664), (390, 844), (430, 740), (440, 812))
+
 
 def seed_accounts():
     host = f"first-team-host-{uuid4().hex}@example.test"
@@ -36,6 +38,13 @@ def assert_choice_layout(page, wide=False):
     cards = page.locator(".first-team-option")
     expect(cards).to_have_count(3)
     expect(cards.locator("img")).to_have_count(3)
+    illustrations = page.locator(".first-team .invite-hero img, .first-team-option img")
+    expect(illustrations).to_have_count(4)
+    for image in illustrations.all():
+        expect(image).to_be_visible()
+        assert image.evaluate("img => img.decode().then(() => img.naturalWidth > 0)")
+    lines = cards.nth(2).locator(".first-team-copy p span")
+    expect(lines).to_have_text(["仲間のやりとりが、次の人の答えに。", "AIで「整う」様子を体験できます。"])
     positions = [cards.nth(index).bounding_box() for index in range(3)]
     if wide:
         assert positions[0]["x"] < positions[1]["x"] < positions[2]["x"]
@@ -44,18 +53,46 @@ def assert_choice_layout(page, wide=False):
     else:
         assert max(box["x"] for box in positions) - min(box["x"] for box in positions) <= 2
         assert positions[0]["y"] < positions[1]["y"] < positions[2]["y"]
-    if page.viewport_size == {"width": 390, "height": 844}:
-        expect(cards.nth(2).get_by_role("heading", name="ひとりで試してみたい")).to_be_in_viewport(ratio=1)
     for index in range(3):
         card = cards.nth(index)
         expect(card.locator("a, button")).to_have_count(1)
         action = card.locator("a, button").bounding_box()
         image = card.locator("img").bounding_box()
         assert action["width"] >= positions[index]["width"] - 34
+        assert action["height"] >= 44
         if not wide:
             assert image["x"] < card.get_by_role("heading").bounding_box()["x"]
     assert page.evaluate("getComputedStyle(document.querySelector('.studio-header'), '::before').content === 'none'")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def check_requested_viewports(page):
+    previous_size = page.viewport_size
+    copy = page.locator(".first-team-option--trial .first-team-copy p span")
+    actions = page.locator(".first-team-option .studio-action")
+    for width, height in (*MOBILE_VIEWPORTS, (1366, 900)):
+        page.set_viewport_size({"width": width, "height": height})
+        page.evaluate("window.scrollTo(0, 0)")
+        assert_choice_layout(page, wide=width == 1366)
+        for action in actions.all():
+            expect(action).to_be_in_viewport(ratio=1)
+        for line in copy.all():
+            assert line.evaluate("el => el.offsetHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1"), (width, height)
+        assert copy.first.bounding_box()["y"] < copy.last.bounding_box()["y"]
+
+    page.set_viewport_size({"width": 320, "height": 568})
+    root = page.locator("html")
+    original_size = root.evaluate("root => parseFloat(getComputedStyle(root).fontSize)")
+    root.evaluate("root => { root.style.fontSize = '200%'; }")
+    assert root.evaluate("root => parseFloat(getComputedStyle(root).fontSize)") == 2 * original_size
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    for action in actions.all():
+        action.focus()
+        expect(action).to_be_in_viewport(ratio=1)
+        assert action.bounding_box()["height"] >= 44
+    root.evaluate("root => root.style.removeProperty('font-size')")
+    page.set_viewport_size(previous_size)
+    page.evaluate("window.scrollTo(0, 0)")
 
 
 def check_choices(page, wide=False):
@@ -64,7 +101,6 @@ def check_choices(page, wide=False):
     create = page.get_by_role("link", name="新しくチームを作る", exact=True)
     join = page.get_by_role("link", name="既存のチームに参加する", exact=True)
     assert_choice_layout(page, wide)
-
 
     create.focus()
     expect(create).to_be_focused()
@@ -79,6 +115,8 @@ def check_choices(page, wide=False):
     page.get_by_role("link", name="選択画面に戻る", exact=True).click()
     join.click()
     expect(page.get_by_role("heading", name="チームへの参加待ち")).to_be_visible()
+    expect(page.locator(".invite-hero img")).to_be_visible()
+    expect(page.locator(".first-team-option")).to_have_count(0)
     expect(page.get_by_role("button", name="IDをコピー", exact=True)).to_be_visible()
     page.get_by_role("link", name="選択画面に戻る", exact=True).click()
     expect(create).to_be_visible()
@@ -123,6 +161,7 @@ def check_creation_and_invitation(browser, host_email, guest_email, password):
          browser.new_context(viewport={"width": 390, "height": 844}) as guest_context:
         host, guest = host_context.new_page(), guest_context.new_page()
         sign_in(host, host_email, password)
+        check_requested_viewports(host)
         check_choices(host)
         host.set_viewport_size({"width": 1366, "height": 900})
         check_choices(host, wide=True)
