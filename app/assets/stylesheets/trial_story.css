@@ -2,22 +2,78 @@
   overflow-wrap: anywhere;
 }
 
+.guided-trial-example > summary > span { display: block; }
+.guided-trial-example > summary > :is(.guided-trial-expand, .guided-trial-collapse) {
+  color: var(--muted);
+  font-size: 0.94rem;
+  text-decoration: underline;
+  text-underline-offset: 0.13em;
+}
+.guided-trial-example > summary > .guided-trial-collapse,
+.guided-trial-example[open] > summary > .guided-trial-expand { display: none; }
+.guided-trial-example[open] > summary > .guided-trial-collapse { display: block; }
+
+.guided-trial-summary .guided-trial-sources {
+  padding-inline-start: 0;
+  list-style: none;
+}
+.guided-trial-summary .guided-trial-sources li {
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #d5dfc9;
+  border-radius: 0.65rem;
+  background: #fffef9;
+}
+.guided-trial-summary .guided-trial-sources .guided-trial-source-memo {
+  background: #e2edd9;
+  border-color: #bdcdb2;
+}
+.guided-trial-sources .record-entry-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.36rem;
+  margin-block: 0 0.3rem;
+}
+.guided-trial-sources .record-entry-meta strong { color: var(--pine); font-size: 1rem; }
+.guided-trial-sources .record-entry-meta span { color: var(--muted); }
+.guided-trial-sources .studio-icon { color: var(--pine); }
+.guided-trial-sources .consultation-body { margin: 0; }
+
 .guided-trial-sources mark {
   background: transparent;
   color: inherit;
 }
 
-.guided-trial-example:has(.guided-trial-arrangement[open]) .guided-trial-sources mark,
+.guided-trial-summary:not(.is-revealing) .guided-trial-example:has(.guided-trial-arrangement[open]) .guided-trial-sources mark,
 .guided-trial-evidence-key mark {
   background: #f6e9b6;
   color: inherit;
   border-radius: 0.15em;
 }
 
-.guided-trial-arrangement > summary.studio-action {
-  display: flex;
+.guided-trial-arrangement > summary {
+  display: block;
   margin-block-start: 0.75rem;
-  padding: 0.4rem 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.guided-trial-arrangement > summary::-webkit-details-marker { display: none; }
+.guided-trial-arrangement > summary .guided-trial-arrange-state,
+.guided-trial-arrangement[open] > summary .guided-trial-arrange-start { display: none; }
+.guided-trial-arrangement[open] > summary .guided-trial-arrange-state {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 2.75rem;
+  gap: 0.35rem 0.75rem;
+  color: var(--pine);
+}
+.guided-trial-arrange-close {
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 .guided-trial-arranged {
@@ -27,15 +83,51 @@
   border-radius: var(--radius);
   background: #fffdf4;
 }
-
+.guided-trial-arranged > h3 { margin-block: 0; }
+.guided-trial-compare-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.1rem 0.75rem;
+}
+.guided-trial-compare-actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.guided-trial-ring-skip {
+  visibility: hidden;
+  text-align: start;
+  padding: 0;
+  color: var(--pine);
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .guided-trial-arrangement[open] > .guided-trial-arranged {
-    animation: guided-trial-arrange 220ms ease-out both;
+  .is-revealing .guided-trial-ring-skip { visibility: visible; }
+  .is-revealing .guided-trial-sources li { --trial-source-delay: 0ms; }
+  .is-revealing .guided-trial-sources li:nth-child(2) { --trial-source-delay: 140ms; }
+  .is-revealing .guided-trial-sources li:nth-child(3) { --trial-source-delay: 280ms; }
+  .is-revealing .guided-trial-sources li:nth-child(4) { --trial-source-delay: 420ms; }
+  .guided-trial-summary.is-revealing .guided-trial-sources mark {
+    background: linear-gradient(#f6e9b6, #f6e9b6) left center / 0 100% no-repeat;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    animation: guided-trial-mark 420ms var(--trial-source-delay) ease-out both;
+  }
+  .is-revealing .guided-trial-arranged > :is(h3, .guided-trial-ring-result) {
+    animation: guided-trial-arrange 360ms 620ms ease-out both;
   }
 }
 
+@keyframes guided-trial-mark {
+  to { background-size: 100% 100%; }
+}
+
 @keyframes guided-trial-arrange {
-  from { opacity: 0; transform: translateY(0.3rem); }
+  from { opacity: 0; transform: translateY(5px); }
   to { opacity: 1; transform: translateY(0); }
 }
 

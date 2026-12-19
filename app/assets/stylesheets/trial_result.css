@@ -9,6 +9,7 @@
   font-size: 1.25rem;
   margin-block: 0.3rem 0;
 }
+.guided-trial-found-card h2 mark { background: #ffebb0; color: inherit; }
 .guided-trial-finish {
   background: #eef5e7;
   border: 1px solid #bdcdb2;
@@ -16,3 +17,38 @@
   padding: 1rem;
 }
 .guided-trial-finish p:first-child { margin-top: 0; }
+.guided-trial-practice-saved { padding-inline: 1rem; }
+.guided-trial-nao {
+  margin-block: .85rem;
+  padding: .75rem .9rem;
+  border-inline-start: .2rem solid #83a785;
+  border-radius: .65rem;
+  background: var(--paper);
+}
+.guided-trial-nao p { margin-block: .25rem 0; }
+.guided-trial-nao-label { color: var(--pine); font-weight: 700; }
+.guided-trial-nao .guided-trial-scene-time { color: var(--muted); }
+.guided-trial-ending { position: relative; padding-block-start: 2.75rem; }
+.guided-trial-ending p { margin-block: 0 .85rem; }
+.guided-trial-ending .guided-trial-ending-knowledge > span { display: block; text-wrap: balance; }
+.guided-trial-ending-emphasis { font-size: 1.2rem; line-height: 1.5; color: var(--pine); }
+.trial-narration-skip {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--pine);
+  font-size: .875rem;
+  text-decoration: underline;
+}
+.guided-trial-next-actions .guided-trial-invitation-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  min-block-size: 44px;
+  text-align: center;
+}

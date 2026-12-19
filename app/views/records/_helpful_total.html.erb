@@ -1,3 +1,3 @@
 <p class="record-helpful-total" id="<%= dom_id(record, :helpful_total) %>" aria-live="polite" aria-atomic="true">
-  <%= record_addendum_label(record) %>を含む合計 <%= @helpful.total(record) %>件
+  「<%= record_reaction_label(record) %>」合計 <%= @helpful.total(record) %>件（<%= record_addendum_label(record) %>分を含む）
 </p>

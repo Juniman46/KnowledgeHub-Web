@@ -58,7 +58,7 @@
       <% end %>
     <% else %>
       <% if @team.trial? %>
-        <p class="record-entry-meta"><%= record.trial_sample_id == "elephant" ? "あなた（練習用）" : record.original_entry&.author_signature %></p>
+        <p class="record-entry-meta"><%= record.trial_sample_id == "elephant" ? "あなた" : record.original_entry&.author_signature %></p>
       <% else %>
         <p class="record-pending">結果の記録待ち</p>
       <% end %>

@@ -15,7 +15,7 @@ RSpec.describe "体験の検索案内", type: :request do
     expect(welcome.text).to include("体験チームへようこそ！", "投稿や返信は、あなただけに見えます。")
     expect(page.css(".record-card").size).to eq(9)
     link = page.at_css('.guided-trial-challenge a[data-record-search-trigger="true"]')
-    expect(link.text).to eq("『リング』で探してみる")
+    expect(link.text).to eq("「リング」で探してみる")
 
     get link["href"]
     expect(page.at_css(".guided-trial-count").text).to eq("2件")

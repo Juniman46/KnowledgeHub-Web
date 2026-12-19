@@ -12,6 +12,7 @@ class RecordsController < TeamAccessController
 
   def load_list_metadata
     @trial_search_hit = tutorial_result_in_list?(@records, trial_search_record) if trial_search_keyword
+    remember_trial_practice_discovery(trial_search_record) if @trial_search_hit
     @team_has_records = @records.present? || (filtered_list? && @team.records.exists?)
     @list_summaries = RecordListSummary.for_records(@records)
     @helpful = HelpfulReactionSummary.new(@records.map(&:id), @membership)

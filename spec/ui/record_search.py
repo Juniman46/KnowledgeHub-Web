@@ -222,13 +222,13 @@ def check_list_reaction(page, card, entry, before, after):
     adding = before < after
     add, undo = "いいね", "いいねを取り消す"
     button = entry.get_by_role("button", name=add if adding else undo, exact=True)
-    expect(card.locator(".record-helpful-total")).to_have_text(f"コメントを含む合計 {before}件")
+    expect(card.locator(".record-helpful-total")).to_have_text(f"「いいね」合計 {before}件（コメント分を含む）")
     button.scroll_into_view_if_needed()
     previous_url = page.url
     position = page.evaluate("window.scrollY")
     button.click()
     expect(entry.get_by_role("button", name=undo if adding else add, exact=True)).to_be_visible()
-    expect(card.locator(".record-helpful-total")).to_have_text(f"コメントを含む合計 {after}件")
+    expect(card.locator(".record-helpful-total")).to_have_text(f"「いいね」合計 {after}件（コメント分を含む）")
     expect(page).to_have_url(previous_url)
     assert abs(page.evaluate("window.scrollY") - position) <= 1
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
@@ -245,7 +245,7 @@ def check_helpful_reactions(page):
     keyword.fill(KEYWORD)
     page.get_by_role("button", name="検索", exact=True).click()
     expect(page.locator(".record-card")).to_have_count(15)
-    expect(card.get_by_text("コメントを含む合計 0件", exact=True)).to_be_visible()
+    expect(card.get_by_text("「いいね」合計 0件（コメント分を含む）", exact=True)).to_be_visible()
     result = card.locator(".record-footer")
     check_list_reaction(page, card, result, 0, 1)
     check_list_reaction(page, card, result, 1, 0)
@@ -264,7 +264,7 @@ def check_helpful_reactions(page):
         expect(entry.get_by_text("1件", exact=True)).to_be_visible()
 
     back.click()
-    expect(card.get_by_text("コメントを含む合計 2件", exact=True)).to_be_visible()
+    expect(card.get_by_text("「いいね」合計 2件（コメント分を含む）", exact=True)).to_be_visible()
     link.click()
     outcome.get_by_role("button", name="いいねを取り消す", exact=True).click()
     expect(outcome.get_by_text("0件", exact=True)).to_be_visible()
@@ -272,7 +272,7 @@ def check_helpful_reactions(page):
     expect(addendum.get_by_text("1件", exact=True)).to_be_visible()
     expect(addendum.get_by_role("button", name="いいねを取り消す", exact=True)).to_be_visible()
     back.click()
-    expect(card.get_by_text("コメントを含む合計 1件", exact=True)).to_be_visible()
+    expect(card.get_by_text("「いいね」合計 1件（コメント分を含む）", exact=True)).to_be_visible()
     card.get_by_text("コメント1件を見る", exact=True).click()
     expect(card.get_by_text("コメント1件を閉じる", exact=True)).to_be_visible()
     note = card.locator(".record-addendum")

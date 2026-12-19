@@ -23,7 +23,7 @@
 <% end %>
 <main class="records-page consultation-page record-detail<%= " completed-consultation" if completed_consultation %>">
   <% if trial_practice? %>
-    <%= render "records/trial_progress", step: own_practice_result ? :done : :write %>
+    <%= render "records/trial_progress", step: trial_practice_discovered?(@record) ? :done : :write %>
   <% end %>
   <% if flash[:notice].present? %>
     <p role="status"><%= flash[:notice] %></p>
@@ -36,7 +36,7 @@
           <%= record_time original.published_at, class: "record-updated" %>
         <% end %>
       </div>
-      <% if trial_practice? %><p class="completion-caption">あなた（練習用）</p><% end %>
+      <% if trial_practice? %><p class="completion-caption">あなた</p><% end %>
       <%= tag.h1 record_display_title(@record), aria: { label: (@record.title if @record.trial_sample_id == "plant") } %>
     </div>
     <% if photo && (@record.completed? || !original) %>
@@ -117,7 +117,7 @@
     <section class="record-section record-panel record-original">
       <h2><%= @record.consultation? ? "相談の原文" : "共有の原文" %></h2>
       <%= render "entry_body", entry: original, body: original.displayed_version&.body,
-                 photo: (photo unless @record.completed?) %>
+                 photo: (photo unless @record.completed?), show_corrections: !trial_practice? %>
       <% if remove_photo && !@record.completed? %><p class="record-remove-photo"><%= remove_photo %></p><% end %>
     </section>
   <% end %>

@@ -95,11 +95,11 @@ RSpec.describe "相談の「助かった」と共有の「いいね」", type: :
     expect_control(outcome, count: 1, selected: true)
     expect_control(first_note, count: 1, selected: false)
     expect(reaction_box(outcome).at_css("form")["action"]).to eq(path)
-    expect(html.at_css(".record-helpful-total").text.strip).to eq("追記を含む合計 2件")
+    expect(html.at_css(".record-helpful-total").text.strip).to eq("「助かった」合計 2件（追記分を含む）")
     delete path, headers: headers
     expect(response.media_type).to eq("text/vnd.turbo-stream.html")
     expect_control(outcome, count: 0, selected: false)
-    expect(html.at_css(".record-helpful-total").text.strip).to eq("追記を含む合計 1件")
+    expect(html.at_css(".record-helpful-total").text.strip).to eq("「助かった」合計 1件（追記分を含む）")
   end
 
   it "同じ所属・同じ対象への重複をデータベースでも防ぐ" do
@@ -162,11 +162,11 @@ RSpec.describe "相談の「助かった」と共有の「いいね」", type: :
     expect(response.media_type).to eq("text/vnd.turbo-stream.html")
     expect_control(outcome, count: 1, selected: false, label: "いいね")
     expect_control(first_note, count: 1, selected: true, label: "いいね")
-    expect(html.at_css(".record-helpful-total").text.strip).to eq("コメントを含む合計 2件")
+    expect(html.at_css(".record-helpful-total").text.strip).to eq("「いいね」合計 2件（コメント分を含む）")
     delete path, headers: headers
     expect(response.media_type).to eq("text/vnd.turbo-stream.html")
     expect_control(first_note, count: 0, selected: false, label: "いいね")
-    expect(html.at_css(".record-helpful-total").text.strip).to eq("コメントを含む合計 1件")
+    expect(html.at_css(".record-helpful-total").text.strip).to eq("「いいね」合計 1件（コメント分を含む）")
   end
 
   it "体験の共有では本文とコメントを区別し、Turboの付け外しで内訳と合計を更新する" do
@@ -267,7 +267,8 @@ RSpec.describe "相談の「助かった」と共有の「いいね」", type: :
   def expect_total(target, count)
     total = html.at_css("#record_#{target.id} .record-helpful-total")
     included = target.direct_share? ? "コメント" : "追記"
-    expect(total.text.strip).to eq("#{included}を含む合計 #{count}件")
+    reaction = target.direct_share? ? "いいね" : "助かった"
+    expect(total.text.strip).to eq("「#{reaction}」合計 #{count}件（#{included}分を含む）")
     expect(total["aria-live"]).to eq("polite")
   end
 
@@ -284,7 +285,7 @@ RSpec.describe "相談の「助かった」と共有の「いいね」", type: :
   def expect_share_reactions(entry, count:, total:)
     expect(reaction_box(entry).at_css(".record-helpful-count").text.strip).to eq("この投稿へのいいね #{count}件")
     aggregate = html.at_css("#helpful_total_record_#{entry.record_id}")
-    expect(aggregate.text.strip).to eq("コメントを含む合計 #{total}件")
+    expect(aggregate.text.strip).to eq("「いいね」合計 #{total}件（コメント分を含む）")
   end
 
   def expect_hidden(path)

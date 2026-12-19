@@ -1,6 +1,8 @@
-<section class="record-section record-outcome">
+<section class="record-section record-outcome guided-trial-practice-saved">
   <% if flash[:trial_practice_completed] == @record.id %>
-    <div role="status"><h2><span aria-hidden="true">✨ </span>あなたの経験が、チームの知識になりました！</h2></div>
+    <div role="status" data-controller="trial-narration" data-trial-narration-key-value="saved/<%= @team.id %>">
+      <h2 data-trial-line><span aria-hidden="true">✨ </span>あなたの経験が、チームの知識になりました！</h2>
+    </div>
   <% end %>
   <div class="record-panel">
     <h3>あなたが残した結果</h3>
@@ -9,9 +11,13 @@
   <% if trial_practice_from_rings?(@record) %>
     <p>さっきは、ユイさんの記録があなたを助けました。今度は、あなたの記録が誰かを助ける番です。</p>
   <% end %>
-  <p>数日後、別のスタッフが同じことで困っていると想像してください。「エレファント」で探してみましょう。</p>
+  <div class="guided-trial-nao">
+    <p class="guided-trial-scene-time">── 数日後 ──</p>
+    <p class="guided-trial-nao-label"><%= studio_icon(:user) %> ナオ（体験ストーリー）</p>
+    <p>エレファントで腰が丸まっちゃうお客様、どう声をかけたらいいんやろ……。ちょっとナレハブで探してみよ。</p>
+  </div>
   <p>この練習の記録は、あなただけに見えます。</p>
-  <%= button_to "残した記録を探してみる", search_result_team_records_path(@team), class: "studio-action",
+  <%= button_to "ナオさんになって記録を探す", search_result_team_records_path(@team), class: "studio-action",
                 params: { from_trial_result: "1", find_record: @record.id, outcome_version_id: outcome.latest_version.id },
                 form: { data: { record_search_path: team_records_path(@team) } } %>
   <div data-controller="trial-answer" data-trial-answer-key-value="<%= "trial-answer/#{@membership.id}/#{@record.id}" %>" data-trial-answer-clear-value="true"></div>

@@ -31,6 +31,20 @@ class TeamAccessController < ApplicationController
     params[:trial_result] == "1" && record && session[:trial_practice_searched_record_id] == record.id
   end
 
+  def remember_trial_practice_discovery(record)
+    id = record.id.to_s
+    discoveries = trial_practice_discoveries
+    return if discoveries.include?(id)
+
+    cookies.encrypted[:trial_practice_discovery] = {
+      value: (discoveries << id).last(12), expires: 1.year.from_now, httponly: true, secure: request.ssl?
+    }
+  end
+
+  def trial_practice_discoveries
+    Array(cookies.encrypted[:trial_practice_discovery])
+  end
+
   def trial_owned_consultation(id, status: %w[open completed])
     return unless @team.trial? && id.is_a?(String) && id.match?(/\A\d+\z/)
 

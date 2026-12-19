@@ -7,9 +7,13 @@
                   practice = @team.trial_sample("elephant")
                   ring_key = StudioSamples.key(@team, "rings")
                   ring_found = keyword == "リング" && @records.any? { |record| record.submission_key == ring_key }
-                  practice&.completed? ? :done : (ring_found ? :polish : :search)
+                  if practice&.completed?
+                    trial_practice_discovered?(practice) ? :done : :write
+                  else
+                    ring_found ? :polish : :search
+                  end
                 end %>
-<% welcome = trial && !keyword && !@category_id && !record_list_options[:kind] && trial_step != :done %>
+<% welcome = trial_step == :search && !keyword && !@category_id && !record_list_options[:kind] %>
 
 <main class="records-page records-index <%= "guided-trial" if trial %>">
   <header class="records-header">
@@ -24,23 +28,27 @@
   <% end %>
 
   <% if trial %>
-    <%= render "records/trial_progress", step: trial_step %>
-    <section class="guided-trial-intro guided-trial-list-intro">
-      <% if welcome %>
-        <h2>体験チームへようこそ！</h2>
-        <p>ここは架空のピラティススタジオです。</p>
-      <% end %>
-      <p>投稿や返信は、あなただけに見えます。</p>
-      <%= link_to "選択画面に戻る", account_path %>
-    </section>
-    <% if welcome %>
-      <section class="guided-trial-challenge" aria-labelledby="guided-trial-challenge-title">
-        <h2 id="guided-trial-challenge-title">もうすぐレッスン。<wbr>リングが7個必要です。</h2>
-        <p>仲間の記録を探してみましょう。</p>
-        <%= link_to "『リング』で探してみる", team_records_path(@team, q: "リング"),
-                    class: "studio-action", data: { record_search_trigger: true } %>
+    <%= render "records/trial_progress", step: trial_step unless @trial_search_hit %>
+    <div <%= tag.attributes(data: { controller: "trial-narration", trial_narration_key_value: "welcome/#{@team.id}" }) if welcome %>>
+      <section class="guided-trial-intro guided-trial-list-intro">
+        <% if welcome %>
+          <h2 data-trial-line>体験チームへようこそ！</h2>
+          <p>ここは架空のピラティススタジオです。</p>
+        <% end %>
+        <div class="guided-trial-visibility">
+          <p>投稿や返信は、あなただけに見えます。</p>
+          <%= link_to "選択画面に戻る", account_path %>
+        </div>
       </section>
-    <% end %>
+      <% if welcome %>
+        <section class="guided-trial-challenge" aria-labelledby="guided-trial-challenge-title">
+          <h2 id="guided-trial-challenge-title" data-trial-line="follow">もうすぐレッスン。<wbr>リングが7個必要です。</h2>
+          <p>仲間の記録を探してみましょう。</p>
+          <%= link_to "「リング」で探してみる", team_records_path(@team, q: "リング"),
+                      class: "studio-action", data: { record_search_trigger: true } %>
+        </section>
+      <% end %>
+    </div>
     <h2 class="guided-trial-search-title">過去の記録を検索</h2>
   <% else %>
     <nav class="records-categories" aria-label="記録のカテゴリ">
@@ -100,13 +108,13 @@
   <% end %>
 
   <section class="records-search-results" aria-label="<%= keyword ? "記録の検索結果" : "記録一覧" %>">
-    <% if trial || keyword %>
+    <% if (trial || keyword) && !@trial_search_hit %>
       <p class="records-result-count <%= "guided-trial-count" if trial %>" role="status" <%= tag.attributes(data: { record_search_landing: true }, tabindex: -1) if @records.present? %>><%= @records.size %>件</p>
     <% end %>
     <% if ring_found %>
-      <section class="guided-trial-discovery">
-        <h2>仲間の経験が見つかりました！</h2>
-        <p>7個そろえる方法が、どうやって見つかったのか見てみましょう。</p>
+      <section class="guided-trial-discovery" data-controller="trial-narration" data-trial-narration-key-value="<%= "discovery/#{@team.id}" %>">
+        <h2 data-trial-line>仲間の経験が見つかりました！</h2>
+        <p data-trial-line="follow">7個そろえる方法が、どうやって見つかったのか見てみましょう。</p>
       </section>
     <% end %>
 

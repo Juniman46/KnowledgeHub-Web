@@ -3,7 +3,8 @@ module TrialConsultationFlow
 
   included do
     helper_method :trial_practice?, :trial_unanswered_consultation?, :trial_written_outcome, :trial_return_record,
-                  :trial_outcome_options, :own_completed_trial_practice?, :trial_practice_from_rings?
+                  :trial_outcome_options, :own_completed_trial_practice?, :trial_practice_from_rings?,
+                  :trial_rings_source_id, :trial_practice_discovered?
   end
 
   private
@@ -54,19 +55,25 @@ module TrialConsultationFlow
     # Use the displayed version even if another tab has since corrected the outcome.
     return true if search_keyword == trial_keyword_for(record, version.body)
 
-    params[:search_format] != "current" && search_keyword == legacy_trial_keyword(version.body)
+    params[:search_format] != "current" && accepted_legacy_trial_keyword?(record, version.body)
+  end
+
+  def accepted_legacy_trial_keyword?(record, body)
+    return true if search_keyword == legacy_trial_keyword(body)
+
+    record.trial_sample_id == TrialSamples.practice(:id) && body == TrialSamples.practice(:example_answer) &&
+      search_keyword == TrialSamples.practice(:sample_search)
   end
 
   def trial_keyword_for(record, body)
     return if body.blank?
-    return "エレファント" if record.trial_sample_id == TrialSamples.practice(:id)
 
-    legacy_trial_keyword(body)
+    record.trial_sample_id == TrialSamples.practice(:id) ? "エレファント" : legacy_trial_keyword(body)
   end
 
   def legacy_trial_keyword(body)
     return if body.blank?
-    return TrialSamples.practice(:sample_search) if body == TrialSamples.practice(:example_answer)
+    return TrialSamples.practice(:sample_search) if body == TrialSamples.practice(:legacy_example_answer)
 
     text = body.split(/[、。！？!?\r\n]+/).filter_map { |part| cleaned_search_keyword(part) }.first || body
     cleaned_search_keyword(text.grapheme_clusters.first(12).join)
@@ -86,6 +93,10 @@ module TrialConsultationFlow
   def tutorial_result_in_list?(records, search_record)
     own_completed_trial_practice?(search_record) && trial_result_context?(search_record) &&
       records.any? { |record| record.id == search_record.id }
+  end
+
+  def trial_practice_discovered?(record)
+    own_completed_trial_practice?(record) && trial_practice_discoveries.include?(record.id.to_s)
   end
 
   def trial_practice_from_rings?(record)

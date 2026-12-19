@@ -1,16 +1,32 @@
 <li class="guided-trial-found-message" id="trial-found-record" tabindex="-1" data-record-search-landing="priority">
-  <p class="records-result-count"><%= @records.size %>件</p>
+  <%= render "records/trial_progress", step: :done %>
+  <p class="records-result-count" role="status"><%= @records.size %>件</p>
   <h2>あなたの記録が見つかりました！</h2>
 </li>
 <%= render "record", record: record %>
+<% version = record.outcome_entry.latest_version %>
 <li class="guided-trial-finish">
-  <% if trial_practice_from_rings?(record) %>
-    <p>最初は、仲間の経験があなたを助けました。</p>
-  <% else %>
-    <p>困ったときに、チームの記録を探せます。</p>
-  <% end %>
-  <p>今度は、あなたの一言が次の人の答えに。</p>
-  <p>日々のちょっとした相談や気づきが積み重なって、チームだけの知識になっていく。<br>それが、ナレハブです。</p>
+  <div class="guided-trial-nao">
+    <p class="guided-trial-nao-label"><%= studio_icon(:user) %> ナオ（体験ストーリー）</p>
+    <% if version.version_no == 1 && version.body == TrialSamples.practice(:example_answer) %>
+      <p>最初と今でどう違うか、私も聞いてみよ。ありがとう！</p>
+    <% else %>
+      <p>同じ悩みの記録、ここにあったんや。残してくれてありがとう！</p>
+    <% end %>
+  </div>
+  <div class="guided-trial-ending" tabindex="-1" data-controller="trial-narration" data-trial-narration-key-value="ending/<%= @team.id %>"
+       data-trial-narration-duration-value="4900">
+    <button type="button" class="trial-narration-skip" aria-keyshortcuts="Escape" data-trial-narration-target="skip" hidden>演出を省略して全文を表示</button>
+    <% if trial_practice_from_rings?(record) %>
+      <p data-trial-line="opening">最初は、仲間の経験があなたを助けました。</p>
+    <% else %>
+      <p data-trial-line="opening">困ったときに、チームの記録を探せます。</p>
+    <% end %>
+    <p data-trial-line="pause">今度は、</p>
+    <p class="guided-trial-ending-emphasis" data-trial-line="answer"><strong>あなたの一言が<span data-trial-marker>次の人の答えに</span>。</strong></p>
+    <p class="guided-trial-ending-knowledge"><span data-trial-line="experience">日々のちょっとした相談や気づきが</span><span data-trial-line="knowledge">積み重なって、チームだけの知識になっていく。</span></p>
+    <p class="guided-trial-ending-emphasis" data-trial-line="closing"><strong>それが、ナレハブです。</strong></p>
+  </div>
   <div class="guided-trial-next-actions">
     <% if @membership.user.can_start_team? %>
       <%= link_to "自分のチームを作る", new_team_path, class: "studio-action" %>
@@ -18,5 +34,6 @@
       <%= link_to "アカウントでチームを確認する", account_path, class: "studio-action" %>
     <% end %>
     <%= link_to "もう少し体験する", team_records_path(@team), class: "studio-action studio-action--outline" %>
+    <%= link_to "招待されたチームに参加する", account_path(code: 1), class: "guided-trial-invitation-link" %>
   </div>
 </li>

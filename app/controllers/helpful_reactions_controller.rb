@@ -3,6 +3,8 @@ class HelpfulReactionsController < TeamAccessController
 
   def create
     change_reaction("付けました") do |entry|
+      raise ActiveRecord::RecordNotFound if own_practice_outcome?(entry)
+
       HelpfulReaction.find_or_create_by!(record_entry: entry, membership: @membership)
     end
   end
@@ -14,6 +16,11 @@ class HelpfulReactionsController < TeamAccessController
   end
 
   private
+
+  def own_practice_outcome?(entry)
+    @team.trial? && @record.trial_sample_id == TrialSamples.practice(:id) && entry.kind == "outcome" &&
+      entry.author_membership_id == @membership.id
+  end
 
   def change_reaction(action)
     @membership.with_lock do
