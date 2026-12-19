@@ -42,7 +42,7 @@ class OutcomesController < TeamAccessController
   def create
     @proposal = OutcomeProposal.restore(@record, @membership, @fields) if @fields[:adopt] == "1"
     result = complete_outcome
-    return redirect_to_record if %i[completed already_completed].include?(result)
+    return redirect_to_record(result) if %i[completed already_completed].include?(result)
 
     render_error(result)
   end
@@ -89,9 +89,9 @@ class OutcomesController < TeamAccessController
     render :new
   end
 
-  def redirect_to_record
+  def redirect_to_record(result)
     redirect_to team_record_path(@team, @record, trial_outcome_options),
-                status: :see_other, notice: "対応結果を記録し、相談を完結しました。"
+                status: :see_other, notice: trial_completion_notice(result)
   end
 
   def load_record

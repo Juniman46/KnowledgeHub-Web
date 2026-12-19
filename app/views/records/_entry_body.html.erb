@@ -15,4 +15,4 @@
 <% else %>
   <p class="consultation-body"><%= body %></p>
 <% end %>
-<%= render "records/entry_corrections", entry: entry %>
+<%= render "records/entry_corrections", entry: entry if local_assigns.fetch(:show_corrections, true) %>

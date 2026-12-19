@@ -1,0 +1,10 @@
+<nav class="guided-trial-progress" aria-label="体験の進み具合">
+  <ol role="list">
+    <% { search: "① 探す", polish: "② 整う", write: "③ 残す" }.each do |key, label| %>
+      <%= tag.li label, aria: { current: ("step" if step == key) } %>
+    <% end %>
+    <% if step == :done %>
+      <li aria-current="step">✓ 完了</li>
+    <% end %>
+  </ol>
+</nav>

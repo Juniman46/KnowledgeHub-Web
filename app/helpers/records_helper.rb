@@ -22,11 +22,12 @@ module RecordsHelper
     end
   end
 
-  def record_display_title(record)
-    return record.title unless record.trial_sample_id == "plant"
+  def record_display_title(record, keyword: nil)
+    return record_list_text(record.title, keyword) unless record.trial_sample_id == "plant"
 
-    parts = record.title.split(/(観葉植物)/).map do |text|
-      text == "観葉植物" ? tag.span(text, class: "guided-trial-plant-word") : text
+    phrases = %w[観葉植物 好評です🌿]
+    parts = record.title.split(/(観葉植物|好評です🌿)/).map do |text|
+      phrases.include?(text) ? tag.span(text, class: "guided-trial-plant-word") : text
     end
     safe_join(parts)
   end

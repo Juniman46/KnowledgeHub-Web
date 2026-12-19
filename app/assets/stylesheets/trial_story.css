@@ -1,0 +1,58 @@
+.guided-trial-example > summary {
+  overflow-wrap: anywhere;
+}
+
+.guided-trial-sources mark {
+  background: transparent;
+  color: inherit;
+}
+
+.guided-trial-example:has(.guided-trial-arrangement[open]) .guided-trial-sources mark,
+.guided-trial-evidence-key mark {
+  background: #f6e9b6;
+  color: inherit;
+  border-radius: 0.15em;
+}
+
+.guided-trial-arrangement > summary.studio-action {
+  display: flex;
+  margin-block-start: 0.75rem;
+  padding: 0.4rem 0.75rem;
+}
+
+.guided-trial-arranged {
+  margin-block-start: 0.75rem;
+  padding: 0.85rem;
+  border: 1px solid #bdcdb2;
+  border-radius: var(--radius);
+  background: #fffdf4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .guided-trial-arrangement[open] > .guided-trial-arranged {
+    animation: guided-trial-arrange 220ms ease-out both;
+  }
+}
+
+@keyframes guided-trial-arrange {
+  from { opacity: 0; transform: translateY(0.3rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.guided-trial-scene {
+  margin-block: 1rem;
+}
+
+.guided-trial-scene > h2 {
+  color: var(--pine);
+  font-size: 1.16rem;
+  margin-block: 0 0.4rem;
+}
+
+.guided-trial-practice-options > summary {
+  cursor: pointer;
+  min-height: 2.75rem;
+  padding-block: 0.7rem;
+  color: var(--pine);
+  font-weight: 700;
+}

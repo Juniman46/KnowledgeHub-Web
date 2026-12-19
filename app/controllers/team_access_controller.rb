@@ -11,6 +11,7 @@ class TeamAccessController < ApplicationController
       category_id: selected_list_category_id,
       q: search_keyword,
       find_record: trial_search_record&.id,
+      trial_result: ("1" if trial_result_context?(trial_search_record)),
       kind: selected_record_kind,
       sort: ("title" if params[:sort] == "title")
     }.compact
@@ -24,6 +25,10 @@ class TeamAccessController < ApplicationController
     return @trial_search_record if defined?(@trial_search_record)
 
     @trial_search_record = trial_owned_consultation(params[:find_record], status: "completed") unless params.key?(:q)
+  end
+
+  def trial_result_context?(record)
+    params[:trial_result] == "1" && record && session[:trial_practice_searched_record_id] == record.id
   end
 
   def trial_owned_consultation(id, status: %w[open completed])

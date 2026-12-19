@@ -119,7 +119,7 @@ def check_studio(page):
     open_studio(page).locator(CLOSE).click()
     page.get_by_role("link", name="記録あり", exact=True).click()
     expect(page.locator(".record-card")).to_have_count(1)
-    expect(page.locator(".records-list ~ *").locator(OPEN)).to_contain_text("初めての方")
+    expect(page.locator(".records-search-results ~ *").locator(OPEN)).to_contain_text("初めての方")
     open_studio(page).locator(CLOSE).click()
     check_draft(page, "みんなに聞く", "カテゴリ", "相談文")
     page.set_viewport_size({"width": 1200, "height": 800})

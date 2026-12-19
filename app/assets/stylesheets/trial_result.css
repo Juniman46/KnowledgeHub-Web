@@ -1,0 +1,18 @@
+.guided-trial-plant-word {
+  display: inline-block;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.guided-trial-found-message h2 {
+  color: var(--pine);
+  font-size: 1.25rem;
+  margin-block: 0.3rem 0;
+}
+.guided-trial-finish {
+  background: #eef5e7;
+  border: 1px solid #bdcdb2;
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+.guided-trial-finish p:first-child { margin-top: 0; }

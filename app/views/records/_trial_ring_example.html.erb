@@ -1,32 +1,47 @@
 <% result, supplement = outcome.latest_version.body.delete_prefix("【結果】\n").split("\n\n【補足】\n", 2) %>
 <% practice = @team.trial_sample("elephant") %>
 <div class="guided-trial-summary">
-  <p><strong><%= studio_icon(:sparkles) %> 整う</strong> <span class="completion-ai-label">サンプル要約</span></p>
-  <p>3人の返信と対応メモが、次の人の答えに<br>AIがお手伝いします✨</p>
   <details class="guided-trial-example">
-    <summary><span class="guided-trial-expand">「整う」の例を見る</span><span class="guided-trial-collapse">「整う」の例を閉じる</span></summary>
-    <p class="guided-trial-example-note">サンプル要約です。入力内容を外部AIに送信しません。</p>
-    <h3>整った記録</h3>
-    <p><strong>【結果】</strong><%= result %></p>
-    <% if supplement.present? %>
-      <details class="record-supplements">
-        <summary><span class="supplements-show">補足を見る</span><span class="supplements-hide">補足を閉じる</span></summary>
-        <p>【補足】<%= supplement %></p>
-      </details>
-    <% end %>
+    <summary>✨ 3人のやりとりが、この答えになるまで</summary>
+    <%= render "records/trial_progress", step: :polish %>
     <h3>仲間の返信と対応メモ</h3>
-    <ol class="record-replies" role="list">
+    <ol class="record-replies guided-trial-sources" role="list">
       <% outcome.outcome_sources.preload(source_version: :entry).each_with_index do |source, index| %>
         <% version = source.source_version %>
         <li>
-          <p class="record-entry-meta"><strong><%= source.speaker_name %><%= "（対応メモ）" if version.entry.kind == "progress" %></strong> · 第<%= version.version_no %>版</p>
+          <p class="record-entry-meta">
+            <strong><%= source.speaker_name %><%= "（対応メモ）" if version.entry.kind == "progress" %></strong>
+            <% if version.version_no > 1 %> · 第<%= version.version_no %>版<% end %>
+          </p>
           <p class="consultation-body"><%= marked_outcome_source(version.body, outcome.summary_evidence.fetch("parts").fetch(index)) %></p>
         </li>
       <% end %>
     </ol>
-    <% if practice %>
-      <p>仲間の記録が役に立ちましたね！<br>今度はあなたが相談する番です。<br>レッスン中に困ったことを仲間に相談し、返信が届いた場面を体験してみましょう。</p>
-      <%= link_to(practice.completed? ? "完結した例を見る" : "相談を完結してみる", trial_practice_path(practice), class: "studio-action") %>
-    <% end %>
+    <p>仲間のやりとりが、次の人の答えに。<br>AIがお手伝いします✨</p>
+    <p class="guided-trial-example-note">サンプル要約です。入力内容を外部AIに送信しません。</p>
+    <details class="guided-trial-arrangement">
+      <summary class="studio-action studio-action--outline">✨ このやりとりを整えてみる</summary>
+      <section class="guided-trial-arranged">
+        <h3>整った記録</h3>
+        <p class="consultation-body"><strong>【結果】</strong><%= result %></p>
+        <% if supplement.present? %>
+          <details class="record-supplements">
+            <summary><span class="supplements-show">補足を見る</span><span class="supplements-hide">補足を閉じる</span></summary>
+            <p>【補足】<%= supplement %></p>
+          </details>
+        <% end %>
+        <p class="guided-trial-evidence-key"><mark>印のある箇所</mark>は、整った記録に使われた言葉です。</p>
+        <% if practice %>
+          <% practice_options = record_list_options.merge(trial_rings: outcome.record_id) %>
+          <% if practice.completed? %>
+            <p>あなたが残した経験も、振り返ることができます。</p>
+            <%= link_to "あなたの体験記録を見る", team_record_path(@team, practice, practice_options), class: "studio-action" %>
+          <% else %>
+            <p>今度は、あなたの経験を残してみましょう。あなたの相談に、仲間から返信が届いています。</p>
+            <%= link_to "仲間からの返信を見る", new_team_record_outcome_path(@team, practice, practice_options), class: "studio-action" %>
+          <% end %>
+        <% end %>
+      </section>
+    </details>
   </details>
 </div>

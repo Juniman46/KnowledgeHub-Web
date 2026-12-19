@@ -3,14 +3,18 @@
 <% just_posted = posted_at && posted_at.beginning_of_minute == record.updated_at.beginning_of_minute %>
 <% illustration = TrialSamples.illustration(record) if record.trial_sample_id %>
 <% ring_outcome = trial_ring_card_outcome(record) %>
-<li class="record-card <%= "guided-trial-found-card" if @trial_search_hit && record == @trial_search_record %>" id="<%= dom_id(record) %>" tabindex="-1">
+<% your_practice = own_completed_trial_practice?(record) %>
+<% found = @trial_search_hit && record == @trial_search_record %>
+<% title_keyword = record_search_keyword if found %>
+<li class="record-card <%= "guided-trial-found-card" if found %>" id="<%= dom_id(record) %>" tabindex="-1">
   <div class="record-card-meta">
     <%= render "records/record_tags", record: record %>
     <span class="record-updated">
       <%= just_posted ? "投稿" : "更新" %> <%= record_time(just_posted ? posted_at : record.updated_at) %>
     </span>
   </div>
-  <h2><%= link_to safe_join([tag.span(record_display_title(record)), studio_icon(:chevron_right)]), detail_path %></h2>
+  <h2><%= link_to safe_join([tag.span(record_display_title(record, keyword: title_keyword)), studio_icon(:chevron_right)]),
+                  detail_path, aria: { label: (record.title if record.trial_sample_id == "plant") } %></h2>
   <div class="record-overview">
     <% if illustration %>
       <%= link_to detail_path, class: "record-photo-link", aria: { label: "写真から「#{record.title}」を開く" } do %>
@@ -47,9 +51,9 @@
             · <%= outcome.author_signature %>
           </p>
         <% end %>
-        <%= render "records/helpful_total", record: record %>
+        <%= render "records/helpful_total", record: record unless your_practice %>
       </div>
-      <% if outcome %>
+      <% if outcome && !your_practice %>
         <%= render "records/helpful_reaction", record: record, entry: outcome, from_list: true %>
       <% end %>
     <% else %>

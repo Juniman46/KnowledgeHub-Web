@@ -455,8 +455,9 @@ def check_practice(page):
     rings = page.locator(".record-card").filter(
         has=page.get_by_role("link", name="棚のリング、8個のうち7個使える？", exact=True)
     )
-    rings.get_by_text("「整う」の例を見る", exact=True).click()
-    rings.get_by_role("link", name="相談を完結してみる", exact=True).click()
+    rings.get_by_text("3人のやりとりが、この答えになるまで", exact=False).click()
+    rings.get_by_text("このやりとりを整えてみる", exact=False).click()
+    rings.get_by_role("link", name="仲間からの返信を見る", exact=True).click()
     expect(page.get_by_role("heading", name="練習用の相談", exact=True)).to_be_visible()
     outcome = page.get_by_label("対応結果", exact=True)
     outcome.focus()
@@ -465,7 +466,7 @@ def check_practice(page):
     outcome.fill("姿勢を確認し、腰の位置が変わりました。\n次回も使う内容を記録します。")
     expect(page.get_by_role("button", name="入力例を使う", exact=True)).to_be_disabled()
     scroll_to_action(page, page.get_by_role("button", name="結果を記録して完結する", exact=True))
-    expect(page.get_by_role("heading", name="相談がチームの知識になりました！", exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", name="あなたの経験が、チームの知識になりました！", exact=True)).to_be_visible()
 
 
 if __name__ == "__main__":

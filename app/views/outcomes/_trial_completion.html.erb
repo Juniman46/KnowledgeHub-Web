@@ -2,11 +2,21 @@
 <% content_for :title, "#{heading}｜ナレハブ" %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 <main class="records-page completion-page guided-trial-completion">
-  <h1 class="studio-heading"><%= studio_icon(:book_check) %><%= heading %></h1>
-  <p class="completion-subject"><%= @record.title %></p>
   <% if trial_practice? %>
-    <p><strong>あなた（練習用）</strong></p>
-    <p>あなたが相談者です。仲間の返信を読んで、試したことを一言残しましょう。</p>
+    <%= render "records/trial_progress", step: :write %>
+  <% end %>
+  <h1 class="studio-heading"><%= studio_icon(:book_check) %><%= heading %></h1>
+  <% if trial_practice? %>
+    <p>今度はあなたが相談する番です。昨日、レッスン中の困りごとを仲間に相談したと想像してください。</p>
+    <section class="guided-trial-scene record-panel">
+      <h2><%= @record.title %></h2>
+      <% if (original = @record.original_entry) %>
+        <%= render "records/entry_body", entry: original, body: original.displayed_version&.body %>
+      <% end %>
+      <p><strong>練習の場面</strong>　マシンを戻すときにお客様の腰が丸まる。どんな声かけがいい？</p>
+    </section>
+  <% else %>
+    <p class="completion-subject"><%= @record.title %></p>
   <% end %>
   <% if @conflict %>
     <p id="outcome-error" role="alert"><%= flash[:alert] %></p>
@@ -22,7 +32,14 @@
         </ol>
       </section>
     <% end %>
-    <%= render "trial_manual_form", collapsible: !trial_practice? %>
+    <% if trial_practice? %>
+      <section class="guided-trial-scene">
+        <h2>翌日のレッスンを終えて</h2>
+        <%= render "trial_manual_form", collapsible: false %>
+      </section>
+    <% else %>
+      <%= render "trial_manual_form", collapsible: true %>
+    <% end %>
   <% end %>
   <% if trial_return_record %>
     <%= link_to "投稿した相談に戻る", team_record_path(@team, trial_return_record, record_list_options), class: "records-back" %>

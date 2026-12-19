@@ -11,7 +11,7 @@ class RecordsController < TeamAccessController
   end
 
   def load_list_metadata
-    @trial_search_hit = trial_search_keyword && @records.any? { |record| record.id == trial_search_record.id }
+    @trial_search_hit = tutorial_result_in_list?(@records, trial_search_record) if trial_search_keyword
     @team_has_records = @records.present? || (filtered_list? && @team.records.exists?)
     @list_summaries = RecordListSummary.for_records(@records)
     @helpful = HelpfulReactionSummary.new(@records.map(&:id), @membership)
@@ -29,7 +29,7 @@ class RecordsController < TeamAccessController
     search_options = submitted_trial_search_options
     return head :not_found unless search_options
 
-    options = record_list_options.except(:find_record, :q).merge(search_options)
+    options = record_list_options.except(:find_record, :q, :trial_result).merge(search_options)
     redirect_to team_records_path(@team, options), status: :see_other
   end
 
@@ -107,7 +107,7 @@ class RecordsController < TeamAccessController
   def trial_search_keyword
     return @trial_search_keyword if defined?(@trial_search_keyword)
 
-    @trial_search_keyword = trial_keyword_from(trial_search_version&.body)
+    @trial_search_keyword = trial_keyword_for(trial_search_record, trial_search_version&.body)
   end
 
   def trial_search_version

@@ -1,0 +1,22 @@
+<li class="guided-trial-found-message" id="trial-found-record" tabindex="-1" data-record-search-landing="priority">
+  <p class="records-result-count"><%= @records.size %>件</p>
+  <h2>あなたの記録が見つかりました！</h2>
+</li>
+<%= render "record", record: record %>
+<li class="guided-trial-finish">
+  <% if trial_practice_from_rings?(record) %>
+    <p>最初は、仲間の経験があなたを助けました。</p>
+  <% else %>
+    <p>困ったときに、チームの記録を探せます。</p>
+  <% end %>
+  <p>今度は、あなたの一言が次の人の答えに。</p>
+  <p>日々のちょっとした相談や気づきが積み重なって、チームだけの知識になっていく。<br>それが、ナレハブです。</p>
+  <div class="guided-trial-next-actions">
+    <% if @membership.user.can_start_team? %>
+      <%= link_to "自分のチームを作る", new_team_path, class: "studio-action" %>
+    <% else %>
+      <%= link_to "アカウントでチームを確認する", account_path, class: "studio-action" %>
+    <% end %>
+    <%= link_to "もう少し体験する", team_records_path(@team), class: "studio-action studio-action--outline" %>
+  </div>
+</li>

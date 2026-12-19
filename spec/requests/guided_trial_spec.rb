@@ -41,7 +41,7 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     expect(ring_card.at_css(".record-summary").text).to include("青いテープの2個は隣のクラス専用です。")
     expect(ring_card.at_css(".guided-trial-example").text).to include("ミナ", "Candy", "ナオ", "ユイ（対応メモ）")
 
-    follow_link("相談を完結してみる")
+    follow_link("仲間からの返信を見る")
     expect(page.at_css("h1").text.strip).to eq("練習用の相談")
     expect(page.at_css("#outcome_body").text.strip).to be_empty
     expect(response.body).to include("横から見てほしかったら声かけて〜！")
@@ -56,17 +56,22 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     expect(practice.reload).not_to be_completed
 
     answer = TrialSamples.practice(:example_answer)
-    expect { 2.times { post_outcome(submit, answer) } }.to change(RecordEntry, :count).by(1)
+    expect { post_outcome(submit, answer) }.to change(RecordEntry, :count).by(1)
     follow_redirect!
-    expect(response.body).to include("相談がチームの知識になりました！", answer, practice.outcome_entry.published_at.iso8601)
-    follow_link("残した記録を探してみる")
-    expect(page.at_css("#q")["value"]).to eq("腰の変化")
-    expect(page.at_css(".record-card mark").text).to eq("腰の変化")
-    expect(page.css(".record-card").count).to eq(1)
-    expect(response.body).to include("あなたの記録が見つかりました！")
+    expect(response.body).to include("あなたの経験が、チームの知識になりました！", answer, practice.outcome_entry.published_at.iso8601)
+    expect { post_outcome(submit, answer) }.not_to change(RecordEntry, :count)
+    follow_redirect!
+    expect(response.body).not_to include("あなたの経験が、チームの知識になりました！")
+    submit_practice_search
+    expect(page.at_css("#q")["value"]).to eq("エレファント")
+    expect(page.at_css("#record_#{practice.id} h2 mark").text).to eq("エレファント")
+    expect(page.css(".record-card").count).to eq(2)
+    expect(response.body).to include("あなたの記録が見つかりました！", "あなたの体験記録")
     follow_link("検索を解除")
     expect(page.at_css(".guided-trial-challenge")).to be_nil
     expect(response.body).not_to include("あなたの記録が見つかりました！")
+    get team_records_path(trial, q: "腰の変化")
+    expect(page.css(".record-card").count).to eq(1)
   end
 
   it "新しい相談と返信例を分け、完結後も投稿した相談に戻る" do
@@ -78,14 +83,16 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     expect(link("投稿した相談に戻る")["href"]).to eq(team_record_path(trial, authored))
     post_outcome(outcome_form, "横から見てもらったら、動きの違いに気づけました！")
     follow_redirect!
-    expect(response.body).to include("相談がチームの知識になりました！")
+    expect(response.body).to include("あなたの経験が、チームの知識になりました！")
     follow_link("投稿した相談に戻る")
     expect(authored.reload.status).to eq("open")
     expect(authored.replies).to be_empty
     expect(authored.original_entry.latest_version.body).to eq("試した結果を相談したい")
     follow_link("完結した例を見る")
-    follow_link("残した記録を探してみる")
-    expect(page.at_css("#q")["value"]).to eq("横から見てもらったら")
+    submit_practice_search
+    expect(page.at_css("#q")["value"]).to eq("エレファント")
+    expect(page.at_css("#record_#{practice.id}").text).to include("横から見てもらったら、動きの違いに気づけました！")
+    expect(response.body).not_to include("最初は、仲間の経験があなたを助けました。")
   end
 
   it "記号や絵文字を文字どおりに検索し、本文をHTMLとして表示しない" do
@@ -99,7 +106,7 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     expect(page.css(".record-card").count).to eq(2)
     expect(page.at_css("#record_#{own.id} mark").text).to start_with("%_👩‍🏫<b>")
     expect(page.css(".record-card mark b")).to be_empty
-    expect(response.body).to include("あなたの記録が見つかりました！")
+    expect(response.body).not_to include("あなたの記録が見つかりました！")
     get team_records_path(trial), params: { find_record: own.id, q: "無関係" }
     expect(response.body).not_to include("あなたの記録が見つかりました！")
   end
@@ -156,6 +163,68 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     expect(response).to redirect_to(team_records_path(trial, find_record: consultation.id))
     follow_redirect!
     expect(page.at_css("#q")["value"]).to eq("Current")
+  end
+
+  it "体験記録の前後に案内を出し、別の一致カードが先にある場合も順番を保つ" do
+    text = "ミナさんに教えてもらった声かけを試してみました。お客様自身でこしのへんかに気づいてもらえました。"
+    complete_practice(text)
+    first = new_consultation("エレファントの別の記録")
+    get team_records_path(trial, find_record: practice.id)
+    expect(page.css(".record-card").size).to eq(3)
+    expect(page.at_css("#trial-found-record")).to be_nil
+    get team_record_path(trial, practice)
+    submit_practice_search
+
+    cards = page.css(".record-card").map { |node| node["id"] }
+    expect(cards.first).to eq("record_#{first.id}")
+    expect(cards.count("record_#{practice.id}")).to eq(1)
+    expect(page.at_css("#record_#{practice.id} .record-summary").text).to include(text)
+    expect(page.at_css("#trial-found-record").next_element["id"]).to eq("record_#{practice.id}")
+    expect(page.at_css("#record_#{practice.id}").next_element.text).to include("それが、ナレハブです。")
+    expect(page.css("#record_#{practice.id} .record-helpful")).to be_empty
+    get team_records_path(trial)
+    expect(page.css("#record_#{practice.id} .record-helpful")).to be_empty
+
+    get team_records_path(trial, find_record: practice.id, trial_result: "1", kind: "shared")
+    expect(page.css(".record-card").size).to eq(1)
+    expect(page.at_css("#trial-found-record")).to be_nil
+    get team_records_path(trial, find_record: practice.id)
+    expect(page.at_css("#trial-found-record")).to be_nil
+    get team_records_path(trial, q: "エレファント")
+    expect(page.at_css("#trial-found-record")).to be_nil
+  end
+
+  it "古い練習フォームの本文由来語はログやLocationに出さず、現行フォームで編集すれば手入力として扱う" do
+    previous = TrialSamples.practice(:example_answer)
+    complete_practice(previous)
+    url = team_records_path(trial, find_record: practice.id)
+    get url
+    path, fields = outcome_search_form
+    expect(fields["q"]).to eq("エレファント")
+    expect(fields["search_format"]).to eq("current")
+
+    old_fields = fields.except("search_format").merge("q" => "腰の変化")
+    log = capture_request_logs { post path, params: old_fields }
+    expect(response).to redirect_to(url)
+    expect(log).not_to include("腰の変化")
+    expect(log).not_to include(URI.encode_www_form_component("腰の変化"))
+    post path, params: fields.merge("q" => "腰の変化")
+    expect(response).to redirect_to(team_records_path(trial, q: "腰の変化"))
+  end
+
+  it "古い自由入力フォームも、訂正前の版から本文由来の語を判定して再検索する" do
+    complete_practice("横から見てもらったら、違いに気づきました。")
+    url = team_records_path(trial, find_record: practice.id)
+    get url
+    path, fields = outcome_search_form
+    outcome = practice.reload.outcome_entry
+    patch team_record_entry_correction_path(trial, practice, outcome),
+          params: { correction: { body: "別の結果", base_version: 1 } }
+    post path, params: fields.except("search_format").merge("q" => "横から見てもらったら")
+    expect(response).to redirect_to(url)
+    follow_redirect!
+    expect(page.at_css("#q")["value"]).to eq("エレファント")
+    expect(page.at_css("#record_#{practice.id}").text).to include("別の結果")
   end
 
   it "再検索後のリアクションや検索結果からの戻り先に本文由来の語を残さない" do
@@ -232,13 +301,29 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
 
   def outcome_search_form
     form = page.at_css("form[role='search']")
-    fields = form.css("input[name][value]").to_h { |field| [ field["name"], field["value"] ] }
-    [ form["action"], fields ]
+    [ form["action"], submitted_form_fields(form) ]
+  end
+
+  def submit_practice_search
+    form = page.at_css("form input[name='from_trial_result']").ancestors("form").first
+    post form["action"], params: submitted_form_fields(form)
+    expect(response).to redirect_to(team_records_path(trial, find_record: practice.id, trial_result: "1"))
+    follow_redirect!
+  end
+
+  def submitted_form_fields(form)
+    form.css("input[name][value]").to_h { |field| [ field["name"], field["value"] ] }
   end
 
   def post_outcome(submit, text)
     path, review = submit
     post path, params: { outcome: { body: text, reply_review: review } }
+  end
+
+  def complete_practice(text)
+    get new_team_record_outcome_path(trial, practice)
+    post_outcome(outcome_form, text)
+    expect(practice.reload.outcome_entry.latest_version.body).to eq(text)
   end
 
   def new_consultation(body, membership: member)

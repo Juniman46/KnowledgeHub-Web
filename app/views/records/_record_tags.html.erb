@@ -9,5 +9,5 @@
   <span class="record-category record-category-extra"><%= category.name %></span>
 <% end %>
 <% if record.studio_sample? %>
-  <span class="record-category-extra">サンプル</span>
+  <span class="record-category-extra"><%= own_completed_trial_practice?(record) ? "あなたの体験記録" : "サンプル" %></span>
 <% end %>
