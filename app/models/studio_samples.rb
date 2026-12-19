@@ -31,7 +31,10 @@ class StudioSamples
     raise "サンプルが一部だけ登録されています" if Record.exists?(submission_key: keys)
 
     PRIVATE_CATEGORIES.each { |name| Category.find_or_create_by!(team: @team, name: name) }
-    @posts.reverse_each { |post| publish(post) }
+    @posts.reverse_each do |post|
+      record = publish(post)
+      yield record, post if block_given?
+    end
     :installed
   end
 
@@ -61,6 +64,7 @@ class StudioSamples
     discussion(record, owner, post) if record.consultation?
     reactions(record.reload.outcome_entry, post[:likes])
     comments(record, post)
+    record
   end
 
   def form_for(post)

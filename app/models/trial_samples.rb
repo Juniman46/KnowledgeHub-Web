@@ -3,14 +3,10 @@ class TrialSamples
   private_constant :OVERRIDES
 
   def self.install!(team, membership)
-    posts = trial_posts
-    installation = StudioSamples.new(team, posts: posts, practice_member: membership).install!
-    return unless installation == :installed
-
     day = team.created_at.in_time_zone("Tokyo").to_date
-    OVERRIDES.fetch(:initial_order).each do |item|
-      time = posting_time(day - item.fetch(:days_ago), item.fetch(:time_jst))
-      apply_timeline(team.trial_sample(item.fetch(:id)), time)
+    StudioSamples.new(team, posts: trial_posts, practice_member: membership).install! do |record, post|
+      time = posting_time(day - post.fetch(:days_ago), post.fetch(:time_jst))
+      apply_timeline(record, time)
     end
   end
 
@@ -28,7 +24,9 @@ class TrialSamples
 
   def self.trial_posts
     posts = (StudioSamples::POSTS + [ OVERRIDES.fetch(:additional_share) ]).index_by { |post| post.fetch(:id) }
-    OVERRIDES.fetch(:initial_order).map { |item| apply_override(posts.fetch(item.fetch(:id))) }
+    OVERRIDES.fetch(:initial_order).map do |item|
+      apply_override(posts.fetch(item.fetch(:id))).merge(item.slice(:days_ago, :time_jst))
+    end
   end
 
   def self.apply_override(post)
