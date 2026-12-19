@@ -5,9 +5,10 @@
 </li>
 <%= render "record", record: record %>
 <% version = record.outcome_entry.latest_version %>
-<li class="guided-trial-finish">
+<% shares = trial_epilogue_shares %>
+<li class="guided-trial-finish" id="trial-ending">
   <div class="guided-trial-ending" tabindex="-1" data-controller="trial-narration"
-       data-trial-narration-key-value="ending/finale/<%= @team.id %>" data-trial-narration-duration-value="9600">
+       data-trial-narration-key-value="ending/finale/<%= @team.id %>" data-trial-narration-duration-value="<%= shares ? 10900 : 9600 %>">
     <div class="guided-trial-nao">
       <p class="guided-trial-nao-label" data-trial-line="nao-speaker"><%= render "records/trial_story_avatar" %> ナオ（体験ストーリー）</p>
       <% if version.version_no == 1 && version.body == TrialSamples.practice(:example_answer) %>
@@ -29,12 +30,20 @@
       <p class="guided-trial-story-lines guided-trial-ending-knowledge"><span data-trial-line="experience">日々のちょっとした相談や気づきが</span><span data-trial-line="accumulate">積み重なって、</span><span data-trial-line="knowledge">チームだけの知識になっていく。</span></p>
       <p class="guided-trial-ending-emphasis guided-trial-finale" data-trial-line="closing"><%= studio_icon(:sparkles) %><strong>それが、<span class="guided-trial-finale-brand">ナレハブ</span>です。</strong><%= studio_icon(:sparkles) %></p>
       <div class="guided-trial-next-actions">
-        <% if @membership.user.can_start_team? %>
-          <%= link_to "自分のチームを作る", new_team_path, class: "studio-action" %>
+        <%= render "records/trial_team_action" %>
+        <% if shares %>
+          <%= link_to team_record_path(@team, shares.fetch("plant"), trial_epilogue: 1),
+                      class: "studio-action studio-action--outline trial-epilogue-link",
+                      aria: { label: "もう少し体験する", describedby: "trial-epilogue-teaser" } do %>
+            <span class="trial-epilogue-thumb" data-trial-line="leaf" aria-hidden="true">
+              <%= image_tag TrialSamples.illustration(shares.fetch("plant")).fetch(:file), alt: "", width: 54, height: 54 %>
+              <span>🌿</span>
+            </span>
+            <span>もう少し体験する<small id="trial-epilogue-teaser" data-trial-line="teaser">ユイさんのうれしい話を読む</small></span>
+          <% end %>
         <% else %>
-          <%= link_to "アカウントでチームを確認する", account_path, class: "studio-action" %>
+          <%= link_to "もう少し体験する", team_records_path(@team), class: "studio-action studio-action--outline" %>
         <% end %>
-        <%= link_to "もう少し体験する", team_records_path(@team), class: "studio-action studio-action--outline" %>
         <%= link_to "招待されたチームに参加する", account_path(code: 1), class: "guided-trial-invitation-link" %>
       </div>
     </div>

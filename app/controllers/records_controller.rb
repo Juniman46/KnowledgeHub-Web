@@ -1,5 +1,6 @@
 class RecordsController < TeamAccessController
   include TrialConsultationFlow
+  include TrialEpilogue
 
   before_action :require_welcome_seen
   helper_method :record_search_keyword, :trial_search_version
@@ -7,23 +8,19 @@ class RecordsController < TeamAccessController
   def index
     @category_id = record_list_options[:category_id]
     @records = order_records(list_records)
-    load_list_metadata
-  end
-
-  def load_list_metadata
     @trial_search_hit = tutorial_result_in_list?(@records, trial_search_record) if trial_search_keyword
     remember_trial_practice_discovery(trial_search_record) if @trial_search_hit
-    @team_has_records = @records.present? || (filtered_list? && @team.records.exists?)
+    @team_has_records = team_has_records?
     @list_summaries = RecordListSummary.for_records(@records)
     @helpful = HelpfulReactionSummary.new(@records.map(&:id), @membership)
   end
-  private :load_list_metadata
 
   def show
     @record = @team.records.find_by(id: params[:id])
     return head :not_found unless @record
 
     load_detail
+    render :trial_epilogue if trial_epilogue?
   end
 
   def search_result
@@ -81,8 +78,11 @@ class RecordsController < TeamAccessController
     fields.is_a?(ActionController::Parameters) ? fields.permit(:body, :submission_key) : {}
   end
 
-  def filtered_list?
-    @category_id.present? || record_search_keyword.present? || record_list_options[:kind].present?
+  def team_has_records?
+    return true if @records.present?
+
+    filtered = @category_id.present? || record_search_keyword.present? || record_list_options[:kind].present?
+    filtered && @team.records.exists?
   end
 
   def list_records

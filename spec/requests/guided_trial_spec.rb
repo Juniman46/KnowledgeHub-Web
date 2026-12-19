@@ -76,6 +76,63 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     expect(page.css(".record-card").count).to eq(1)
   end
 
+  it "実際に再検索したあと、既存の観葉植物と忘年会の共有を順に読める" do
+    discover_practice
+    teaser = page.at_css("a.trial-epilogue-link")
+    expect(teaser.text).to include("ユイさんのうれしい話を読む")
+    expect { get teaser["href"] }.not_to change(Record, :count)
+    plant = trial.trial_sample("plant")
+    expect(page.at_css("main")["data-scene"]).to eq("plant")
+    expect(page.at_css(".trial-epilogue-body img")["alt"]).to eq(TrialSamples.illustration(plant).fetch(:alt))
+    expect(page.at_css(".trial-epilogue-body p").text).to eq(plant.outcome_entry.latest_version.body)
+    expect(page.at_css('[data-trial-marker="plant"]').text).to eq("毎朝、葉っぱ拭いてる")
+
+    get page.at_css(".trial-epilogue-invite + a")["href"]
+    expect(page.at_css("main")["data-scene"]).to eq("party")
+    expect(page.css(".trial-epilogue-comment strong").map(&:text)).to eq(%w[ユイ ナオ])
+    expect(page.text).to include("からあげ残しといて〜", "誰かの顔が浮かびましたか？")
+    expect(link("自分のチームを作る")["href"]).to eq(new_team_path)
+    expect(link("招待されたチームに参加する")["href"]).to eq(account_path(code: 1))
+    follow_link("葉っぱの話へ戻る")
+    follow_link("この投稿を開く")
+    expect(page.at_css(".trial-epilogue")).to be_nil
+  end
+
+  it "エピローグのいいねはHTMLでも同じ場面に戻り、Turboでは対象だけを更新する" do
+    discover_practice
+    get page.at_css("a.trial-epilogue-link")["href"]
+    target = page.at_css(".record-helpful")
+    path = target.at_css("form")["action"]
+    expect { post path }.to change(HelpfulReaction, :count).by(1)
+    expect(response).to have_http_status(:see_other)
+    follow_redirect!
+    expect(page.at_css("main")["data-scene"]).to eq("plant")
+    expect(page.at_css(".record-helpful-number").text).to eq("5件")
+    expect(page.at_css(".trial-epilogue-invite + a")).to be_present
+    delete path, headers: { "ACCEPT" => "text/vnd.turbo-stream.html" }
+    expect(page.css("turbo-stream").map { |stream| stream["target"] }).to eq([ target["id"] ])
+    expect(page.at_css(".record-helpful-number").text).to eq("4件")
+    expect(page.at_css(".record-helpful form")["action"]).to eq(path)
+  end
+
+  it "再検索前の直リンクや対象外の記録では演出を出さず、他人の体験は表示しない" do
+    plant = trial.trial_sample("plant")
+    get team_record_path(trial, plant, trial_epilogue: 1)
+    expect(page.at_css(".trial-epilogue")).to be_nil
+    discover_practice
+    get team_record_path(trial, practice, trial_epilogue: 1)
+    expect(page.at_css(".trial-epilogue")).to be_nil
+    other = PersonalTrial.start!(create(:user, email_verified_at: Time.current))
+    get team_record_path(other, other.trial_sample("plant"), trial_epilogue: 1)
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it "片方の共有がない体験では今までどおり記録一覧に戻る" do
+    trial.trial_sample("party").update_column(:submission_key, SecureRandom.uuid)
+    discover_practice
+    expect(link("もう少し体験する")["href"]).to eq(team_records_path(trial))
+  end
+
   it "新しい相談と返信例を分け、完結後も投稿した相談に戻る" do
     authored = new_consultation("試した結果を相談したい")
     get team_record_path(trial, authored)
@@ -342,6 +399,13 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
   def outcome_search_form
     form = page.at_css("form[role='search']")
     [ form["action"], submitted_form_fields(form) ]
+  end
+
+  def discover_practice
+    get new_team_record_outcome_path(trial, practice)
+    post_outcome(outcome_form, TrialSamples.practice(:example_answer))
+    follow_redirect!
+    submit_practice_search
   end
 
   def submit_practice_search

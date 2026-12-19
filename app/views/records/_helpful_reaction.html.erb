@@ -10,6 +10,7 @@
              end %>
 <% label = reacted ? "#{reaction}を取り消す" : reaction %>
 <% options = from_list ? record_list_options.merge(from: "list") : record_list_options %>
+<% options = { from: "trial_epilogue" } if local_assigns[:epilogue] %>
 <div class="record-helpful" id="<%= dom_id(entry, :helpful) %>">
   <%= button_to from_list && reacted ? "取り消す" : label,
                 team_record_entry_helpful_reaction_path(@team, record, entry, options),

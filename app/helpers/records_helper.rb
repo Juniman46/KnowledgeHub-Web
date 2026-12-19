@@ -32,6 +32,17 @@ module RecordsHelper
     safe_join(parts)
   end
 
+  def trial_epilogue_comment(entry, scene)
+    body = entry.latest_version.body
+    return body if entry.author_membership_id == @membership.id
+
+    phrase = scene == "plant" ? "毎朝、葉っぱ拭いてる" : "ユイちゃんの分は先に確保しとくわ"
+    before, match, after = body.partition(phrase)
+    return body if match.empty?
+
+    safe_join([ before, tag.span(match, data: { trial_marker: scene }), after ])
+  end
+
   def trial_ring_card_outcome(record)
     return unless record.trial_sample_id == "rings"
 

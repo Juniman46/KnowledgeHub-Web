@@ -76,6 +76,10 @@ def sample_ending(scene):
 
 
 def check_pacing(scene):
+    delays = scene.locator(".trial-epilogue-link [data-trial-line]").evaluate_all(
+        "lines => lines.map(line => Math.round(line.getAnimations()[0].effect.getTiming().delay))"
+    )
+    assert delays == [9850, 10450], delays
     samples = sample_ending(scene)
     knowledge = samples["knowledgeIndex"]
     closing = samples["closingIndex"]
@@ -176,6 +180,40 @@ def expect_no_replay(page):
     expect_ending_without_motion(page)
 
 
+def check_epilogue(browser, url, authenticated):
+    with browser.new_context(viewport=MOBILE, storage_state=authenticated, is_mobile=True, has_touch=True,
+                             reduced_motion="no-preference") as context:
+        page = context.new_page()
+        page.goto(url)
+        page.get_by_role("link", name="もう少し体験する", exact=True).tap()
+        plant = page.locator('main.trial-epilogue[data-scene="plant"]')
+        party = page.locator('main.trial-epilogue[data-scene="party"]')
+        invitation = plant.get_by_role("link", name="忘年会のお知らせを見る", exact=True)
+        play(plant)
+        expect(plant).to_contain_text("毎朝、葉っぱ拭いてる")
+        expect(invitation).to_be_enabled()
+        plant.locator('[data-trial-narration-target="skip"]').tap()
+        expect(plant).not_to_have_attribute(STATE, re.compile(".+"))
+
+        post = plant.locator(".record-helpful").first
+        count = post.locator(".record-helpful-number")
+        expect(count).to_have_text("4件")
+        for label, total in (("いいね", "5件"), ("いいねを取り消す", "4件")):
+            post.get_by_role("button", name=label, exact=True).tap()
+            expect(count).to_have_text(total)
+            expect(invitation).to_be_visible()
+
+        invitation.tap()
+        play(party)
+        expect(party).to_contain_text("ユイちゃんの分は先に確保しとくわ")
+        page.keyboard.press("Escape")
+        expect(party).not_to_have_attribute(STATE, re.compile(".+"))
+        expect(party).to_contain_text("誰かの顔が浮かびましたか？")
+        party.get_by_role("link", name="葉っぱの話へ戻る", exact=True).tap()
+        expect(plant).to_be_visible()
+        expect(plant).not_to_have_attribute(STATE, re.compile(".+"))
+
+
 def check_no_automatic_search(browser, url, authenticated):
     with browser.new_context(viewport=MOBILE, storage_state=authenticated, reduced_motion="no-preference") as context:
         page = context.new_page()
@@ -246,11 +284,18 @@ def check_zoom(browser, url, authenticated):
         })""")
         assert layout["width"] <= layout["viewport"], layout
         expect_ending_without_motion(page)
+        for link, scene in (("もう少し体験する", "plant"), ("忘年会のお知らせを見る", "party")):
+            page.get_by_role("link", name=link, exact=True).click()
+            story = page.locator(f'main.trial-epilogue[data-scene="{scene}"]')
+            expect(story.locator("[data-trial-line]").last).to_have_css("opacity", "1")
+            expect(story).not_to_have_attribute(STATE, re.compile(".+"))
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), scene
 
 
 if __name__ == "__main__":
     with sync_playwright() as playwright, playwright.chromium.launch() as browser:
         saved_url, results_url, authenticated = check_first_run(browser)
+        check_epilogue(browser, results_url, authenticated)
         check_no_automatic_search(browser, saved_url, authenticated)
         check_other_motion_preferences(browser, results_url, authenticated)
         check_read_only_storage(browser, results_url, authenticated)
