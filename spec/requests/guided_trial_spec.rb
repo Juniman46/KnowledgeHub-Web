@@ -60,7 +60,7 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     follow_redirect!
     expect(response.body).to include("あなたの経験が、チームの知識になりました！", answer, practice.outcome_entry.published_at.iso8601)
     expect(trial_stage).to eq("③ 残す")
-    expect(response.body).to include("ナオさんになって記録を探す", "── 数日後 ──")
+    expect(response.body).to include("ナオさんになって記録を探す", "数日後")
     expect { post_outcome(submit, answer) }.not_to change(RecordEntry, :count)
     follow_redirect!
     expect(response.body).not_to include("あなたの経験が、チームの知識になりました！")
@@ -94,8 +94,8 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     submit_practice_search
     expect(page.at_css("#q")["value"]).to eq("エレファント")
     expect(page.at_css("#record_#{practice.id}").text).to include("横から見てもらったら、動きの違いに気づけました！")
-    expect(response.body).not_to include("最初は、仲間の経験があなたを助けました。")
-    expect(response.body).to include("同じ悩みの記録、ここにあったんや。残してくれてありがとう！")
+    expect(page.at_css('.guided-trial-ending [data-trial-line="opening"]').text).to eq("困ったときに、チームの記録を探せます。")
+    expect(page.at_css(".guided-trial-nao-quote").text).to eq("同じ悩みの記録、ここにあったんや。残してくれてありがとう！")
     expect(link("招待されたチームに参加する")["href"]).to eq(account_path(code: 1))
   end
 
@@ -319,9 +319,10 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
   end
 
   def expect_sample_discovery
-    expect(page.css(".records-result-count").map(&:text)).to eq([ "2件" ])
+    document = page
+    expect(document.css(".records-result-count").map(&:text)).to eq([ "2件" ])
     expect(trial_stage).to eq("✓ 完了")
-    expect(response.body).to include("あなたの記録が見つかりました！", "あなたの体験記録",
+    expect(document.text).to include("あなたの記録が見つかりました！", "あなたの体験記録",
                                      "最初と今でどう違うか、私も聞いてみよ。ありがとう！")
   end
 

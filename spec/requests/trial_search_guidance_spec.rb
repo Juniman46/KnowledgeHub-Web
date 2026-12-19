@@ -20,7 +20,7 @@ RSpec.describe "体験の検索案内", type: :request do
     get link["href"]
     expect(page.at_css(".guided-trial-count").text).to eq("2件")
     expect(page.at_css(".guided-trial-discovery h2").text).to eq("仲間の経験が見つかりました！")
-    expect(page.at_css('.guided-trial-progress [aria-current="step"]').text).to eq("② 整う")
+    expect(page.at_css('.guided-trial-progress [aria-current="step"]').text).to eq("② まとめる")
     expect(page.at_css(".guided-trial-list-intro h2")).to be_nil
 
     get team_records_path(trial), params: { q: "リング", kind: "open" }

@@ -2,15 +2,22 @@
 <% practice = @team.trial_sample("elephant") %>
 <% conversation_id = "guided-trial-conversation-#{outcome.record_id}" %>
 <div class="guided-trial-summary"
-     data-controller="trial-ring" data-trial-ring-key-value="<%= @team.id %>"
-     data-action="click->trial-ring#skipText keydown.esc->trial-ring#skip">
+     data-controller="trial-ring trial-narration"
+     data-trial-ring-key-value="<%= @team.id %>"
+     data-trial-narration-key-value="ring-intro/<%= @team.id %>" data-trial-narration-duration-value="1100"
+     data-action="click->trial-ring#skipText keydown.esc->trial-ring#skip trial-ring:opened->trial-narration#skip">
+  <div class="guided-trial-ring-intro">
+    <p data-trial-line="ring-intro"><strong>実は、この答え。</strong></p>
+    <p data-trial-line="ring-explanation">仲間のいろんな声をもとに、AIがわかりやすい文章に整えています。</p>
+    <p class="guided-trial-example-note">体験用の保存済み要約です。入力内容は外部AIに送信しません。</p>
+  </div>
   <details class="guided-trial-example" data-trial-ring-target="preview" data-action="toggle->trial-ring#previewChanged">
     <summary>
       <span><span aria-hidden="true">✨</span> この答え、どうやって整ったの？</span>
       <span class="guided-trial-expand">仲間のやりとりを見てみる</span>
       <span class="guided-trial-collapse">仲間のやりとりを閉じる</span>
     </summary>
-    <%= render "records/trial_progress", step: :polish %>
+    <%= render "records/trial_progress", step: :polish, terminology_explained: true %>
     <h3 id="<%= conversation_id %>" tabindex="-1" data-trial-ring-target="conversation">仲間3人の返信と相談者の対応メモ</h3>
     <ol class="record-replies guided-trial-sources" role="list">
       <% outcome.outcome_sources.preload(source_version: :entry).each_with_index do |source, index| %>
@@ -27,25 +34,21 @@
         </li>
       <% end %>
     </ol>
-    <p>仲間のやりとりが、次の人の答えに。<br>AIがお手伝いします✨</p>
-    <p class="guided-trial-example-note">体験用の保存済み要約です。入力内容は外部AIに送信しません。</p>
     <details class="guided-trial-arrangement" data-trial-ring-target="arrangement" data-action="toggle->trial-ring#arrangementChanged">
       <summary>
         <span class="guided-trial-arrange-start studio-action"><span aria-hidden="true">✨</span> AIでやりとりを整えてみる</span>
         <span class="guided-trial-arrange-state">✓ 整った記録を表示中<span class="guided-trial-arrange-close">要約を閉じる</span></span>
       </summary>
       <section class="guided-trial-arranged">
-        <h3 tabindex="-1" data-trial-ring-target="result"><span aria-hidden="true">✨</span> 仲間のやりとりが、ひとつの答えになりました！</h3>
-        <% if action_name == "index" && record_search_keyword == "リング" %>
-          <p>先ほどあなたが「リング」で見つけた答えは、こうして生まれました。</p>
-        <% end %>
-        <p class="consultation-body guided-trial-ring-result"><strong>【結果】</strong><%= result %></p>
+        <h3 tabindex="-1" data-trial-ring-target="result">【結果】</h3>
+        <p class="consultation-body guided-trial-ring-result"><%= result %></p>
         <% if supplement.present? %>
           <details class="record-supplements">
             <summary><span class="supplements-show">補足を見る</span><span class="supplements-hide">補足を閉じる</span></summary>
             <p>【補足】<%= supplement %></p>
           </details>
         <% end %>
+        <p class="guided-trial-arrange-definition"><strong>これが、ナレハブの『整う』です。</strong></p>
         <p class="guided-trial-evidence-key"><mark>印のある箇所</mark>は、整った記録に使われた言葉です。</p>
         <div class="guided-trial-compare-actions">
           <%= link_to "元のやりとりと見比べる", "##{conversation_id}", data: { action: "trial-ring#showConversation" } %>

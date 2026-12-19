@@ -23,6 +23,7 @@ export default class extends Controller {
 
     this.previewOpen = this.previewTarget.open
     if (this.previewOpen) {
+      this.dispatch("opened")
       this.frame = requestAnimationFrame(() => this.showIfNeeded(this.conversationTarget))
     } else {
       this.stop()

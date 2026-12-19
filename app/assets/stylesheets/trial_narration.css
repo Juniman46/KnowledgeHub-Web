@@ -1,24 +1,65 @@
+@property --trial-marker-color {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #ffebb0;
+}
+
 [data-trial-marker] {
-  background: linear-gradient(transparent 55%, #ffebb0 55%, #ffebb0 94%, transparent 94%) 0 0 / 100% 100% no-repeat;
+  --trial-marker-color: #ffebb0;
+  background: linear-gradient(transparent 55%, var(--trial-marker-color) 55%, var(--trial-marker-color) 94%, transparent 94%) 0 0 / 100% 100% no-repeat;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
+[data-trial-marker="yui"] { --trial-marker-color: #f5ecd0; }
 
 @media (prefers-reduced-motion: no-preference) {
   [data-trial-narration-state="waiting"] [data-trial-line] { opacity: 0; }
   [data-trial-narration-state="playing"] [data-trial-line] {
-    animation: trial-narration-enter .44s var(--trial-line-delay, .10s) ease-out both;
+    animation: trial-narration-enter var(--trial-line-duration, .44s) var(--trial-line-delay, .10s) ease-out both;
   }
   [data-trial-line="follow"] { --trial-line-delay: .24s; }
-  [data-trial-line="opening"] { --trial-line-delay: .16s; }
-  [data-trial-line="pause"] { --trial-line-delay: 1.08s; }
-  [data-trial-line="answer"] { --trial-line-delay: 1.87s; }
-  [data-trial-line="experience"] { --trial-line-delay: 2.96s; }
-  [data-trial-line="knowledge"] { --trial-line-delay: 3.27s; }
-  [data-trial-line="closing"] { --trial-line-delay: 4.45s; }
-  [data-trial-narration-state="playing"] [data-trial-marker] {
-    animation: trial-narration-highlight .50s 2.27s ease-out both;
+  [data-trial-line="ring-intro"] { --trial-line-delay: 0s; }
+  [data-trial-line="ring-explanation"] { --trial-line-delay: .60s; }
+
+  [data-trial-line="handoff-yui"] { --trial-line-delay: .32s; }
+  [data-trial-line="handoff-helped"] { --trial-line-delay: .93s; }
+  [data-trial-line="handoff-now"] { --trial-line-delay: 1.98s; }
+  [data-trial-line="handoff-your"] { --trial-line-delay: 3.02s; }
+  [data-trial-line="handoff-help"] { --trial-line-delay: 3.69s; }
+  [data-trial-line="handoff-days"] { --trial-line-delay: 4.88s; }
+  [data-trial-line="handoff-nao"] { --trial-line-delay: 5.43s; --trial-line-duration: .47s; }
+  .guided-trial-handoff--direct [data-trial-line="handoff-now"] { --trial-line-delay: .30s; }
+  .guided-trial-handoff--direct [data-trial-line="handoff-your"] { --trial-line-delay: 1.34s; }
+  .guided-trial-handoff--direct [data-trial-line="handoff-help"] { --trial-line-delay: 2.01s; }
+  .guided-trial-handoff--direct [data-trial-line="handoff-days"] { --trial-line-delay: 3.20s; }
+  .guided-trial-handoff--direct [data-trial-line="handoff-nao"] { --trial-line-delay: 3.75s; }
+
+  [data-trial-line="nao-speaker"] { --trial-line-delay: .37s; }
+  [data-trial-line="nao-reaction"] { --trial-line-delay: .57s; }
+  [data-trial-line="nao-thanks"] { --trial-line-delay: 1.14s; }
+  [data-trial-line="opening"] { --trial-line-delay: 2s; }
+  [data-trial-line="opening-helped"] { --trial-line-delay: 2.40s; }
+  [data-trial-line="pause"] { --trial-line-delay: 3.68s; }
+  [data-trial-line="answer"] { --trial-line-delay: 4.60s; }
+  [data-trial-line="experience"] { --trial-line-delay: 6.10s; }
+  [data-trial-line="accumulate"] { --trial-line-delay: 6.78s; }
+  /* The final line settles at 7.90s, leaving a full 1.10s before the title. */
+  [data-trial-line="knowledge"] { --trial-line-delay: 7.43s; --trial-line-duration: .47s; }
+  [data-trial-narration-state="playing"] [data-trial-line="closing"] {
+    animation: trial-narration-finale .60s 9s ease-out both;
   }
+  [data-trial-narration-state="playing"] .guided-trial-finale > .icon-sparkles {
+    animation: trial-narration-sparkle .60s 9s ease-out both;
+  }
+  [data-trial-narration-state="playing"] [data-trial-marker] {
+    animation: trial-narration-highlight .50s var(--trial-marker-delay) ease-out both;
+  }
+  [data-trial-narration-state="playing"] [data-trial-marker="yui"] {
+    animation: trial-narration-highlight .50s .67s ease-out both, trial-narration-soften .40s 3.39s ease-out both;
+  }
+  [data-trial-marker="your-record"] { --trial-marker-delay: 3.39s; }
+  .guided-trial-handoff--direct [data-trial-marker="your-record"] { --trial-marker-delay: 1.71s; }
+  [data-trial-marker="next-answer"] { --trial-marker-delay: 5.04s; }
 }
 
 @keyframes trial-narration-enter {
@@ -29,4 +70,21 @@
 @keyframes trial-narration-highlight {
   from { background-size: 0 100%; }
   to { background-size: 100% 100%; }
+}
+
+@keyframes trial-narration-soften {
+  from { --trial-marker-color: #ffebb0; }
+  to { --trial-marker-color: #f5ecd0; }
+}
+
+@keyframes trial-narration-finale {
+  0% { opacity: 0; transform: scale(.95); }
+  56% { opacity: 1; transform: scale(1.02); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes trial-narration-sparkle {
+  0% { opacity: 0; }
+  48% { opacity: 1; }
+  100% { opacity: .75; }
 }

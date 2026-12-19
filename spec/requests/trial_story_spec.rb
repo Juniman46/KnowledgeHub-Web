@@ -12,11 +12,9 @@ RSpec.describe "体験で会話を読み、相談者として経験を残す", t
   end
 
   it "一覧と詳細で即答と、原文から順番に開く比較を提供する" do
-    rings
-    locations = { team_records_path(trial, q: "リング") => true, team_record_path(trial, rings, q: "リング") => false }
-    locations.each do |path, from_search|
+    [ team_records_path(trial, q: "リング"), team_record_path(trial, rings, q: "リング") ].each do |path|
       expect { get path }.not_to change(RecordEntry, :count)
-      expect(response.body).to include("青いテープの2個は隣のクラス専用です。")
+      expect(response.body).to include("青いテープの2個は隣のクラス専用です。", "残りの6個と受付の予備1個で、7個そろいました。")
       comparison = page.at_css(".guided-trial-example")
       expect(comparison["open"]).to be_nil
       expect(comparison.css(".guided-trial-sources strong").map(&:text)).to eq(%w[ミナ Candy ナオ ユイ])
@@ -25,10 +23,27 @@ RSpec.describe "体験で会話を読み、相談者として経験を残す", t
       expect(comparison.text).not_to include("第1版")
       arrangement = comparison.at_css(".guided-trial-arrangement")
       expect(arrangement["open"]).to be_nil
-      expect(arrangement.text).to include("ひとつの答えになりました", "整った記録に使われた言葉です")
-      expect(arrangement.text.include?("先ほどあなたが「リング」で見つけた答え")).to eq(from_search)
+      expect(arrangement.at_css("h3").text).to eq("【結果】")
+      expect(arrangement.text).to include("整った記録に使われた言葉です")
       expect(arrangement.at_css(".guided-trial-compare-actions a").text).to eq("元のやりとりと見比べる")
       expect(arrangement.at_css(".record-supplements")["open"]).to be_nil
+    end
+  end
+
+  it "一覧と直接開いた詳細で答えを説明し、比較のあとに『整う』と呼ぶ" do
+    [ team_records_path(trial, q: "リング"), team_record_path(trial, rings) ].each do |path|
+      get path
+      summary = page.at_css(".guided-trial-summary")
+      intro = summary.at_css(".guided-trial-ring-intro")
+      expect(intro.next_element).to eq(summary.at_css(".guided-trial-example"))
+      copy = [ "実は、この答え。", "仲間のいろんな声をもとに、AIがわかりやすい文章に整えています。" ]
+      note = "体験用の保存済み要約です。入力内容は外部AIに送信しません。"
+      expect(intro.css("[data-trial-line]").map(&:text)).to eq(copy)
+      expect(summary.css(".guided-trial-example-note").map(&:text)).to eq([ note ])
+      expect(summary.at_css('[aria-current="step"]').text).to eq("② 整う")
+      definition = summary.at_css(".record-supplements").next_element
+      expect(definition.text).to eq("これが、ナレハブの『整う』です。")
+      expect(summary.text).not_to include("先ほどあなたが", "AIがお手伝いします")
     end
   end
 
@@ -51,7 +66,8 @@ RSpec.describe "体験で会話を読み、相談者として経験を残す", t
     get link["href"]
     complete_practice("ミナさんの声かけで、こしのへんかに気づいてもらえました。")
     expect(page.css("[role='status'] h2").map(&:text)).to contain_exactly("✨ あなたの経験が、チームの知識になりました！")
-    expect(response.body).to include("ユイさんの記録があなたを助けました", "あなたの体験記録", "こしのへんか")
+    expect(response.body).to include("あなたの体験記録", "こしのへんか")
+    expect(page.at_css(".guided-trial-story-lines").text).to eq("さっきは、ユイさんの記録があなたを助けました。")
     expect(response.body).not_to include("対応結果を記録し、相談を完結しました。")
     expect(page.at_css(".record-outcome .record-helpful")).to be_nil
     actions = page.at_css(".guided-trial-practice-options")
@@ -60,13 +76,14 @@ RSpec.describe "体験で会話を読み、相談者として経験を残す", t
 
     get team_record_path(trial, practice)
     expect(response.body).not_to include("あなたの経験が、チームの知識になりました！")
-    expect(response.body).to include("あなたが残した結果", "ユイさんの記録があなたを助けました")
+    expect(response.body).to include("あなたが残した結果")
+    expect(page.at_css(".guided-trial-story-lines").text).to eq("さっきは、ユイさんの記録があなたを助けました。")
   end
 
   it "練習へ直接移動した場合は比較を読んだことにせず、保存エラーなら追加欄を隠さない" do
     get new_team_record_outcome_path(trial, practice)
     complete_practice("直接来て読みました。")
-    expect(response.body).not_to include("ユイさんの記録があなたを助けました")
+    expect(page.at_css('[data-trial-line="handoff-yui"]')).to be_nil
     addendum_form = page.at_css(".guided-trial-practice-options .record-addenda form")
     key = addendum_form.at_css("input[name='addendum[submission_key]']")["value"]
     post addendum_form["action"], params: { addendum: { body: "　", submission_key: key } }

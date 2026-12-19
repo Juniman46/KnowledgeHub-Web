@@ -50,6 +50,8 @@
 
 
 .studio-shell:has(.guided-trial-badge) { background: var(--paper); }
+.studio-header:has(.guided-trial-badge) { flex-wrap: wrap; }
+.studio-header:has(.guided-trial-badge) .studio-logo { max-inline-size: 100%; }
 .studio-shell:has(.guided-trial-badge) > .studio-header::before {
   background: #faf6e9;
   mask-image: none;
