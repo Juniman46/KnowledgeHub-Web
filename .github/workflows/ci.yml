@@ -57,6 +57,7 @@ jobs:
           python spec/ui/consultation_photo.py
           python spec/ui/password_visibility.py
           python spec/ui/record_search.py
+          python spec/ui/trial_studio.py
   rubocop:
     name: RuboCop
     runs-on: ubuntu-latest

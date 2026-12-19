@@ -4,6 +4,7 @@ class RecordsController < TeamAccessController
   def index
     @category_id = record_list_options[:category_id]
     @records = order_records(list_records)
+    @team_has_records = @records.present? || (filtered_list? && @team.records.exists?)
     @list_summaries = RecordListSummary.for_records(@records)
     @helpful = HelpfulReactionSummary.new(@records.map(&:id), @membership)
   end
@@ -59,6 +60,10 @@ class RecordsController < TeamAccessController
   def entry_fields(scope)
     fields = params[scope]
     fields.is_a?(ActionController::Parameters) ? fields.permit(:body, :submission_key) : {}
+  end
+
+  def filtered_list?
+    @category_id.present? || record_list_options[:q].present?
   end
 
   def list_records

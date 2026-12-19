@@ -1,0 +1,22 @@
+<article class="trial-card" data-id="<%= item[:id] %>" data-kind="<%= item[:category] %>">
+  <%= render "trial_studios/meta", item: item %>
+  <h3><button type="button" class="trial-title" data-action="trial-studio#read"><%= item[:title] %></button></h3>
+  <div class="trial-excerpt">
+    <%= render "trial_studios/photo", item: item if item[:photo] %>
+    <p><%= item[:result] || item[:body] %></p>
+  </div>
+  <%= render "trial_studios/supplements", item: item if item[:supplements] %>
+  <div class="trial-by">
+    <strong><%= item[:name] %></strong>
+    <%= render "trial_studios/reaction", item: item, likes: item[:likes], key: item[:id] if item[:likes] %>
+    <button type="button" data-action="trial-studio#read" aria-label="やり取りを読む">
+      <%= studio_icon(:message) %> <%= (item[:comments] || item[:replies]).to_a.size %>
+    </button>
+  </div>
+  <% if item[:comments] %>
+    <details>
+      <summary><%= item[:result] ? "追記" : "コメント" %> <%= item[:comments].size %>件</summary>
+      <%= render "trial_studios/thread", item: item, messages: item[:comments] %>
+    </details>
+  <% end %>
+</article>

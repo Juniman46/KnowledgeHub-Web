@@ -4,6 +4,7 @@
   <section data-consultation-photo-target="editor">
     <h1 class="studio-heading"><%= studio_icon(:message) %>みんなに聞く</h1>
     <p class="composer-lead">困ったことをチームに相談しよう。</p>
+    <%= render "shared/trial_studio", origin: :ask %>
     <% if @form.errors.any? %>
       <div role="alert">
         <p>入力内容を確認してください。</p>
