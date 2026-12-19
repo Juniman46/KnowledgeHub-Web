@@ -9,7 +9,13 @@
     </figure>
   <% end %>
 </article>
-<p class="composer-notice"><%= studio_icon(:users) %><%= @team.name %>のメンバー全員に共有されます。</p>
+<p class="composer-notice">
+  <% if @team.trial? %>
+    <%= studio_icon(:shield) %>体験チームであなただけに表示されます。架空のメンバーから新しい返信は届きません。
+  <% else %>
+    <%= studio_icon(:users) %><%= @team.name %>のメンバー全員に共有されます。
+  <% end %>
+</p>
 <%= form_with url: consult_team_records_path(@team, record_list_options),
               id: "consultation-post", multipart: photo, data: { turbo: !photo } do |f| %>
   <%= f.hidden_field :confirmation, value: confirmation, data: { consultation_photo_target: "token" } %>

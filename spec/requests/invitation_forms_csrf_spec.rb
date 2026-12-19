@@ -65,6 +65,18 @@ RSpec.describe "招待フォームの送信元とCSRF保護", type: :request do
     expect { submit(form, extra: fields) }.to change(Team, :count).by(1)
   end
 
+  it "本人専用の体験チームを作るPOSTも同一オリジンとトークンを確認する" do
+    %w[設備・備品 お客様対応].each { |name| Category.find_or_create_by!(team_id: nil, name: name) }
+    login(guest)
+    expect_form_policy
+    form = page.at_css("form[action='#{personal_trial_path}']")
+    expect { submit(form, origin: "null") }.not_to change(Team, :count)
+    expect(response).to have_http_status(:unprocessable_content)
+    expect { submit(form, extra: { authenticity_token: "invalid" }) }.not_to change(Team, :count)
+    expect(response).to have_http_status(:unprocessable_content)
+    expect { submit(form) }.to change(Team, :count).by(1)
+  end
+
   def page
     Nokogiri::HTML(response.body)
   end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_080000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_222000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -233,6 +233,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_080000) do
     t.text "name", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "trial_owner_id"
+    t.datetime "trial_completed_at"
+    t.index ["trial_owner_id"], name: "index_teams_on_trial_owner_id", unique: true
   end
 
   create_table "text_polisher_daily_quotas", primary_key: ["quota_date", "scope", "subject_id"], force: :cascade do |t|
@@ -284,5 +287,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_080000) do
   add_foreign_key "records", "teams"
   add_foreign_key "team_invitations", "memberships", column: "issuer_id"
   add_foreign_key "team_invitations", "teams"
+  add_foreign_key "teams", "users", column: "trial_owner_id"
   add_foreign_key "users", "team_invitations", column: "registration_invitation_id", on_delete: :nullify
 end

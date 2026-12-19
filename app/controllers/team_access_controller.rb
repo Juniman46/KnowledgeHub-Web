@@ -10,15 +10,23 @@ class TeamAccessController < ApplicationController
     @record_list_options ||= {
       category_id: selected_list_category_id,
       q: search_keyword,
+      kind: selected_record_kind,
       sort: ("title" if params[:sort] == "title")
     }.compact
   end
 
   def search_keyword
-    term = params[:q]
+    cleaned_search_keyword(params[:q])
+  end
+
+  def cleaned_search_keyword(term)
     return unless term.is_a?(String) && !term.include?("\0")
 
     term.gsub(/\A[[:space:]]+|[[:space:]]+\z/, "").presence
+  end
+
+  def selected_record_kind
+    params[:kind] if @team.trial? && %w[open completed shared].include?(params[:kind])
   end
 
   def list_categories
@@ -41,5 +49,6 @@ class TeamAccessController < ApplicationController
     return head :not_found unless @membership
 
     @team = @membership.team
+    head :not_found if @team.trial? && @team.trial_owner_id != current_user.id
   end
 end

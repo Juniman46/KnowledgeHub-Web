@@ -13,7 +13,7 @@ class SessionsController < ApplicationController
     @email = credentials[:email].to_s
     user = authenticate_user(credentials[:password].to_s)
 
-    if user&.email_verified_at?
+    if user&.email_verified_at? && !user.studio_sample?
       sign_in(user)
     else
       flash.now[:alert] = "ログインできませんでした。入力内容とメール認証の状況を確認してください。"

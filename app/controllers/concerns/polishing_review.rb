@@ -1,6 +1,10 @@
 module PolishingReview
   private
 
+  def require_polishable_team
+    head :not_found if @team.trial?
+  end
+
   def render_questions(status: :ok)
     @review_token ||= @review.sign(review_context)
     @answers ||= {}

@@ -1,0 +1,29 @@
+<% form_body = capture do %>
+  <% data = { turbo: false } %>
+  <% if trial_practice? %>
+    <% data.merge!(controller: "trial-answer", trial_answer_key_value: "trial-answer/#{@membership.id}/#{@record.id}",
+                   trial_answer_example_value: TrialSamples.practice(:example_answer), trial_answer_restore_value: !flash[:alert]) %>
+  <% end %>
+  <%= form_with scope: :outcome, url: team_record_outcome_path(@team, @record, trial_outcome_options), data: data do |f| %>
+    <%= f.hidden_field :reply_review, value: @reply_review %>
+    <%= render "records/consultation_updates", replies: @review_replies || @replies %>
+    <% if flash[:alert] %><p id="outcome-error" role="alert"><%= flash[:alert] %></p><% end %>
+    <%= f.label :body, "対応結果" %>
+    <%= f.text_area :body, value: @body, rows: 5, required: true, aria: { describedby: ["outcome-hint", ("outcome-error" if flash[:alert])].compact.join(" ") },
+                    data: ({ trial_answer_target: "input", action: "input->trial-answer#remember" } if trial_practice?) %>
+    <p id="outcome-hint" class="completion-tip">試したことと、その結果を一言で。体験で記録した結果は、あなただけに見えます。</p>
+    <% if trial_practice? %>
+      <%= button_tag "入力例を使う", type: "button", class: "studio-action studio-action--outline", disabled: !@body.to_s.empty?,
+                     data: { trial_answer_target: "button", action: "trial-answer#fill" } %>
+    <% end %>
+    <%= f.submit "結果を記録して完結する", class: "studio-action" %>
+  <% end %>
+<% end %>
+<% if collapsible %>
+  <%= tag.details class: "completion-manual guided-trial-manual", open: flash[:alert].present? do %>
+    <summary>自分で解決したときは結果を記録する</summary>
+    <%= form_body %>
+  <% end %>
+<% else %>
+  <%= form_body %>
+<% end %>

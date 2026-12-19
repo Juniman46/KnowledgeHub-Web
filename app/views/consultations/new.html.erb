@@ -4,7 +4,11 @@
   <section data-consultation-photo-target="editor">
     <h1 class="studio-heading"><%= studio_icon(:message) %>みんなに聞く</h1>
     <p class="composer-lead">困ったことをチームに相談しよう。</p>
-    <%= render "shared/trial_studio", origin: :ask %>
+    <% if @team.trial? %>
+      <p class="composer-notice">投稿や返信は、あなただけに見えます。架空のメンバーから新しい返信は届きません。</p>
+    <% else %>
+      <%= render "shared/trial_studio", origin: :ask %>
+    <% end %>
     <% if @form.errors.any? %>
       <div role="alert">
         <p>入力内容を確認してください。</p>
@@ -53,7 +57,7 @@
             </div>
           </div>
         </div>
-        <p class="composer-notice"><%= studio_icon(:shield) %>本文や写真に個人情報やパスワードを含めないでください。チーム全員に共有されます。</p>
+        <p class="composer-notice"><%= studio_icon(:shield) %>本文や写真に個人情報やパスワードを含めないでください。<%= "チーム全員に共有されます。" unless @team.trial? %></p>
         <p role="alert" hidden data-consultation-photo-target="error"></p>
         <div class="composer-forward">
           <%= f.submit "投稿内容を確認", class: "studio-action", data: { consultation_photo_target: "confirmButton" } %>

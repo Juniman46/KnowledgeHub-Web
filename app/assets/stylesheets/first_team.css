@@ -16,6 +16,7 @@
 .first-team-option p { margin: 0 0 1rem; }
 .first-team-option > .studio-action, .first-team-option > .button_to { margin-top: auto; }
 .first-team-option button { width: 100%; }
+.first-team-option small { display: block; margin-top: .55rem; text-align: center; }
 .first-team-field { display: grid; gap: .4rem; margin-block: 1.1rem; }
 .first-team-field input {
   width: 100%;

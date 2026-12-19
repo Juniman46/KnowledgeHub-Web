@@ -12,5 +12,12 @@
     <p>届いた招待を確認して、仲間に加わります。</p>
     <%= link_to "既存のチームに参加する", account_path(code: 1), class: "studio-action" %>
   </section>
+  <section class="first-team-option">
+    <%= image_tag "studio-reformer.jpg", alt: "" %>
+    <h3>ひとりで試してみたい</h3>
+    <p>仲間とのやりとりや、AIで知識が整う体験ができます。</p>
+    <%= button_to "まずは体験してみる", personal_trial_path, params: { user_id: @user.id }, class: "studio-action" %>
+    <small>あとからチームの作成・参加もできます。</small>
+  </section>
 </div>
 <p><%= link_to "招待がまだ届いていない方へ", account_path(code: 1) %></p>

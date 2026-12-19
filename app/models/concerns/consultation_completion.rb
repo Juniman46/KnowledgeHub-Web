@@ -46,6 +46,8 @@ module ConsultationCompletion
     proposal&.capture!(entry)
     self.additional_categories = selection.categories
     update!(status: "completed")
+    Team.where(id: team_id, trial_owner_id: membership.user_id, trial_completed_at: nil)
+        .update_all(trial_completed_at: entry.published_at)
     :completed
   end
 

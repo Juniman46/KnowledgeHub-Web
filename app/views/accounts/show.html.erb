@@ -75,5 +75,8 @@
       <p>代表者から届いた招待リンクを、このブラウザで開いてください。招待用IDを送る必要はありません。</p>
     </details>
   <% end %>
+  <% if !@choosing_team && @user.trial_team %>
+    <%= button_to "体験チームを再開する", personal_trial_path, params: { user_id: @user.id }, class: "studio-action studio-action--outline" %>
+  <% end %>
   <%= button_to "ログアウト", session_path, method: :delete, class: "invite-quiet" %>
 </main>

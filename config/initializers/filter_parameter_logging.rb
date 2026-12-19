@@ -8,3 +8,4 @@ Rails.application.config.filter_parameters += %i[
   confirmation direct_share.body outcome.body proposed_texts proposal_body authorization invite_code
   result_text result_input proposed_result answers supplements
 ]
+Rails.application.config.filter_parameters << /\Aq\z/

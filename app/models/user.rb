@@ -1,5 +1,6 @@
 class User < ApplicationRecord
   MINIMUM_PASSWORD_LENGTH = 15
+  SAMPLE_EMAIL_DOMAIN = "studio-sample.invalid".freeze
 
   has_secure_password reset_token: false
   belongs_to :registration_invitation, class_name: "TeamInvitation", optional: true
@@ -7,6 +8,9 @@ class User < ApplicationRecord
   has_many :memberships
   has_many :active_teams, -> { merge(Membership.active) }, through: :memberships, source: :team
   has_many :login_sessions, dependent: :delete_all
+  has_one :trial_team, class_name: "Team", foreign_key: :trial_owner_id, inverse_of: :trial_owner
+
+  scope :human, -> { where.not("users.email LIKE ?", "%@#{SAMPLE_EMAIL_DOMAIN}") }
 
   normalizes :display_name, with: lambda(&:strip)
   normalizes :email, with: ->(address) { address.strip.downcase }
@@ -17,7 +21,11 @@ class User < ApplicationRecord
   validates :password, length: { minimum: MINIMUM_PASSWORD_LENGTH }, allow_nil: true
 
   def normal_teams
-    active_teams
+    active_teams.merge(Team.normal)
+  end
+
+  def studio_sample?
+    email.to_s.end_with?("@#{SAMPLE_EMAIL_DOMAIN}")
   end
 
   def available_personal_invitations
@@ -25,7 +33,7 @@ class User < ApplicationRecord
   end
 
   def can_start_team?
-    email_verified_at? && !normal_teams.exists? && !available_personal_invitations.exists?
+    email_verified_at? && !studio_sample? && !normal_teams.exists? && !available_personal_invitations.exists?
   end
 
   def self.password_reset_delivery(email)

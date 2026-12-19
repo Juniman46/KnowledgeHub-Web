@@ -5,7 +5,7 @@ class RepresentativeAccessController < TeamAccessController
   private
 
   def require_representative
-    head :not_found unless @membership.role == "representative"
+    head :not_found if @team.trial? || @membership.role != "representative"
   end
 
   def pending_invitations
