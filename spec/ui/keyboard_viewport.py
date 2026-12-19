@@ -11,21 +11,23 @@ ORIGIN = "http://127.0.0.1:3000"
 NORMAL_TEAM = "モバイル入力の確認用チーム"
 COMPLETED = "動作確認用の完結相談"
 SHARE = "動作確認用の共有"
+OPEN = "動作確認用の返信がある相談"
+REPLY_TARGET = "動作確認用の返信先"
 MOCK_VIEWPORT = """
 (() => {
   const viewport = new EventTarget();
   let dimensions;
   Object.defineProperties(viewport, {
     height: {get: () => dimensions?.height ?? window.innerHeight},
-    width: {get: () => window.innerWidth},
+    width: {get: () => window.innerWidth / viewport.scale},
     offsetTop: {get: () => dimensions?.top ?? 0},
     offsetLeft: {get: () => 0},
     pageTop: {get: () => window.scrollY + viewport.offsetTop},
-    scale: {get: () => 1}
+    scale: {get: () => dimensions?.scale ?? 1}
   });
   Object.defineProperty(window, "visualViewport", {value: viewport});
-  window.setKeyboardViewport = (height, top = 0) => {
-    dimensions = height ? {height, top} : null;
+  window.setKeyboardViewport = (height, top = 0, scale = 1) => {
+    dimensions = height ? {height, top, scale} : null;
     viewport.dispatchEvent(new Event("resize"));
     if (top > 0) viewport.dispatchEvent(new Event("scroll"));
   };
@@ -50,8 +52,17 @@ Team.transaction do
   ordinary = account.call("BROWSER_EMAIL")
   team = Team.create!(name: ENV.fetch("BROWSER_TEAM"))
   member = team.memberships.create!(user: ordinary, role: "member", joined_at: Time.current, welcome_seen_at: Time.current)
-  Category.find_or_create_by!(name: "設備・備品", team_id: nil)
+  category = Category.find_or_create_by!(name: "設備・備品", team_id: nil)
   Category.find_or_create_by!(name: "お客様対応", team_id: nil)
+  peer = User.create!(display_name: "入力テスターの同僚", email: ordinary.email.sub("@", "-peer@"),
+                      password: ENV.fetch("BROWSER_PASSWORD"), email_verified_at: Time.current)
+  colleague = team.memberships.create!(user: peer, role: "member", joined_at: Time.current,
+                                       welcome_seen_at: Time.current)
+  open = ConsultationForm.new(category_id: category.id, title: ENV.fetch("BROWSER_OPEN"),
+                              body: "点検時の対応手順を確認します。", submission_key: SecureRandom.uuid).save!(member)
+  RecordEntry.publish!(record: open, membership: colleague, kind: "reply", body: "受付のチェック表を参照してください。")
+  ConsultationForm.new(category_id: category.id, title: ENV.fetch("BROWSER_REPLY_TARGET"),
+                       body: "点検箇所について教えてください。", submission_key: SecureRandom.uuid).save!(colleague)
   { consultation: ENV.fetch("BROWSER_CONSULTATION"), direct_share: ENV.fetch("BROWSER_SHARE") }.each do |origin, title|
     record = team.records.create!(opened_by_membership: member, title: title, origin: origin, status: "completed")
     RecordEntry.publish!(record: record, membership: member, kind: "original",
@@ -64,15 +75,28 @@ end
         text=True,
         check=True,
         env=dict(os.environ, BROWSER_EMAIL=ordinary, BROWSER_TRIAL_EMAIL=trial, BROWSER_PASSWORD=password,
-                 BROWSER_TEAM=NORMAL_TEAM, BROWSER_CONSULTATION=COMPLETED, BROWSER_SHARE=SHARE),
+                 BROWSER_TEAM=NORMAL_TEAM, BROWSER_CONSULTATION=COMPLETED, BROWSER_SHARE=SHARE,
+                 BROWSER_OPEN=OPEN, BROWSER_REPLY_TARGET=REPLY_TARGET),
     )
     return ordinary, trial, password
 
 
-def sign_in(page, email, password):
+def sign_in(page, email, password, check_keyboard=False):
     page.goto(ORIGIN + "/session/new")
     page.get_by_label("メールアドレス", exact=True).fill(email)
-    page.get_by_label("パスワード", exact=True).fill(password)
+    password_input = page.get_by_label("パスワード", exact=True)
+    password_input.fill(password)
+    if check_keyboard:
+        page.evaluate("setKeyboardViewport(210, 45)")
+        visible_between_keyboard(page, "#password")
+        for action, input_type in (("表示", "text"), ("隠す", "password")):
+            toggle = page.get_by_role("button", name=f"パスワードを{action}", exact=True)
+            scroll_to_action(page, toggle)
+            expect(password_input).to_have_attribute("type", input_type)
+            assert password_input.input_value() == password, "Password value changed during the visibility toggle"
+            password_input.focus()
+            visible_between_keyboard(page, "#password")
+        page.evaluate("setKeyboardViewport()")
     page.get_by_role("button", name="ログイン", exact=True).click()
     expect(page.get_by_role("button", name="ログアウト", exact=True)).to_be_visible()
 
@@ -262,6 +286,122 @@ def check_composer_rotation(page):
     expect(page.get_by_role("searchbox", name="キーワード", exact=True)).to_be_visible()
 
 
+def keyboard_spacing(page):
+    return page.evaluate('document.body.style.getPropertyValue("--keyboard-bottom-space")')
+
+
+def check_zoomed_composer(page):
+    page.get_by_role("link", name="みんなに聞く", exact=True).click()
+    title = page.get_by_label("一覧の表題", exact=True)
+    body = page.get_by_label("相談文", exact=True)
+    title.focus()
+    before_zoom = page.evaluate("scrollY")
+    page.evaluate("setKeyboardViewport(innerHeight / 2, 25, 2)")
+    frame(page)
+    assert keyboard_spacing(page) == ""
+    assert page.evaluate("scrollY") == before_zoom
+
+    page.evaluate("setKeyboardViewport(240, 55, 2)")
+    page.wait_for_function('document.body.style.getPropertyValue("--keyboard-bottom-space") !== ""')
+    visible_between_keyboard(page, "#consultation_title")
+    title.fill("拡大したまま書く表題")
+    title.press("Tab")
+    expect(body).to_be_focused()
+    body.fill("拡大したまま本文を入力しました。")
+    visible_between_keyboard(page, "#consultation_body")
+    assert page.evaluate("visualViewport.scale") == 2
+
+    page.evaluate("setKeyboardViewport(innerHeight / 2, 25, 2)")
+    page.wait_for_function('document.body.style.getPropertyValue("--keyboard-bottom-space") === ""')
+    expect(body).to_have_value("拡大したまま本文を入力しました。")
+    assert page.evaluate("visualViewport.scale") == 2
+    page.evaluate("setKeyboardViewport()")
+    page.get_by_role("link", name="チームの記録に戻る", exact=True).click()
+    expect(page.get_by_role("searchbox", name="キーワード", exact=True)).to_be_visible()
+
+
+def check_conditional_editors(page):
+    page.get_by_role("link", name=OPEN, exact=True).click()
+    page.get_by_role("link", name="対応メモを書く・下書きを開く", exact=True).click()
+    memo = page.get_by_label("対応メモ", exact=True)
+    memo.focus()
+    page.evaluate("setKeyboardViewport(245, 60)")
+    memo.fill("点検時に試す対処を書き留めます。")
+    visible_between_keyboard(page, "#progress_note_body")
+    page.evaluate("setKeyboardViewport()")
+    page.get_by_role("link", name="相談に戻る", exact=True).click()
+
+    page.get_by_role("link", name="対応結果を記録する", exact=True).click()
+    toggle = page.get_by_text("手入力で記録する", exact=True)
+    outcome = page.get_by_label("対応結果", exact=True)
+    expect(outcome).to_be_hidden()
+    toggle.click()
+    outcome.focus()
+    page.evaluate("setKeyboardViewport(240, 50)")
+    draft = "\n".join(f"点検した項目 {index:02}" for index in range(24))
+    outcome.fill(draft)
+    check_tall_editor(page, outcome, draft.index("点検した項目 16"))
+
+    toggle.evaluate("element => element.parentElement.open = false")
+    expect(outcome).to_be_hidden()
+    page.wait_for_function('document.body.style.getPropertyValue("--keyboard-bottom-space") === ""')
+    toggle.click()
+    expect(outcome).to_have_value(draft)
+    outcome.focus()
+    visible_between_keyboard(page, "#outcome_body")
+
+    outcome.fill("　 ")
+    scroll_to_action(page, page.get_by_role("button", name="対応結果を確定して相談を完結する", exact=True),
+                     keyboard_closes=True)
+    expect(page.locator("#outcome-error")).to_have_text("対応結果を入力してください。")
+    expect(outcome).to_be_visible()
+    expect(outcome).to_have_value("　 ")
+    outcome.focus()
+    page.evaluate("setKeyboardViewport(220, 45)")
+    visible_between_keyboard(page, "#outcome_body")
+    outcome.fill(draft)
+    scroll_to_action(page, page.get_by_role("button", name="対応結果を確定して相談を完結する", exact=True),
+                     keyboard_closes=True)
+    expect(page.get_by_role("heading", name="対応結果", exact=True)).to_be_visible()
+    expect(page.get_by_text("点検した項目 23", exact=False)).to_be_visible()
+    page.get_by_role("link", name="チームの記録に戻る", exact=True).click()
+    expect(page.get_by_role("searchbox", name="キーワード", exact=True)).to_be_visible()
+
+
+def check_reply_correction(page):
+    page.get_by_role("link", name=REPLY_TARGET, exact=True).click()
+    reply = page.get_by_label("返信の本文", exact=True)
+    reply.fill("　 ")
+    page.evaluate("setKeyboardViewport(240, 50)")
+    visible_between_keyboard(page, "#reply_body")
+    send = page.get_by_role("button", name="返信する", exact=True)
+    scroll_to_action(page, send, keyboard_closes=True)
+    expect(page.locator("#reply-error")).to_have_text("返信の本文を入力してください。")
+    expect(reply).to_have_value("　 ")
+
+    initial_reply = "チェック表の二番目を確認してください。"
+    reply.fill(initial_reply)
+    page.evaluate("setKeyboardViewport(200, 55)")
+    visible_between_keyboard(page, "#reply_body")
+    scroll_to_action(page, send, keyboard_closes=True)
+
+    item = page.get_by_role("listitem").filter(has=page.get_by_text(initial_reply, exact=True))
+    item.get_by_role("link", name="この投稿を訂正する", exact=True).click()
+    correction = page.get_by_label("訂正後の本文", exact=True)
+    expect(correction).to_have_value(initial_reply)
+    correction.focus()
+    page.evaluate("setKeyboardViewport(235, 40)")
+    visible_between_keyboard(page, "#correction_body")
+    corrected_reply = "チェック表の三番目を確認してください。"
+    correction.fill(corrected_reply)
+    visible_between_keyboard(page, "#correction_body")
+    scroll_to_action(page, page.get_by_role("button", name="訂正を保存する", exact=True), keyboard_closes=True)
+    expect(page.get_by_role("status")).to_have_text("訂正を保存しました。")
+    expect(page.get_by_text(corrected_reply, exact=True)).to_be_visible()
+    page.get_by_role("link", name="チームの記録に戻る", exact=True).click()
+    expect(page.get_by_role("searchbox", name="キーワード", exact=True)).to_be_visible()
+
+
 def check_sample_dialog(page):
     page.goto(ORIGIN + "/account")
     page.locator('button[data-action~="trial-studio#open"]').click()
@@ -288,6 +428,22 @@ def check_sample_dialog(page):
     dialog.locator('button[data-action~="trial-studio#close"]').click()
     expect(dialog).to_be_hidden()
     page.evaluate("setKeyboardViewport()")
+
+    page.locator('button[data-action~="trial-studio#open"]').click()
+    field.focus()
+    page.evaluate("setKeyboardViewport(innerHeight / 2, 25, 2)")
+    frame(page)
+    assert dialog.get_attribute("data-keyboard-dialog") is None
+    page.evaluate("setKeyboardViewport(200, 35, 2)")
+    page.wait_for_function("document.querySelector('.trial-window').hasAttribute('data-keyboard-dialog')")
+    visible_between_keyboard(page, ".trial-window input[type=search]")
+    assert page.evaluate("document.scrollingElement.scrollTop") == height
+    page.evaluate("setKeyboardViewport(innerHeight / 2, 25, 2)")
+    page.wait_for_function("!document.querySelector('.trial-window').hasAttribute('data-keyboard-dialog')")
+    assert page.evaluate("visualViewport.scale") == 2
+    page.evaluate("setKeyboardViewport()")
+    dialog.locator('button[data-action~="trial-studio#close"]').click()
+    expect(dialog).to_be_hidden()
 
 
 def open_trial(page):
@@ -322,13 +478,16 @@ if __name__ == "__main__":
                 page = browser.new_page(viewport={"width": width, "height": 768},
                                         is_mobile=emulated, has_touch=emulated)
                 page.add_init_script(MOCK_VIEWPORT)
-                sign_in(page, ordinary, password)
+                sign_in(page, ordinary, password, check_keyboard=width == 390)
                 page.get_by_role("link", name=NORMAL_TEAM, exact=True).click()
                 if emulated:
                     check_addendum(page, COMPLETED)
                     check_addendum(page, SHARE, comment=True)
                 if width == 390:
                     check_composer_rotation(page)
+                    check_zoomed_composer(page)
+                    check_conditional_editors(page)
+                    check_reply_correction(page)
                 check_search(page, emulated)
                 if width == 390:
                     check_sample_dialog(page)

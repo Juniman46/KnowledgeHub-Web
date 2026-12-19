@@ -123,7 +123,9 @@ export default class extends Controller {
   keepEditorVisible() {
     const layoutHeight = document.documentElement.clientHeight
     const { height, offsetTop, scale } = this.viewport
-    if (scale !== 1 || height >= layoutHeight) {
+    // Pinch zoom reduces the visible height by the scale even without a keyboard.
+    const unobstructedHeight = layoutHeight / scale
+    if (height >= unobstructedHeight - 1) {
       if (!this.actionTap) this.clearSpace()
       return
     }
