@@ -40,7 +40,7 @@ class HelpfulReactionsController < TeamAccessController
   end
 
   def render_list_reactions
-    @entries = @record.record_entries.where(kind: HelpfulReaction::TARGET_KINDS).select(:id)
+    @entries = @record.record_entries.where(kind: HelpfulReaction::TARGET_KINDS).select(:id, :kind)
     @helpful = HelpfulReactionSummary.new(@record.id, @membership)
     render :update
   end

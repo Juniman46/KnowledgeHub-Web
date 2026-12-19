@@ -32,19 +32,39 @@ end
     return host, guest, password
 
 
+def assert_choice_layout(page, wide=False):
+    cards = page.locator(".first-team-option")
+    expect(cards).to_have_count(3)
+    expect(cards.locator("img")).to_have_count(3)
+    positions = [cards.nth(index).bounding_box() for index in range(3)]
+    if wide:
+        assert positions[0]["x"] < positions[1]["x"] < positions[2]["x"]
+        assert max(box["y"] for box in positions) - min(box["y"] for box in positions) <= 2
+        assert max(box["width"] for box in positions) - min(box["width"] for box in positions) <= 2
+    else:
+        assert max(box["x"] for box in positions) - min(box["x"] for box in positions) <= 2
+        assert positions[0]["y"] < positions[1]["y"] < positions[2]["y"]
+    if page.viewport_size == {"width": 390, "height": 844}:
+        expect(cards.nth(2).get_by_role("heading", name="ひとりで試してみたい")).to_be_in_viewport(ratio=1)
+    for index in range(3):
+        card = cards.nth(index)
+        expect(card.locator("a, button")).to_have_count(1)
+        action = card.locator("a, button").bounding_box()
+        image = card.locator("img").bounding_box()
+        assert action["width"] >= positions[index]["width"] - 34
+        if not wide:
+            assert image["x"] < card.get_by_role("heading").bounding_box()["x"]
+    assert page.evaluate("getComputedStyle(document.querySelector('.studio-header'), '::before').content === 'none'")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def check_choices(page, wide=False):
     expect(page.get_by_role("heading", name="ナレハブへようこそ！")).to_be_visible()
     expect(page.get_by_role("heading", name="どの方法で始めますか？")).to_be_visible()
     create = page.get_by_role("link", name="新しくチームを作る", exact=True)
     join = page.get_by_role("link", name="既存のチームに参加する", exact=True)
-    cards = page.locator(".first-team-option")
-    first, second = cards.nth(0).bounding_box(), cards.nth(1).bounding_box()
-    if wide:
-        assert first["x"] < second["x"] and abs(first["y"] - second["y"]) <= 2
-        assert abs(create.bounding_box()["width"] - join.bounding_box()["width"]) <= 2
-    else:
-        assert abs(first["x"] - second["x"]) <= 2 and first["y"] < second["y"]
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert_choice_layout(page, wide)
+
 
     create.focus()
     expect(create).to_be_focused()
@@ -110,6 +130,9 @@ def check_creation_and_invitation(browser, host_email, guest_email, password):
 
         sign_in(guest, guest_email, password)
         check_choices(guest)
+        guest.set_viewport_size({"width": 430, "height": 844})
+        assert_choice_layout(guest)
+        guest.set_viewport_size({"width": 390, "height": 844})
         guest.get_by_role("link", name="既存のチームに参加する", exact=True).click()
         code = guest.locator("[data-invitation-recipient-target=code]").inner_text().strip()
 

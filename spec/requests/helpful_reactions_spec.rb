@@ -95,11 +95,11 @@ RSpec.describe "相談の「助かった」と共有の「いいね」", type: :
     expect_control(outcome, count: 1, selected: true)
     expect_control(first_note, count: 1, selected: false)
     expect(reaction_box(outcome).at_css("form")["action"]).to eq(path)
-    expect(html.at_css(".record-helpful-total").text).to eq("助かった 合計2件")
+    expect(html.at_css(".record-helpful-total").text.strip).to eq("追記を含む合計 2件")
     delete path, headers: headers
     expect(response.media_type).to eq("text/vnd.turbo-stream.html")
     expect_control(outcome, count: 0, selected: false)
-    expect(html.at_css(".record-helpful-total").text).to eq("助かった 合計1件")
+    expect(html.at_css(".record-helpful-total").text.strip).to eq("追記を含む合計 1件")
   end
 
   it "同じ所属・同じ対象への重複をデータベースでも防ぐ" do
@@ -144,13 +144,13 @@ RSpec.describe "相談の「助かった」と共有の「いいね」", type: :
     other = create_record(author)
     get team_records_path(team)
     expect_total(other, 0)
-    expect_total(record, 2, label: "いいね")
+    expect_total(record, 2)
     delete reaction_path(first_note, from: "list")
     follow_redirect!
     expect(html.at_css("[role='status']").text).to eq("「いいね」を取り消しました。")
     expect_control(first_note, count: 0, selected: false, label: "いいね")
     expect_control(outcome, count: 1, selected: true, label: "いいね")
-    expect_total(record, 1, label: "いいね")
+    expect_total(record, 1)
   end
 
   it "一覧のTurbo送信は共有のコメントへの反応と合計を「いいね」のまま更新する" do
@@ -162,11 +162,31 @@ RSpec.describe "相談の「助かった」と共有の「いいね」", type: :
     expect(response.media_type).to eq("text/vnd.turbo-stream.html")
     expect_control(outcome, count: 1, selected: false, label: "いいね")
     expect_control(first_note, count: 1, selected: true, label: "いいね")
-    expect(html.at_css(".record-helpful-total").text).to eq("いいね 合計2件")
+    expect(html.at_css(".record-helpful-total").text.strip).to eq("コメントを含む合計 2件")
     delete path, headers: headers
     expect(response.media_type).to eq("text/vnd.turbo-stream.html")
     expect_control(first_note, count: 0, selected: false, label: "いいね")
-    expect(html.at_css(".record-helpful-total").text).to eq("いいね 合計1件")
+    expect(html.at_css(".record-helpful-total").text.strip).to eq("コメントを含む合計 1件")
+  end
+
+  it "体験の共有では本文とコメントを区別し、Turboの付け外しで内訳と合計を更新する" do
+    trial = sign_in_to_trial
+    share = trial.trial_sample("tidy")
+    post_entry = share.outcome_entry
+    headers = { "ACCEPT" => "text/vnd.turbo-stream.html" }
+    path = team_record_entry_helpful_reaction_path(trial, share, post_entry, from: "list")
+
+    get team_records_path(trial)
+    expect_share_reactions(post_entry, count: 4, total: 6)
+    comment = share.addenda.find_by!(author_name: "Candy")
+    expect(reaction_box(comment).at_css(".record-helpful-count").text.strip).to eq("このコメントへのいいね 2件")
+
+    post path, headers: headers
+    expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+    expect_share_reactions(post_entry, count: 5, total: 7)
+    expect(html.at_css("turbo-stream[target='helpful_total_record_#{share.id}']")["method"]).to eq("morph")
+    delete path, headers: headers
+    expect_share_reactions(post_entry, count: 4, total: 6)
   end
 
   it "原文・返信・対応メモ、相談中の結果と追記には操作欄を表示せず、直接指定しても受け付けない" do
@@ -237,12 +257,34 @@ RSpec.describe "相談の「助かった」と共有の「いいね」", type: :
 
   def expect_control(entry, count:, selected:, label: "助かった")
     box = reaction_box(entry)
-    expect(box.at_css(".record-helpful-count").text.strip).to eq("#{count}件")
-    expect(box.at_css("button")["aria-label"]).to eq(selected ? "#{label}を取り消す" : label)
+    count_text = box.at_css(".record-helpful-count")
+    expect(count_text.text.strip).to end_with("への#{label} #{count}件")
+    button = box.at_css("button")
+    action = selected ? "#{label}を取り消す" : label
+    expect([ button["aria-label"], button["aria-describedby"] ]).to eq([ action, count_text["id"] ])
   end
 
-  def expect_total(target, count, label: "助かった")
-    expect(html.at_css("#record_#{target.id} .record-helpful-total").text.strip).to eq("#{label} 合計#{count}件")
+  def expect_total(target, count)
+    total = html.at_css("#record_#{target.id} .record-helpful-total")
+    included = target.direct_share? ? "コメント" : "追記"
+    expect(total.text.strip).to eq("#{included}を含む合計 #{count}件")
+    expect(total["aria-live"]).to eq("polite")
+  end
+
+  def sign_in_to_trial
+    %w[設備・備品 お客様対応].each { |name| Category.find_or_create_by!(team_id: nil, name: name) }
+    account = create(:user, email_verified_at: Time.current)
+    trial = PersonalTrial.start!(account)
+    delete session_path
+    post session_path, params: { email: account.email, password: account.password }
+    expect(response).to redirect_to(account_path)
+    trial
+  end
+
+  def expect_share_reactions(entry, count:, total:)
+    expect(reaction_box(entry).at_css(".record-helpful-count").text.strip).to eq("この投稿へのいいね #{count}件")
+    aggregate = html.at_css("#helpful_total_record_#{entry.record_id}")
+    expect(aggregate.text.strip).to eq("コメントを含む合計 #{total}件")
   end
 
   def expect_hidden(path)

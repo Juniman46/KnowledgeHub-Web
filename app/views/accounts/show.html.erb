@@ -28,7 +28,7 @@
         <p>下の招待用IDをチームの代表者にだけ送ってください。</p>
       <% end %>
     </div>
-    <%= image_tag "invitation-letter.svg", alt: "" %>
+    <%= image_tag "invitation-letter.svg", alt: "" unless @choosing_team %>
   </div>
   <% if flash[:notice].present? %>
     <p role="status"><%= flash[:notice] %></p>

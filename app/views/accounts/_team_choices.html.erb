@@ -1,23 +1,29 @@
 <h2>どの方法で始めますか？</h2>
 <div class="first-team-options">
   <section class="first-team-option">
-    <%= image_tag "/icon.svg?v=3", alt: "" %>
-    <h3>仲間と一緒に始めたい</h3>
-    <p>チーム名を決めて、仲間を招待します。</p>
+    <%= image_tag "first-team-notebook.svg", alt: "", width: 56, height: 56 %>
+    <div class="first-team-copy">
+      <h3>仲間と一緒に始めたい</h3>
+      <p>チーム名を決めて、<span>仲間を招待します。</span></p>
+    </div>
     <%= link_to "新しくチームを作る", new_team_path, class: "studio-action" %>
   </section>
   <section class="first-team-option">
-    <%= image_tag "invitation-letter.svg", alt: "" %>
-    <h3>チームに招待されている</h3>
-    <p>届いた招待を確認して、仲間に加わります。</p>
+    <%= image_tag "first-team-letter.svg", alt: "", width: 56, height: 56 %>
+    <div class="first-team-copy">
+      <h3>チームに招待されている</h3>
+      <p>届いた招待を確認して、<span>仲間に加わります。</span></p>
+    </div>
     <%= link_to "既存のチームに参加する", account_path(code: 1), class: "studio-action" %>
   </section>
-  <section class="first-team-option">
-    <%= image_tag "studio-reformer.jpg", alt: "" %>
-    <h3>ひとりで試してみたい</h3>
-    <p>仲間とのやりとりや、AIで知識が整う体験ができます。</p>
+  <section class="first-team-option first-team-option--trial">
+    <%= image_tag "first-team-studio.svg", alt: "", width: 56, height: 56 %>
+    <div class="first-team-copy">
+      <h3>ひとりで試してみたい</h3>
+      <p>仲間のやりとりが、AIで次の人の<span>答えに</span>整う様子を<span>体験できます。</span></p>
+    </div>
     <%= button_to "まずは体験してみる", personal_trial_path, params: { user_id: @user.id }, class: "studio-action" %>
-    <small>あとからチームの作成・参加もできます。</small>
+    <small>あとからチームの作成・<span>参加もできます。</span></small>
   </section>
 </div>
 <p><%= link_to "招待がまだ届いていない方へ", account_path(code: 1) %></p>
