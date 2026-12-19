@@ -7,13 +7,13 @@
   <% end %>
   <h1 class="studio-heading"><%= studio_icon(:book_check) %><%= heading %></h1>
   <% if trial_practice? %>
-    <p>今度はあなたが相談する番です。昨日、レッスン中の困りごとを仲間に相談したと想像してください。</p>
+    <p><%= trial_rings_source_id ? "あなたの相談に届いた返信を読んでみましょう。" : "昨日、あなたがレッスン中の悩みを仲間に相談したと想像してください。" %></p>
     <section class="guided-trial-scene record-panel">
       <h2><%= @record.title %></h2>
       <% if (original = @record.original_entry) %>
-        <%= render "records/entry_body", entry: original, body: original.displayed_version&.body %>
+        <%= render "records/entry_body", entry: original, body: original.displayed_version&.body, show_corrections: false %>
       <% end %>
-      <p><strong>練習の場面</strong>　マシンを戻すときにお客様の腰が丸まる。どんな声かけがいい？</p>
+      <p><strong>かんたんに言うと</strong>　マシンを戻すときにお客様の腰が丸まる。どんな声かけがいい？</p>
     </section>
   <% else %>
     <p class="completion-subject"><%= @record.title %></p>
@@ -35,6 +35,11 @@
     <% if trial_practice? %>
       <section class="guided-trial-scene">
         <h2>翌日のレッスンを終えて</h2>
+        <div class="trial-answer-scene">
+          <p>ミナさんに教えてもらった声かけを試すと、お客様からこんな一言が。</p>
+          <blockquote>あ、さっきと腰の感じが違います！</blockquote>
+          <p>この経験を、次の仲間のために残してみましょう。</p>
+        </div>
         <%= render "trial_manual_form", collapsible: false %>
       </section>
     <% else %>

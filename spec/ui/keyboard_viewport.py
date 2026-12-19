@@ -13,6 +13,7 @@ COMPLETED = "動作確認用の完結相談"
 SHARE = "動作確認用の共有"
 OPEN = "動作確認用の返信がある相談"
 REPLY_TARGET = "動作確認用の返信先"
+PRACTICE_EXAMPLE = "ミナさんに教わった「最初と今で、腰の感覚はどう違う？」という声かけを試したら、お客様自身が腰の変化に気づいてくれました。"
 MOCK_VIEWPORT = """
 (() => {
   const viewport = new EventTarget();
@@ -142,6 +143,7 @@ def scroll_to_action(page, action, keyboard_closes=False):
     if keyboard_closes:
         page.evaluate("setKeyboardViewport()")
         frame(page)
+        assert abs(action.bounding_box()["y"] - bounds["y"]) <= 1, "Keyboard dismissal moved the pressed control"
     page.mouse.up()
 
 
@@ -455,18 +457,64 @@ def check_practice(page):
     rings = page.locator(".record-card").filter(
         has=page.get_by_role("link", name="棚のリング、8個のうち7個使える？", exact=True)
     )
-    rings.get_by_text("3人のやりとりが、この答えになるまで", exact=False).click()
-    rings.get_by_text("このやりとりを整えてみる", exact=False).click()
+    rings.get_by_text("この答え、どうやって整ったの？", exact=False).click()
+    rings.get_by_text("AIでやりとりを整えてみる", exact=False).click()
     rings.get_by_role("link", name="仲間からの返信を見る", exact=True).click()
     expect(page.get_by_role("heading", name="練習用の相談", exact=True)).to_be_visible()
     outcome = page.get_by_label("対応結果", exact=True)
-    outcome.focus()
-    page.evaluate("setKeyboardViewport(245, 55)")
+    example = page.get_by_role("button", name="入力例を使う", exact=True)
+    save = page.get_by_role("button", name="結果を記録して完結する", exact=True)
+    status = page.locator(".trial-answer-status")
+    saved = []
+    page.on("request", lambda request: saved.append(request) if request.method == "POST" else None)
+
+    example.tap()
+    expect(outcome).to_have_value(PRACTICE_EXAMPLE)
+    expect(outcome).not_to_be_focused()
+    expect(status).to_have_text("✓ 入力例を反映しました")
+    expect(example).to_be_disabled()
+    expect(save).to_be_in_viewport(ratio=1)
+    assert not saved, "Inserting the practice example submitted the form"
+
+    outcome.fill("途中で編集した下書きです。")
+    expect(status).to_be_empty()
+    page.reload()
+    expect(outcome).to_have_value("途中で編集した下書きです。")
+    expect(example).to_be_disabled()
+    expect(status).to_be_empty()
+
+    outcome.fill("　 ")
+    save.click()
+    expect(page.locator("#outcome-error")).to_have_text("対応結果を入力してください。")
+    expect(outcome).to_have_value("　 ")
+    expect(example).to_be_disabled()
+    expect(status).to_be_empty()
+    saved.clear()
+
+    outcome.fill("")
+    expect(example).to_be_enabled()
+    example.focus()
+    example.press("Enter")
+    expect(example).to_be_focused()
+    expect(outcome).to_have_value(PRACTICE_EXAMPLE)
+    expect(status).to_have_text("✓ 入力例を反映しました")
+    assert not saved, "Using the keyboard to insert the example submitted the form"
+
+    page.keyboard.press("Tab")
+    expect(outcome).to_be_focused()
+    page.evaluate("setKeyboardViewport(295, 55)")
     visible_between_keyboard(page, "#outcome_body")
+    visible_between_keyboard(page, "[data-trial-answer-target='submit']")
     outcome.fill("姿勢を確認し、腰の位置が変わりました。\n次回も使う内容を記録します。")
-    expect(page.get_by_role("button", name="入力例を使う", exact=True)).to_be_disabled()
-    scroll_to_action(page, page.get_by_role("button", name="結果を記録して完結する", exact=True))
+    expect(status).to_be_empty()
+    expect(example).to_be_disabled()
+    outcome.dispatch_event("compositionstart", {"data": "姿勢"})
+    outcome.press("Enter")
+    assert not saved, "IME confirmation submitted the practice form"
+    outcome.dispatch_event("compositionend", {"data": "姿勢"})
+    scroll_to_action(page, save)
     expect(page.get_by_role("heading", name="あなたの経験が、チームの知識になりました！", exact=True)).to_be_visible()
+    assert len(saved) == 1, "One click must submit the practice result only once"
 
 
 if __name__ == "__main__":

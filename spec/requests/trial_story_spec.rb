@@ -13,17 +13,21 @@ RSpec.describe "体験で会話を読み、相談者として経験を残す", t
 
   it "一覧と詳細で即答と、原文から順番に開く比較を提供する" do
     rings
-    [ team_records_path(trial, q: "リング"), team_record_path(trial, rings) ].each do |path|
+    locations = { team_records_path(trial, q: "リング") => true, team_record_path(trial, rings, q: "リング") => false }
+    locations.each do |path, from_search|
       expect { get path }.not_to change(RecordEntry, :count)
       expect(response.body).to include("青いテープの2個は隣のクラス専用です。")
       comparison = page.at_css(".guided-trial-example")
       expect(comparison["open"]).to be_nil
-      expect(comparison.css(".guided-trial-sources strong").map(&:text)).to eq(%w[ミナ Candy ナオ ユイ（対応メモ）])
+      expect(comparison.css(".guided-trial-sources strong").map(&:text)).to eq(%w[ミナ Candy ナオ ユイ])
+      expect(comparison.at_css(".guided-trial-source-memo .record-entry-meta").text).to include("相談者・対応メモ")
       expect(comparison.at_css(".guided-trial-sources mark")).to be_present
       expect(comparison.text).not_to include("第1版")
       arrangement = comparison.at_css(".guided-trial-arrangement")
       expect(arrangement["open"]).to be_nil
-      expect(arrangement.text).to include("整った記録", "整った記録に使われた言葉です")
+      expect(arrangement.text).to include("ひとつの答えになりました", "整った記録に使われた言葉です")
+      expect(arrangement.text.include?("先ほどあなたが「リング」で見つけた答え")).to eq(from_search)
+      expect(arrangement.at_css(".guided-trial-compare-actions a").text).to eq("元のやりとりと見比べる")
       expect(arrangement.at_css(".record-supplements")["open"]).to be_nil
     end
   end
@@ -36,14 +40,14 @@ RSpec.describe "体験で会話を読み、相談者として経験を残す", t
     expect(response.body).not_to include("第1版")
     form = page.at_css("#outcome_body").ancestors("form").first
     controls = form.css("label[for='outcome_body'], #outcome-hint, [data-trial-answer-target], input[type='submit']")
-    expect(controls.map(&:name)).to eq(%w[label p button textarea input])
+    expect(controls.map(&:name)).to eq(%w[label div button p textarea input])
+    expect(form.at_css(".trial-answer-status")["role"]).to eq("status")
     expect(page.at_css("#outcome_body").text).to be_blank
   end
 
   it "比較から完結すると通常通知と重ねずに一度祝福し、既存操作を折りたたむ" do
     get team_record_path(trial, rings)
-    link = page.at_css(".guided-trial-arrangement a")
-    expect(link.text).to eq("仲間からの返信を見る")
+    link = page.css(".guided-trial-arrangement a").find { |item| item.text == "仲間からの返信を見る" }
     get link["href"]
     complete_practice("ミナさんの声かけで、こしのへんかに気づいてもらえました。")
     expect(page.css("[role='status'] h2").map(&:text)).to contain_exactly("✨ あなたの経験が、チームの知識になりました！")

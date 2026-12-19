@@ -11,7 +11,8 @@ from personal_invitations import ORIGIN, sign_in
 
 PLANT = "入り口に飾ってる観葉植物が好評です🌿"
 RINGS = "棚のリング、8個のうち7個使える？"
-ANSWER = "ミナさんの声かけを試したら、腰の変化に気づいてもらえました。"
+ANSWER = "ミナさんに教わった「最初と今で、腰の感覚はどう違う？」という声かけを試したら、お客様自身が腰の変化に気づいてくれました。"
+CURRENT_STAGE = 'main > .guided-trial-progress [aria-current="step"], #trial-found-record [aria-current="step"]'
 
 
 def register(page):
@@ -50,7 +51,7 @@ def check_result_search_navigation(page, keyword):
     expect(page.get_by_role("link", name="表題順", exact=True)).to_have_attribute("aria-current", "true")
     expect(query).to_have_value(keyword)
     page.locator(".guided-trial-found-card h2 a").click()
-    expect(page.get_by_role("button", name="残した記録を探してみる", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="ナオさんになって記録を探す", exact=True)).to_be_visible()
     detail_params = parse_qs(urlsplit(page.url).query)
     assert detail_params.get("find_record") == expected_context["find_record"] and "q" not in detail_params
     page.get_by_role("link", name="チームの記録に戻る", exact=True).click()
@@ -92,20 +93,39 @@ def check_tidy_reactions(page):
     expect(card).to_have_count(1)
     total = card.locator(".record-helpful-total")
     original = card.locator(".record-helpful").first
-    expect(total).to_have_text("コメントを含む合計 6件")
+    expect(total).to_have_text("「いいね」合計 6件（コメント分を含む）")
     expect(original.locator(".record-helpful-count")).to_have_text("この投稿へのいいね 4件")
     original.get_by_role("button", name="いいね", exact=True).click()
-    expect(total).to_have_text("コメントを含む合計 7件")
+    expect(total).to_have_text("「いいね」合計 7件（コメント分を含む）")
     expect(original.locator(".record-helpful-count")).to_have_text("この投稿へのいいね 5件")
     original.get_by_role("button", name="いいねを取り消す", exact=True).click()
-    expect(total).to_have_text("コメントを含む合計 6件")
+    expect(total).to_have_text("「いいね」合計 6件（コメント分を含む）")
     expect(original.locator(".record-helpful-count")).to_have_text("この投稿へのいいね 4件")
+
+
+def check_ending_motion(page):
+    ending = page.locator(".guided-trial-ending")
+    closing = ending.locator('[data-trial-line="closing"]')
+    create = page.get_by_role("link", name="自分のチームを作る", exact=True)
+    ending.scroll_into_view_if_needed()
+    expect(ending).to_have_attribute("data-trial-narration-state", "playing")
+    assert closing.evaluate("line => Number(getComputedStyle(line).opacity)") < 1
+    action_y = create.bounding_box()["y"]
+    page.keyboard.press("Escape")
+    expect(ending).not_to_have_attribute("data-trial-narration-state", re.compile(".+"))
+    assert closing.evaluate("line => Number(getComputedStyle(line).opacity)") == 1
+    assert abs(create.bounding_box()["y"] - action_y) < 1
+
+    page.reload()
+    ending.scroll_into_view_if_needed()
+    expect(ending).not_to_have_attribute("data-trial-narration-state", re.compile(".+"))
+    assert closing.evaluate("line => Number(getComputedStyle(line).opacity)") == 1
 
 
 def check_rings_and_practice(page, trial_url):
     page.goto(trial_url)
     example = page.get_by_role("link", name="リング", exact=True)
-    page.get_by_role("link", name="『リング』で探してみる", exact=True).click()
+    page.get_by_role("link", name="「リング」で探してみる", exact=True).click()
     cards = page.locator(".record-card")
     expect(cards).to_have_count(2)
     expect(cards.first).to_contain_text(RINGS)
@@ -124,15 +144,15 @@ def check_rings_and_practice(page, trial_url):
     find(page, "リング")
     expect(cards).to_have_count(2)
     card = cards.first
-    preview = card.get_by_text("3人のやりとりが、この答えになるまで", exact=False)
+    preview = card.get_by_text("この答え、どうやって整ったの？", exact=False)
     preview.click()
-    expect(card).to_contain_text("サンプル要約です。入力内容を外部AIに送信しません。")
-    expect(card).to_contain_text("受付に予備が1個あります。")
+    expect(card).to_contain_text("体験用の保存済み要約です。入力内容は外部AIに送信しません。")
+    expect(card).to_contain_text("予備を1個置いといたよ。")
     panel = card.locator(".guided-trial-example")
-    expect(panel.get_by_role("heading", name="整った記録", exact=True)).to_be_hidden()
+    expect(panel.get_by_role("heading", name="仲間のやりとりが、ひとつの答えになりました！", exact=True)).to_be_hidden()
     expect(panel.locator(".guided-trial-sources li")).to_have_count(4)
-    panel.get_by_text("このやりとりを整えてみる", exact=False).click()
-    expect(panel.get_by_role("heading", name="整った記録", exact=True)).to_be_visible()
+    panel.get_by_text("AIでやりとりを整えてみる", exact=False).click()
+    expect(panel.get_by_role("heading", name="仲間のやりとりが、ひとつの答えになりました！", exact=True)).to_be_visible()
     expect(panel.get_by_text("補足を見る", exact=True)).to_be_visible()
     expect(panel.get_by_text("ミナさんが棚の在庫を確認し", exact=False)).to_be_hidden()
     panel.get_by_text("補足を見る", exact=True).click()
@@ -149,24 +169,32 @@ def check_rings_and_practice(page, trial_url):
     body.clear()
     use_example.click()
     expect(body).to_have_value(ANSWER)
+    expect(body).not_to_be_focused()
+    expect(page.get_by_text("入力例を反映しました", exact=False)).to_be_visible()
     page.get_by_role("button", name="結果を記録して完結する", exact=True).click()
     expect(page.get_by_role("heading", name="あなたの経験が、チームの知識になりました！", exact=True)).to_be_visible()
+    expect(page.locator(CURRENT_STAGE)).to_have_text("③ 残す")
     expect(page.get_by_text("さっきは、ユイさんの記録があなたを助けました。", exact=False)).to_be_visible()
     expect(page.get_by_text(ANSWER, exact=True).first).to_be_visible()
     expect(page.get_by_text("その他の操作", exact=True)).to_be_visible()
     expect(page.get_by_role("button", name="助かった", exact=True)).to_have_count(0)
-    page.get_by_role("button", name="残した記録を探してみる", exact=True).click()
+    page.get_by_role("button", name="ナオさんになって記録を探す", exact=True).click()
     expect(page.get_by_role("searchbox", name="キーワード", exact=True)).to_have_value("エレファント")
     expect(page.get_by_role("heading", name="あなたの記録が見つかりました！", exact=True)).to_be_in_viewport()
     expect(cards).to_have_count(2)
+    expect(page.locator(".records-result-count")).to_have_text("2件")
+    expect(page.locator(CURRENT_STAGE)).to_have_text("✓ 完了")
     expect(page.locator(".guided-trial-found-card h2 mark")).to_have_text("エレファント")
     expect(page.locator(".guided-trial-found-card").get_by_text(ANSWER, exact=True)).to_be_visible()
     expect(page.locator(".guided-trial-found-card").get_by_role("button", name="助かった", exact=True)).to_have_count(0)
     expect(page.get_by_text("最初は、仲間の経験があなたを助けました。", exact=True)).to_be_visible()
+    expect(page.get_by_text("最初と今でどう違うか、私も聞いてみよ。ありがとう！", exact=True)).to_be_visible()
+    check_ending_motion(page)
     check_result_search_navigation(page, "エレファント")
 
 
 def check_new_consultation(page):
+    page.emulate_media(reduced_motion="reduce")
     register(page)
     page.get_by_role("button", name="まずは体験してみる", exact=True).click()
     page.get_by_role("link", name="みんなに聞く", exact=True).click()
@@ -182,20 +210,25 @@ def check_new_consultation(page):
     practice_link = page.get_by_role("link", name="返信が届いた例を見る", exact=True)
     practice_link.click()
     body = page.locator("#outcome_body")
+    practice_body = page.locator('#outcome_body[data-trial-answer-target="input"]')
     answer = "ミナさんに教えてもらった声かけを試してみました。お客様自身でこしのへんかに気づいてもらえました。"
-    body.fill(answer)
+    expect(page.get_by_role("heading", name="練習用の相談", exact=True)).to_be_visible()
+    practice_body.fill(answer)
+    expect(page.get_by_role("button", name="入力例を使う", exact=True)).to_be_disabled()
     page.get_by_role("link", name="投稿した相談に戻る", exact=True).click()
     expect(page).to_have_url(original_url)
     practice_link.click()
-    expect(body).to_have_value(answer)
+    expect(practice_body).to_have_value(answer)
     expect(page.get_by_role("button", name="入力例を使う", exact=True)).to_be_disabled()
     page.get_by_role("button", name="結果を記録して完結する", exact=True).click()
     expect(page.get_by_text(answer, exact=True).first).to_be_visible()
     practice_url = page.url
-    page.get_by_role("button", name="残した記録を探してみる", exact=True).click()
+    page.get_by_role("button", name="ナオさんになって記録を探す", exact=True).click()
     expect(page.get_by_role("searchbox", name="キーワード", exact=True)).to_have_value("エレファント")
     expect(page.locator(".record-card")).to_have_count(3)
     expect(page.get_by_text("最初は、仲間の経験があなたを助けました。", exact=True)).to_have_count(0)
+    expect(page.get_by_text("同じ悩みの記録、ここにあったんや。残してくれてありがとう！", exact=True)).to_be_visible()
+    expect(page.locator(".guided-trial-ending")).not_to_have_attribute("data-trial-narration-state", re.compile(".+"))
     check_result_search_navigation(page, "エレファント")
 
     page.goto(original_url)
@@ -205,7 +238,7 @@ def check_new_consultation(page):
     page.get_by_role("button", name="結果を記録して完結する", exact=True).click()
     expect(page.get_by_role("heading", name="相談がチームの知識になりました！", exact=True)).to_be_visible()
     page.goto(practice_url)
-    page.get_by_role("button", name="残した記録を探してみる", exact=True).click()
+    page.get_by_role("button", name="ナオさんになって記録を探す", exact=True).click()
     expect(page.locator(".record-card").first).to_contain_text("エレファント レッスン後の相談")
     expect(page.locator("#trial-found-record")).to_be_focused()
     expect(page.locator(".guided-trial-found-card h2")).to_be_in_viewport()
@@ -245,6 +278,7 @@ def check_trial(browser):
         sign_in(page, email, password)
         page.get_by_role("button", name="まずは体験してみる", exact=True).click()
         expect(page).to_have_url(trial_url)
+        expect(page.locator(CURRENT_STAGE)).to_have_text("✓ 完了")
         find(page, "腰の変化")
         expect(page.locator(".record-card")).to_have_count(1)
         page.goto(ORIGIN + "/account")

@@ -121,12 +121,15 @@ export default class extends Controller {
   }
 
   keepEditorVisible() {
+    // Safari can resize during the tap. Keep the action's position until pointerup.
+    if (this.actionTap) return
+
     const layoutHeight = document.documentElement.clientHeight
     const { height, offsetTop, scale } = this.viewport
     // Pinch zoom reduces the visible height by the scale even without a keyboard.
     const unobstructedHeight = layoutHeight / scale
     if (height >= unobstructedHeight - 1) {
-      if (!this.actionTap) this.clearSpace()
+      this.clearSpace()
       return
     }
 
@@ -158,9 +161,22 @@ export default class extends Controller {
     if (bottom <= top) return
 
     const rect = field.getBoundingClientRect()
-    const target = rect.height > bottom - top && field.tagName === "TEXTAREA" ? this.caretBounds(field, rect) : rect
+    const room = bottom - top
+    const target = rect.height > room && field.tagName === "TEXTAREA" ?
+      this.caretBounds(field, rect) : { top: rect.top, bottom: this.actionBottom(field, rect, room, scope) }
     if (target.bottom > bottom) this.scroll(dialog, Math.ceil(target.bottom - bottom))
     else if (target.top < top) this.scroll(dialog, Math.floor(target.top - top))
+  }
+
+  actionBottom(field, rect, room, scope) {
+    if (!field.form || this.composing === field) return rect.bottom
+
+    const actions = Array.from(field.form.elements).filter((control) => control.type === "submit" &&
+      scope.contains(control) && !control.matches(":disabled, [aria-disabled=true]") && this.isVisible(control))
+    if (actions.length !== 1) return rect.bottom
+
+    const bottom = actions[0].getBoundingClientRect().bottom
+    return bottom - rect.top <= room ? Math.max(rect.bottom, bottom) : rect.bottom
   }
 
   scroll(dialog, amount) {
