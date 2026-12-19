@@ -41,13 +41,14 @@ jobs:
           path: coverage/
           include-hidden-files: true
           if-no-files-found: error
-      - name: Check consultation photos, account forms, and record search in Chromium
+      - name: Check account flows, personal trials, and records in Chromium
         run: |
           python3 -m venv "$RUNNER_TEMP/photo-ui"
           source "$RUNNER_TEMP/photo-ui/bin/activate"
           python -m pip install playwright==1.56.0 Pillow==11.3.0
           python -m playwright install --with-deps --only-shell chromium
 
+          bin/rails db:seed
           bin/rails assets:precompile
           bin/rails server -b 127.0.0.1 -p 3000 > "$RUNNER_TEMP/photo-ui-server.log" 2>&1 &
           server_pid=$!
@@ -57,7 +58,10 @@ jobs:
           python spec/ui/consultation_photo.py
           python spec/ui/password_visibility.py
           python spec/ui/record_search.py
+          python spec/ui/first_team.py
+          python spec/ui/guided_trial.py
           python spec/ui/trial_studio.py
+          python spec/ui/keyboard_viewport.py
   rubocop:
     name: RuboCop
     runs-on: ubuntu-latest

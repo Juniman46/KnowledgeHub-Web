@@ -1,0 +1,32 @@
+.studio-shell:has(.signup-page.first-team) { max-width: 69rem; }
+.first-team h2 { font-size: 1.25rem; color: var(--pine); }
+.first-team-options { display: grid; gap: 1rem; }
+.first-team-option {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: white;
+}
+.first-team-option img { width: 5rem; height: 4.25rem; object-fit: contain; align-self: center; }
+.first-team-option h3 { margin: .45rem 0; color: var(--pine); }
+.first-team-option p { margin: 0 0 1rem; }
+.first-team-option > .studio-action, .first-team-option > .button_to { margin-top: auto; }
+.first-team-option button { width: 100%; }
+.first-team-option small { display: block; margin-top: .55rem; text-align: center; }
+.first-team-field { display: grid; gap: .4rem; margin-block: 1.1rem; }
+.first-team-field input {
+  width: 100%;
+  padding: .65rem;
+  border: 1px solid #719579;
+  border-radius: .68rem;
+  background: white;
+}
+.first-team-errors { color: #9b2634; }
+.trial-welcome .trial-hero strong { overflow-wrap: anywhere; }
+@media (min-width: 52rem) {
+  .first-team-options { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+}

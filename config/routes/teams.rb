@@ -1,9 +1,10 @@
 resource :invitation, only: %i[show create destroy]
 
-resources :teams, only: [] do
+resources :teams, only: %i[new create] do
   draw :team_invitations
   resource :welcome, only: %i[show create], controller: "team_welcomes"
   resources :records, only: %i[index show] do
+    post :search_result, on: :collection
     post "replies", to: "records#create_reply", as: :replies
     post "addenda", to: "records#create_addendum", as: :addenda
     resources :entries, only: [] do

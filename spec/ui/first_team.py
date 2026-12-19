@@ -1,0 +1,153 @@
+"""Check first-team choices, team creation, and a second person's invitation."""
+
+import os
+import re
+import subprocess
+from uuid import uuid4
+
+from playwright.sync_api import expect, sync_playwright
+
+from personal_invitations import ORIGIN, sign_in, submit_native_form
+
+
+def seed_accounts():
+    host = f"first-team-host-{uuid4().hex}@example.test"
+    guest = f"first-team-guest-{uuid4().hex}@example.test"
+    password = uuid4().hex
+    subprocess.run(
+        ["bin/rails", "runner", "-"],
+        input="""
+abort "Requires RAILS_ENV=test and test mail" unless Rails.env.test? && ActionMailer::Base.delivery_method == :test
+User.transaction do
+  [["HOST_EMAIL", "ユウキ"], ["GUEST_EMAIL", "ミナ"]].each do |key, name|
+    User.create!(display_name: name, email: ENV.fetch(key), password: ENV.fetch("TEST_PASSWORD"),
+                 email_verified_at: Time.current)
+  end
+end
+""",
+        env=dict(os.environ, HOST_EMAIL=host, GUEST_EMAIL=guest, TEST_PASSWORD=password),
+        text=True,
+        check=True,
+    )
+    return host, guest, password
+
+
+def check_choices(page, wide=False):
+    expect(page.get_by_role("heading", name="ナレハブへようこそ！")).to_be_visible()
+    expect(page.get_by_role("heading", name="どの方法で始めますか？")).to_be_visible()
+    create = page.get_by_role("link", name="新しくチームを作る", exact=True)
+    join = page.get_by_role("link", name="既存のチームに参加する", exact=True)
+    cards = page.locator(".first-team-option")
+    first, second = cards.nth(0).bounding_box(), cards.nth(1).bounding_box()
+    if wide:
+        assert first["x"] < second["x"] and abs(first["y"] - second["y"]) <= 2
+        assert abs(create.bounding_box()["width"] - join.bounding_box()["width"]) <= 2
+    else:
+        assert abs(first["x"] - second["x"]) <= 2 and first["y"] < second["y"]
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    create.focus()
+    expect(create).to_be_focused()
+    create.press("Enter")
+    expect(page.get_by_role("heading", name="新しくチームを作る")).to_be_visible()
+    expect(page.get_by_text("作成すると、あなたが最初の代表者になります。", exact=False)).to_be_visible()
+    field = page.get_by_label("チーム名", exact=True)
+    field.fill("　 ")
+    page.get_by_role("button", name="チームを作る", exact=True).click()
+    expect(page.get_by_role("alert")).to_contain_text("チーム名を入力してください。")
+    expect(field).to_have_value("　 ")
+    page.get_by_role("link", name="選択画面に戻る", exact=True).click()
+    join.click()
+    expect(page.get_by_role("heading", name="チームへの参加待ち")).to_be_visible()
+    expect(page.get_by_role("button", name="IDをコピー", exact=True)).to_be_visible()
+    page.get_by_role("link", name="選択画面に戻る", exact=True).click()
+    expect(create).to_be_visible()
+
+
+def finish_welcome(page):
+    page.get_by_role("button", name="チームの記録を見る", exact=True).click()
+    expect(page).to_have_url(re.compile(r"/teams/\d+/records$"))
+    expect(page.get_by_role("searchbox", name="キーワード", exact=True)).to_be_visible()
+    return page.url
+
+
+def check_readonly_invitation_copy(page):
+    page.get_by_text("招待リンクを発行・管理する", exact=True).click()
+    page.get_by_role("button", name="招待リンクを発行する", exact=True).click()
+    field = page.locator("#invitation-url")
+    expect(field).to_be_visible()
+    assert field.evaluate("field => field.readOnly && field.value.length > 0")
+    page.evaluate("""() => {
+      const field = document.querySelector("#invitation-url");
+      window.invitationWasCopied = false;
+      Object.defineProperty(navigator.clipboard, "writeText", {
+        configurable: true,
+        value: async value => { window.invitationWasCopied = value === field.value; }
+      });
+    }""")
+    copy = page.get_by_role("button", name="リンクをコピー", exact=True)
+    copy.click()
+    expect(page.get_by_role("status").filter(has_text="リンクをコピーしました。")).to_be_visible()
+    assert page.evaluate("window.invitationWasCopied")
+    page.evaluate("""() => Object.defineProperty(navigator.clipboard, "writeText", {
+      configurable: true, value: async () => { throw new Error("Clipboard unavailable"); }
+    })""")
+    copy.click()
+    expect(page.get_by_role("status").filter(has_text="選択したリンクを手動でコピー")).to_be_visible()
+    expect(field).to_be_focused()
+    assert field.evaluate("field => field.selectionStart === 0 && field.selectionEnd === field.value.length")
+
+
+def check_creation_and_invitation(browser, host_email, guest_email, password):
+    with browser.new_context(viewport={"width": 320, "height": 750}) as host_context, \
+         browser.new_context(viewport={"width": 390, "height": 844}) as guest_context:
+        host, guest = host_context.new_page(), guest_context.new_page()
+        sign_in(host, host_email, password)
+        check_choices(host)
+        host.set_viewport_size({"width": 1366, "height": 900})
+        check_choices(host, wide=True)
+        host.set_viewport_size({"width": 320, "height": 750})
+
+        sign_in(guest, guest_email, password)
+        check_choices(guest)
+        guest.get_by_role("link", name="既存のチームに参加する", exact=True).click()
+        code = guest.locator("[data-invitation-recipient-target=code]").inner_text().strip()
+
+        team = "ピラティス仲間のはじめてのチーム" * 6
+        host.get_by_role("link", name="新しくチームを作る", exact=True).click()
+        host.get_by_label("チーム名", exact=True).fill(f"　{team}　")
+        host.get_by_role("button", name="チームを作る", exact=True).click()
+        expect(host.get_by_role("heading", name="ようこそ！")).to_be_visible()
+        expect(host.get_by_text(f"{team}を作成しました。", exact=True)).to_be_visible()
+        expect(host.get_by_text("あなたが代表者です。", exact=True)).to_be_visible()
+        expect(host.get_by_role("link", name="仲間を招待する", exact=True)).to_be_visible()
+        assert host.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        records_url = finish_welcome(host)
+
+        host.goto(ORIGIN + "/account")
+        host.get_by_role("link", name="仲間を招待する", exact=True).click()
+        host.get_by_label("招待用ID", exact=True).fill(code)
+        submit_native_form(host, "招待相手を確認する")
+        expect(host.get_by_role("heading", name="招待内容の確認")).to_be_visible()
+        host.get_by_role("button", name="ミナさんを招待する", exact=True).click()
+        expect(host.get_by_role("heading", name="招待した仲間の参加待ち")).to_be_visible()
+
+        guest.bring_to_front()
+        expect(guest.get_by_role("heading", name="招待が届きました")).to_be_visible(timeout=35000)
+        guest.get_by_role("button", name="このチームに参加する", exact=True).click()
+        expect(guest.get_by_text(f"{team} に参加しました。", exact=True)).to_be_visible()
+        assert finish_welcome(guest) == records_url
+        guest.goto(ORIGIN + "/account")
+        expect(guest.get_by_role("link", name=team, exact=True)).to_be_visible()
+        expect(guest.get_by_role("link", name="仲間を招待する", exact=True)).to_have_count(0)
+        check_readonly_invitation_copy(host)
+
+
+if __name__ == "__main__":
+    host, guest, password = seed_accounts()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        try:
+            check_creation_and_invitation(browser, host, guest, password)
+        finally:
+            browser.close()

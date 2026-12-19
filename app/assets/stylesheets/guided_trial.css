@@ -1,0 +1,57 @@
+.guided-trial-badge {
+  background: #dcefd5;
+  color: var(--pine);
+  padding: 0.25rem 0.7rem;
+  border-radius: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.guided-trial-intro, .guided-trial-challenge, .guided-trial-summary {
+  padding: 1rem;
+  border-radius: var(--radius);
+  border: 1px solid #bdcdb2;
+  background: #eef5e7;
+  margin-block: 0.9rem;
+}
+
+.guided-trial-intro h2, .guided-trial-search-title, .guided-trial-summary h3 { color: var(--pine); }
+.guided-trial-intro h2, .guided-trial-search-title { font-size: 1.25rem; margin-block: 0.3rem 0.45rem; }
+.guided-trial-intro p { margin-block: 0.35rem 0.65rem; }
+.guided-trial-intro a:not(.studio-action) { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--pine); }
+.guided-trial-intro h2 + .studio-action { margin-block-start: 0.6rem; }
+.guided-trial-challenge { background: #fff1cd; border-color: #e5c976; }
+.guided-trial .records-search input[type="search"] { min-height: 3.2rem; border: 2px solid #527b59; }
+.guided-trial-search-examples, .guided-trial-next-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+.guided-trial-search-examples { margin-block: 0.65rem 1rem; }
+.guided-trial-search-examples a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.65rem;
+  border: 1px solid #8da890;
+  border-radius: 1.5rem;
+  color: var(--pine);
+}
+.guided-trial-search-examples a[aria-current] { background: var(--pine); color: white; }
+.guided-trial .records-actions div p { margin-block: 0 0.25rem; color: var(--pine); font-size: 0.88rem; }
+.guided-trial-count { color: var(--muted); margin-block: 0.6rem; }
+.guided-trial-found-card { border: 2px solid var(--green); }
+.record-status.guided-trial-shared { background: #dcecf9; color: #173c5b; }
+.guided-trial-plant-word { white-space: nowrap; }
+.guided-trial-photo { display: block; }
+.guided-trial-photo .record-photo { border-radius: var(--radius); }
+.guided-trial-summary p + p, .guided-trial-summary .studio-action { margin-block-start: 0.5rem; }
+.guided-trial-summary summary { min-height: 2.75rem; padding-block: 0.55rem; font-weight: 700; cursor: pointer; color: var(--pine); }
+.guided-trial-summary .record-supplements { margin-block: 0.65rem; }
+.guided-trial-summary .record-replies { display: grid; gap: 0.65rem; padding-inline-start: 1.35rem; }
+.guided-trial-summary .record-replies li { padding-block-end: 0.55rem; border-bottom: 1px solid #bdcdb2; }
+.guided-trial-example-note { color: var(--muted); }
+.guided-trial-collapse, .guided-trial-example[open] > summary .guided-trial-expand { display: none; }
+.guided-trial-example[open] > summary .guided-trial-collapse { display: inline; }
+.guided-trial-completion form { display: grid; gap: 0.65rem; }
+.guided-trial-completion .studio-action:disabled { opacity: 0.55; }
+
+@media (min-width: 38rem) {
+  .guided-trial .records-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

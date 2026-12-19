@@ -1,0 +1,11 @@
+<section class="record-section guided-trial-intro">
+  <p>ここはひとりで試せる体験チームです。架空のメンバーから新しい返信は届きません。</p>
+  <h2>仲間から返信が届いたら？</h2>
+  <% if (practice = @team.trial_sample("elephant")) %>
+    <%= link_to(practice.completed? ? "完結した例を見る" : "返信が届いた例を見る",
+                trial_practice_path(practice, source: @record), class: "studio-action") %>
+  <% else %>
+    <%= link_to "記録の一覧を見る", team_records_path(@team, record_list_options) %>
+  <% end %>
+</section>
+<%= render "outcomes/trial_manual_form", collapsible: true %>

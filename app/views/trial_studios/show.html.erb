@@ -16,7 +16,7 @@
     </div>
     <div class="trial-search" role="search">
       <input type="search" placeholder="キーワードで検索" aria-label="投稿例を検索" enterkeyhint="search"
-             data-action="input->trial-studio#filter keydown.enter->trial-studio#search">
+             data-action="input->trial-studio#filter compositionend->trial-studio#filter keydown.enter->trial-studio#search">
       <button type="button" data-action="trial-studio#search">検索</button>
     </div>
     <div class="trial-count">

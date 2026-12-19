@@ -8,6 +8,7 @@ class PersonalInvitation < ApplicationRecord
   scope :unresolved, -> { where(accepted_at: nil, declined_at: nil, revoked_at: nil) }
   scope :available, lambda {
     unresolved.joins(:issuer).merge(representatives)
+              .where(team_id: Team.normal.select(:id))
               .where("memberships.team_id = personal_invitations.team_id")
               .where("personal_invitations.expires_at > ?", Time.current)
               .where(recipient_id: verified_users)
@@ -15,7 +16,7 @@ class PersonalInvitation < ApplicationRecord
   }
 
   def self.verified_users
-    User.where.not(email_verified_at: nil).select(:id)
+    User.human.where.not(email_verified_at: nil).select(:id)
   end
 
   def self.representatives
@@ -32,11 +33,12 @@ class PersonalInvitation < ApplicationRecord
   def self.representative(actor, team_id, lock:)
     return unless actor
 
-    representatives.lock(lock).find_by(id: actor.id, user_id: actor.user_id, team_id:)
+    representatives.where(team_id: Team.normal.select(:id)).lock(lock)
+                   .find_by(id: actor.id, user_id: actor.user_id, team_id:)
   end
 
   def self.invitable?(issuer, recipient, lock: false)
-    return false unless issuer && recipient&.email_verified_at?
+    return false unless issuer && recipient&.email_verified_at? && !recipient.studio_sample?
     return false unless representative(issuer, issuer.team_id, lock:)
     return false if recipient.memberships.active.exists?(team_id: issuer.team_id)
 

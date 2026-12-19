@@ -1,0 +1,109 @@
+{
+  "purpose": "体験チーム新規作成時の差分と表示確認用。管理用のJSONを置換しない。日時は作成日を基準に日本時間で計算。",
+  "base": "db/seeds/studio_samples.json",
+  "initial_order": [
+    {
+      "id": "plant",
+      "days_ago": 1,
+      "time_jst": "21:00"
+    },
+    {
+      "id": "machine",
+      "days_ago": 1,
+      "time_jst": "20:40"
+    },
+    {
+      "id": "elephant",
+      "days_ago": 1,
+      "time_jst": "19:15"
+    },
+    {
+      "id": "rings",
+      "days_ago": 1,
+      "time_jst": "18:32"
+    },
+    {
+      "id": "party",
+      "days_ago": 1,
+      "time_jst": "18:05"
+    },
+    {
+      "id": "tidy",
+      "days_ago": 1,
+      "time_jst": "17:10"
+    },
+    {
+      "id": "complaint",
+      "days_ago": 2,
+      "time_jst": "15:30"
+    },
+    {
+      "id": "desk",
+      "days_ago": 2,
+      "time_jst": "10:45"
+    },
+    {
+      "id": "join",
+      "days_ago": 3,
+      "time_jst": "12:20"
+    }
+  ],
+  "additional_share": {
+    "id": "plant",
+    "name": "ユイ",
+    "category": "お客様対応",
+    "type": "共有",
+    "title": "入り口に飾ってる観葉植物が好評です🌿",
+    "body": "今日も二人のお客様から「雰囲気が良い」と言ってもらえました。",
+    "likes": [
+      "ミナ",
+      "アキ",
+      "ナオ",
+      "Candy"
+    ],
+    "comments": [
+      [
+        "ナオ",
+        "お客様からの声、聞けてうれしい！ 毎朝、葉っぱ拭いてる甲斐あるわ〜😊",
+        [
+          "ユイ",
+          "ミナ"
+        ]
+      ]
+    ]
+  },
+  "illustrations": {
+    "plant": {
+      "file": "trial-plant.jpg",
+      "alt": "スタジオの入り口に飾った、白い鉢のモンステラ"
+    },
+    "machine": {
+      "file": "trial-machine.jpg",
+      "alt": "スタジオのリフォーマー"
+    },
+    "rings": {
+      "file": "trial-rings.jpg",
+      "alt": "スタジオのリング"
+    }
+  },
+  "practice": {
+    "id": "elephant",
+    "assign_author_to_trial_owner_only": true,
+    "example_answer": "ミナさんの声かけを試したら、腰の変化に気づいてもらえました。",
+    "sample_search": "腰の変化"
+  },
+  "ring_example": {
+    "id": "rings",
+    "progress": "受付にあった！とりあえず7個そろったので今日のクラスいけます！みんなありがとう〜🙏",
+    "visible_condition": "青いテープの2個は隣のクラス専用です。",
+    "short_result": "残りの6個と受付の予備1個で、7個そろいました。",
+    "summary_result": "ユイさんは棚に残った6個と受付の予備1個で、必要な7個をそろえました。",
+    "supplement": "ミナさんが棚の在庫を確認し、Candyさんが青いテープの意味を、ナオさんが受付の予備の場所を教えてくれました。",
+    "source_speakers": [
+      "ミナ",
+      "Candy",
+      "ナオ",
+      "ユイ"
+    ]
+  }
+}

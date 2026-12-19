@@ -5,6 +5,9 @@
 <% completed_consultation = @record.completed? && @record.consultation? %>
 <% question = original&.displayed_version if completed_consultation %>
 <% photo = @record.photo %>
+<% illustration = TrialSamples.illustration(@record) if @record.trial_sample_id %>
+<% ring_outcome = trial_ring_card_outcome(@record) %>
+<% own_outcome = trial_written_outcome(@record) %>
 <% if photo && @record.opened_by_membership_id == @membership.id %>
   <% remove_photo = link_to "写真を外す", removal_team_record_photo_path(@team, @record, photo, record_list_options) %>
 <% end %>
@@ -20,7 +23,8 @@
           <%= record_time original.published_at, class: "record-updated" %>
         <% end %>
       </div>
-      <h1><%= @record.title %></h1>
+      <% if trial_practice? %><p class="completion-caption">あなた（練習用）</p><% end %>
+      <h1><%= record_display_title(@record) %></h1>
     </div>
     <% if photo && (@record.completed? || !original) %>
       <div class="record-heading-photo">
@@ -30,6 +34,16 @@
     <% end %>
   </header>
 
+  <% if illustration %>
+    <%= link_to asset_path(illustration.fetch(:file)), class: "guided-trial-photo", target: "_blank", rel: "noopener" do %>
+      <%= image_tag illustration.fetch(:file), alt: illustration.fetch(:alt), class: "record-photo" %>
+    <% end %>
+  <% end %>
+
+  <% if trial_practice? && !@record.completed? %>
+    <p class="completion-tip">あなたが相談者です。仲間の返信を読んで、試したことを一言残しましょう。</p>
+  <% end %>
+
   <% if question %>
     <div class="record-question">
       <%= render "outcomes/question", body: question.body, speaker: original.author_signature, version_no: question.version_no %>
@@ -38,17 +52,33 @@
   <% end %>
   <% if outcome %>
     <section class="record-section record-outcome">
-      <h2><%= record_body_label(@record) %></h2>
+      <% if own_outcome %>
+        <h2>相談がチームの知識になりました！</h2>
+      <% else %>
+        <h2><%= record_body_label(@record) %></h2>
+      <% end %>
       <div class="record-panel">
         <% if @record.consultation? && outcome.author_membership_id != @record.opened_by_membership_id %>
           <p>代理で完結した人</p>
         <% end %>
-        <%= render "entry_body", entry: outcome, body: outcome.latest_version&.body %>
+        <% if own_outcome %><h3>あなたが残した結果</h3><% end %>
+        <%= render "entry_body", entry: outcome, body: ring_outcome ? TrialSamples.ring_example.values_at(:visible_condition, :short_result).join : outcome.latest_version&.body %>
         <%= render "helpful_reaction", record: @record, entry: outcome unless completed_consultation %>
       </div>
+      <% if own_outcome %>
+        <p>次に困った仲間が、あなたの残した記録を検索で見つけられます。<br>この記録は体験チームだけに表示されます。</p>
+        <%= link_to "残した記録を探してみる", team_records_path(@team, find_record: @record.id), class: "studio-action" %>
+        <% if trial_practice? %>
+          <div data-controller="trial-answer" data-trial-answer-key-value="<%= "trial-answer/#{@membership.id}/#{@record.id}" %>" data-trial-answer-clear-value="true"></div>
+        <% end %>
+      <% end %>
     </section>
-    <% sources = outcome.outcome_sources.preload(source_version: { entry: :author_membership }).load %>
-    <%= render "outcome_sources", outcome: outcome, sources: sources if sources.any? %>
+    <% if ring_outcome %>
+      <%= render "trial_ring_example", outcome: outcome %>
+    <% else %>
+      <% sources = outcome.outcome_sources.preload(source_version: { entry: :author_membership }).load %>
+      <%= render "outcome_sources", outcome: outcome, sources: sources if sources.any? %>
+    <% end %>
   <% end %>
   <% if @record.completed? %>
     <% if completed_consultation %>
@@ -111,8 +141,15 @@
     <% if @record.opened_by_membership_id != @membership.id %>
       <p>相談者が退会したため、代理で完結できます。</p>
     <% end %>
-    <%= link_to "対応結果を記録する", new_team_record_outcome_path(@team, @record, record_list_options),
-                class: "studio-action studio-action--outline" %>
+    <% if trial_unanswered_consultation? %>
+      <%= render "trial_unanswered" %>
+    <% else %>
+      <%= link_to(trial_practice? ? "相談を完結してみる" : "対応結果を記録する",
+                  new_team_record_outcome_path(@team, @record, trial_outcome_options), class: "studio-action studio-action--outline") %>
+    <% end %>
+  <% end %>
+  <% if trial_return_record %>
+    <%= link_to "投稿した相談に戻る", team_record_path(@team, trial_return_record, record_list_options), class: "records-back" %>
   <% end %>
   <%= link_to "チームの記録に戻る", team_records_path(@team, record_list_options.merge(anchor: dom_id(@record))), class: "records-back" %>
   <% if @record.withdrawable_by?(@membership) %>

@@ -1,0 +1,222 @@
+"""Use the authenticated private trial and find an outcome through standard search."""
+
+import re
+from urllib.parse import parse_qs, urlsplit
+from uuid import uuid4
+
+from playwright.sync_api import expect, sync_playwright
+
+from password_visibility import account_links
+from personal_invitations import ORIGIN, sign_in
+
+PLANT = "入り口に飾ってる観葉植物が好評です🌿"
+RINGS = "棚のリング、8個のうち7個使える？"
+ANSWER = "ミナさんの声かけを試したら、腰の変化に気づいてもらえました。"
+
+
+def register(page):
+    email = f"guided-trial-{uuid4().hex}@example.test"
+    password = uuid4().hex
+    page.goto(ORIGIN)
+    page.get_by_role("link", name="アカウントを作成", exact=True).click()
+    page.get_by_label("表示名", exact=True).fill("体験テスター")
+    page.get_by_label("メールアドレス", exact=True).fill(email)
+    page.get_by_label("パスワード", exact=True).fill(password)
+    page.get_by_role("button", name="新規登録", exact=True).click()
+    expect(page.get_by_role("heading", name="確認メールのご案内")).to_be_visible()
+    page.goto(ORIGIN + account_links(email)["confirmation"])
+    sign_in(page, email, password)
+    return email, password
+
+
+def find(page, keyword):
+    page.get_by_role("searchbox", name="キーワード", exact=True).fill(keyword)
+    page.get_by_role("button", name="検索", exact=True).click()
+
+
+def check_result_search_navigation(page, keyword):
+    query = page.get_by_role("searchbox", name="キーワード", exact=True)
+    expected_context = parse_qs(urlsplit(page.url).query)
+    assert "find_record" in expected_context and "q" not in expected_context
+
+    with page.expect_response(
+        lambda response: response.request.method == "POST" and urlsplit(response.url).path.endswith("/search_result")
+    ) as result:
+        page.get_by_role("button", name="検索", exact=True).click()
+    assert result.value.status == 303
+    assert parse_qs(urlsplit(result.value.headers["location"]).query) == expected_context
+
+    page.get_by_role("link", name="表題順", exact=True).click()
+    expect(page.get_by_role("link", name="表題順", exact=True)).to_have_attribute("aria-current", "true")
+    expect(query).to_have_value(keyword)
+    page.locator(".record-card h2 a").first.click()
+    expect(page.get_by_role("link", name="残した記録を探してみる", exact=True)).to_be_visible()
+    detail_params = parse_qs(urlsplit(page.url).query)
+    assert detail_params.get("find_record") == expected_context["find_record"] and "q" not in detail_params
+    page.get_by_role("link", name="チームの記録に戻る", exact=True).click()
+    expect(query).to_have_value(keyword)
+    page.get_by_role("link", name="検索を解除", exact=True).click()
+    expect(query).to_have_value("")
+    assert "find_record" not in parse_qs(urlsplit(page.url).query)
+
+
+def check_plant(page):
+    find(page, "観葉植物")
+    expect(page.locator(".record-card")).to_have_count(1)
+    page.get_by_role("link", name=PLANT, exact=True).click()
+    expect(page.get_by_role("heading", name=PLANT, exact=True)).to_be_visible()
+    photo = page.get_by_role("img", name="スタジオの入り口に飾った、白い鉢のモンステラ")
+    photo.evaluate("img => img.decode()")
+    with page.expect_popup() as popup:
+        photo.click()
+    enlarged = popup.value
+    expect(enlarged.locator("img")).to_be_visible()
+    enlarged.locator("img").evaluate("img => img.decode()")
+    enlarged.close()
+    expect(page.get_by_text("お客様からの声、聞けてうれしい！", exact=False)).to_be_visible()
+    post_reaction = page.locator(".record-helpful").first
+    expect(post_reaction.locator(".record-helpful-count")).to_have_text("4件")
+    post_reaction.get_by_role("button", name="いいね", exact=True).click()
+    expect(post_reaction.locator(".record-helpful-count")).to_have_text("5件")
+    post_reaction.get_by_role("button", name="いいねを取り消す", exact=True).click()
+    expect(post_reaction.locator(".record-helpful-count")).to_have_text("4件")
+    page.get_by_text("コメントする", exact=True).click()
+    page.get_by_label("コメントの本文", exact=True).fill("白い鉢が入り口に合っています。\nお客様の感想を教えてくれてありがとう！")
+    page.get_by_role("button", name="コメントを投稿する", exact=True).click()
+    expect(page.get_by_text("お客様の感想を教えてくれてありがとう！", exact=False)).to_have_count(1)
+
+
+def check_rings_and_practice(page, trial_url):
+    page.goto(trial_url)
+    example = page.get_by_role("link", name="リング", exact=True)
+    example.click()
+    cards = page.locator(".record-card")
+    expect(cards).to_have_count(2)
+    expect(cards.first).to_contain_text(RINGS)
+    expect(cards.first).to_contain_text("青いテープの2個は隣のクラス専用です")
+    example.click()
+    expect(cards).to_have_count(9)
+    find(page, "リング")
+    expect(cards).to_have_count(2)
+    page.get_by_role("link", name="相談中", exact=True).click()
+    expect(cards).to_have_count(0)
+    page.get_by_role("link", name="リフォーマー", exact=True).click()
+    expect(cards.first).to_contain_text("3番のリフォーマー、点検はいつ？")
+    find(page, "リング")
+    expect(cards).to_have_count(2)
+    card = cards.first
+    preview = card.get_by_text("「整う」の例を見る", exact=True)
+    preview.click()
+    expect(card).to_contain_text("サンプル要約です。入力内容を外部AIに送信しません。")
+    expect(card).to_contain_text("受付に予備が1個あります。")
+    panel = card.locator(".guided-trial-example")
+    expect(panel.get_by_text("補足を見る", exact=True)).to_be_visible()
+    expect(panel.get_by_text("ミナさんが棚の在庫を確認し", exact=False)).to_be_hidden()
+    panel.get_by_text("補足を見る", exact=True).click()
+    expect(panel.get_by_text("ミナさんが棚の在庫を確認し", exact=False)).to_be_visible()
+    card.get_by_role("link", name="相談を完結してみる", exact=True).click()
+    expect(page.get_by_role("heading", name="練習用の相談", exact=True)).to_be_visible()
+    body = page.locator("#outcome_body")
+    use_example = page.get_by_role("button", name="入力例を使う", exact=True)
+    expect(body).to_have_value("")
+    body.fill("下書き")
+    expect(use_example).to_be_disabled()
+    body.clear()
+    use_example.click()
+    expect(body).to_have_value(ANSWER)
+    page.get_by_role("button", name="結果を記録して完結する", exact=True).click()
+    expect(page.get_by_role("heading", name="相談がチームの知識になりました！", exact=True)).to_be_visible()
+    expect(page.get_by_text(ANSWER, exact=True).first).to_be_visible()
+    page.get_by_role("link", name="残した記録を探してみる", exact=True).click()
+    expect(page.get_by_role("searchbox", name="キーワード", exact=True)).to_have_value("腰の変化")
+    expect(page.get_by_role("heading", name="あなたの記録が見つかりました！", exact=True)).to_be_visible()
+    expect(cards).to_have_count(1)
+    expect(cards.first.locator("mark").filter(has_text="腰の変化").first).to_be_visible()
+    check_result_search_navigation(page, "腰の変化")
+
+
+def check_new_consultation(page):
+    register(page)
+    page.get_by_role("button", name="まずは体験してみる", exact=True).click()
+    page.get_by_role("link", name="みんなに聞く", exact=True).click()
+    page.get_by_role("combobox", name="カテゴリ", exact=True).select_option(label="設備・備品")
+    page.get_by_label("一覧の表題", exact=True).fill("レッスン後の相談")
+    page.get_by_label("相談文", exact=True).fill("次のレッスンのために、マットの安全な置き場所を教えてください。")
+    page.get_by_role("button", name="投稿内容を確認", exact=True).click()
+    page.get_by_role("button", name="この内容で投稿する", exact=True).click()
+    expect(page.get_by_text("相談を投稿できました！", exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", name="仲間から返信が届いたら？", exact=True)).to_be_visible()
+    expect(page.locator("#outcome_body")).to_be_hidden()
+    original_url = page.url
+    practice_link = page.get_by_role("link", name="返信が届いた例を見る", exact=True)
+    practice_link.click()
+    body = page.locator("#outcome_body")
+    answer = "横から見てもらったら、動きの違いに気づけました！"
+    body.fill(answer)
+    page.get_by_role("link", name="投稿した相談に戻る", exact=True).click()
+    expect(page).to_have_url(original_url)
+    practice_link.click()
+    expect(body).to_have_value(answer)
+    expect(page.get_by_role("button", name="入力例を使う", exact=True)).to_be_disabled()
+    page.get_by_role("button", name="結果を記録して完結する", exact=True).click()
+    expect(page.get_by_text(answer, exact=True).first).to_be_visible()
+    page.get_by_role("link", name="残した記録を探してみる", exact=True).click()
+    expect(page.get_by_role("searchbox", name="キーワード", exact=True)).to_have_value("横から見てもらったら")
+    expect(page.locator(".record-card")).to_have_count(1)
+    check_result_search_navigation(page, "横から見てもらったら")
+
+    page.goto(original_url)
+    expect(page.get_by_role("link", name="完結した例を見る", exact=True)).to_be_visible()
+    page.get_by_text("自分で解決したときは結果を記録する", exact=True).click()
+    body.fill("奥の棚に戻しました。")
+    page.get_by_role("button", name="結果を記録して完結する", exact=True).click()
+    expect(page.get_by_role("heading", name="相談がチームの知識になりました！", exact=True)).to_be_visible()
+
+
+def check_trial(browser):
+    with browser.new_context(viewport={"width": 390, "height": 844}, service_workers="block") as context:
+        external_requests = []
+
+        def local_only(route):
+            if route.request.url.startswith(ORIGIN + "/"):
+                return route.continue_()
+            external_requests.append(route.request.url)
+            route.abort()
+
+        context.route("**/*", local_only)
+        page = context.new_page()
+        email, password = register(page)
+        page.get_by_role("button", name="まずは体験してみる", exact=True).click()
+        expect(page).to_have_url(re.compile(r"/teams/\d+/records$"))
+        trial_url = page.url
+        expect(page.locator(".guided-trial-intro").first).to_contain_text("投稿や返信は、あなただけに見えます。")
+        for width in (320, 390, 430, 1200):
+            page.set_viewport_size({"width": width, "height": 844})
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+        page.set_viewport_size({"width": 390, "height": 844})
+        expect(page.locator(".record-card")).to_have_count(9)
+        expect(page.locator(".record-card").first).to_contain_text(PLANT)
+        find(page, "腰の変化")
+        expect(page.locator(".record-card")).to_have_count(0)
+        check_plant(page)
+        check_rings_and_practice(page, trial_url)
+        page.goto(ORIGIN + "/account")
+        page.get_by_role("button", name="ログアウト", exact=True).click()
+        sign_in(page, email, password)
+        page.get_by_role("button", name="まずは体験してみる", exact=True).click()
+        expect(page).to_have_url(trial_url)
+        find(page, "腰の変化")
+        expect(page.locator(".record-card")).to_have_count(1)
+        page.goto(ORIGIN + "/account")
+        page.get_by_role("button", name="ログアウト", exact=True).click()
+        check_new_consultation(page)
+        assert not external_requests
+
+
+if __name__ == "__main__":
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        try:
+            check_trial(browser)
+        finally:
+            browser.close()

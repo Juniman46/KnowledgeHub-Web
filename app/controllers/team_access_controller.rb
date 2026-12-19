@@ -10,15 +10,36 @@ class TeamAccessController < ApplicationController
     @record_list_options ||= {
       category_id: selected_list_category_id,
       q: search_keyword,
+      find_record: trial_search_record&.id,
+      kind: selected_record_kind,
       sort: ("title" if params[:sort] == "title")
     }.compact
   end
 
   def search_keyword
-    term = params[:q]
+    cleaned_search_keyword(params[:q])
+  end
+
+  def trial_search_record
+    return @trial_search_record if defined?(@trial_search_record)
+
+    @trial_search_record = trial_owned_consultation(params[:find_record], status: "completed") unless params.key?(:q)
+  end
+
+  def trial_owned_consultation(id, status: %w[open completed])
+    return unless @team.trial? && id.is_a?(String) && id.match?(/\A\d+\z/)
+
+    @team.records.find_by(id: id, origin: "consultation", status: status, opened_by_membership_id: @membership.id)
+  end
+
+  def cleaned_search_keyword(term)
     return unless term.is_a?(String) && !term.include?("\0")
 
     term.gsub(/\A[[:space:]]+|[[:space:]]+\z/, "").presence
+  end
+
+  def selected_record_kind
+    params[:kind] if @team.trial? && %w[open completed shared].include?(params[:kind])
   end
 
   def list_categories
@@ -41,5 +62,6 @@ class TeamAccessController < ApplicationController
     return head :not_found unless @membership
 
     @team = @membership.team
+    head :not_found if @team.trial? && @team.trial_owner_id != current_user.id
   end
 end

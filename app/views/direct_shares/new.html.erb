@@ -3,7 +3,11 @@
 <main class="records-page composer">
   <h1 class="studio-heading"><%= studio_icon(:send) %>みんなに共有する</h1>
   <p class="composer-lead">お知らせや、試してわかったことを仲間に伝えよう。</p>
-  <%= render "shared/trial_studio", origin: :share %>
+  <% if @team.trial? %>
+    <p class="composer-notice">共有した内容は、体験チームであなただけに表示されます。</p>
+  <% else %>
+    <%= render "shared/trial_studio", origin: :share %>
+  <% end %>
   <% if @form.errors.any? %>
     <div role="alert">
       <ul>

@@ -21,7 +21,7 @@ RSpec.describe "招待フォームの送信元とCSRF保護", type: :request do
 
   it "アカウントを再読み込みしてからQRを発行できる" do
     login(guest)
-    get account_path
+    get account_path(code: 1)
     expect_form_policy
     submit(qr_form)
 
@@ -45,12 +45,36 @@ RSpec.describe "招待フォームの送信元とCSRF保護", type: :request do
 
   it "送信元がnullのときやトークンが不正なときはQRを発行しない" do
     login(guest)
+    get account_path(code: 1)
     form = qr_form
     submit(form, origin: "null")
     expect(response).to have_http_status(:unprocessable_content)
     submit(form, extra: { authenticity_token: "invalid" })
     expect(response).to have_http_status(:unprocessable_content)
     expect(InvitationCode.where(user: guest, kind: "qr")).to be_empty
+  end
+
+  it "新規チームの作成フォームでは同一オリジンと正しいトークンを要求する" do
+    login(guest)
+    get new_team_path
+    expect_form_policy
+    form = page.at_css("form[action='#{teams_path}']")
+    fields = { team: { name: "検証用スタジオ" } }
+    expect { submit(form, origin: "null", extra: fields) }.not_to change(Team, :count)
+    expect(response).to have_http_status(:unprocessable_content)
+    expect { submit(form, extra: fields) }.to change(Team, :count).by(1)
+  end
+
+  it "本人専用の体験チームを作るPOSTも同一オリジンとトークンを確認する" do
+    %w[設備・備品 お客様対応].each { |name| Category.find_or_create_by!(team_id: nil, name: name) }
+    login(guest)
+    expect_form_policy
+    form = page.at_css("form[action='#{personal_trial_path}']")
+    expect { submit(form, origin: "null") }.not_to change(Team, :count)
+    expect(response).to have_http_status(:unprocessable_content)
+    expect { submit(form, extra: { authenticity_token: "invalid" }) }.not_to change(Team, :count)
+    expect(response).to have_http_status(:unprocessable_content)
+    expect { submit(form) }.to change(Team, :count).by(1)
   end
 
   def page

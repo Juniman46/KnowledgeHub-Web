@@ -1,4 +1,4 @@
-<span class="record-status <%= "record-status-completed" if record.completed? %>">
+<span class="record-status <%= "record-status-completed" if record.completed? %> <%= "guided-trial-shared" if @team.trial? && record.direct_share? %>">
   <%= record_status_label(record) %>
 </span>
 <% if record.primary_category&.visible_to?(record.team_id) %>

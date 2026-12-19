@@ -18,7 +18,9 @@ RSpec.describe "本人宛てのチーム招待", type: :request do
     get account_path
     expect(response).to redirect_to(new_session_path)
     sign_in(guest)
-    get account_path
+    expect { get account_path }.not_to change(InvitationCode, :count)
+    expect(response.body).to include("ナレハブへようこそ！")
+    get account_path(code: 1)
     expect_private_page
     expect(response.body).to include(code.value, "IDをコピー", "LINEで送る", "QRコードを表示する")
     expect(response.body).not_to include("line.me", guest.email)
