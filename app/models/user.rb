@@ -16,6 +16,18 @@ class User < ApplicationRecord
                     uniqueness: true, allow_blank: true
   validates :password, length: { minimum: MINIMUM_PASSWORD_LENGTH }, allow_nil: true
 
+  def normal_teams
+    active_teams
+  end
+
+  def available_personal_invitations
+    PersonalInvitation.available.where(recipient: self)
+  end
+
+  def can_start_team?
+    email_verified_at? && !normal_teams.exists? && !available_personal_invitations.exists?
+  end
+
   def self.password_reset_delivery(email)
     return unless email.is_a?(String)
 

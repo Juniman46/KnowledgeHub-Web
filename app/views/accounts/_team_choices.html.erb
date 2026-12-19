@@ -1,0 +1,16 @@
+<h2>どの方法で始めますか？</h2>
+<div class="first-team-options">
+  <section class="first-team-option">
+    <%= image_tag "/icon.svg?v=3", alt: "" %>
+    <h3>仲間と一緒に始めたい</h3>
+    <p>チーム名を決めて、仲間を招待します。</p>
+    <%= link_to "新しくチームを作る", new_team_path, class: "studio-action" %>
+  </section>
+  <section class="first-team-option">
+    <%= image_tag "invitation-letter.svg", alt: "" %>
+    <h3>チームに招待されている</h3>
+    <p>届いた招待を確認して、仲間に加わります。</p>
+    <%= link_to "既存のチームに参加する", account_path(code: 1), class: "studio-action" %>
+  </section>
+</div>
+<p><%= link_to "招待がまだ届いていない方へ", account_path(code: 1) %></p>

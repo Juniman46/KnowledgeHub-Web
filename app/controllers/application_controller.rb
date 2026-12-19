@@ -26,6 +26,13 @@ class ApplicationController < ActionController::Base
                           .find_by(login_sessions: { id: session[:login_session_id] })
   end
 
+  def prioritize_pending_team_invitation
+    invitation_id = session[:pending_team_invitation_id]
+    return unless invitation_id && TeamInvitation.available.exists?(id: invitation_id)
+
+    redirect_to invitation_path, status: :see_other
+  end
+
   def require_login
     redirect_to new_session_path unless current_user
   end

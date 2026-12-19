@@ -1,6 +1,6 @@
 resource :invitation, only: %i[show create destroy]
 
-resources :teams, only: [] do
+resources :teams, only: %i[new create] do
   draw :team_invitations
   resource :welcome, only: %i[show create], controller: "team_welcomes"
   resources :records, only: %i[index show] do
