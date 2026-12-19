@@ -49,7 +49,10 @@ class Record < ApplicationRecord
   def self.matching_keyword(keyword)
     return all if keyword.blank?
 
-    where(KEYWORD_MATCH, pattern: "%#{sanitize_sql_like(keyword)}%")
+    pattern = "%#{sanitize_sql_like(keyword)}%"
+    # Give the bind the same name as the filtered search parameter for SQL logging.
+    attribute = ActiveRecord::Relation::QueryAttribute.new("q", pattern, type_for_attribute("title"))
+    where(KEYWORD_MATCH, pattern: Arel::Nodes::BindParam.new(attribute))
   end
 
   def consultation?

@@ -24,10 +24,23 @@ module TrialConsultationFlow
     outcome if outcome&.author_membership_id == @membership.id
   end
 
-  def trial_owned_consultation(id, status: %w[open completed])
-    return unless @team.trial? && id.is_a?(String) && id.match?(/\A\d+\z/)
+  def submitted_trial_search_options
+    record = trial_owned_consultation(params[:find_record], status: "completed")
+    outcome = trial_written_outcome(record)
+    version = outcome&.entry_versions&.find_by(id: params[:outcome_version_id])
+    return unless version
 
-    @team.records.find_by(id: id, origin: "consultation", status: status, opened_by_membership_id: @membership.id)
+    # Compare against the version actually shown in the form, even if the outcome was edited later.
+    keyword = search_keyword
+    keyword == trial_keyword_from(version.body) ? { find_record: record.id } : { q: keyword }.compact
+  end
+
+  def trial_keyword_from(body)
+    return if body.blank?
+    return TrialSamples.practice(:sample_search) if body == TrialSamples.practice(:example_answer)
+
+    text = body.split(/[、。！？!?\r\n]+/).filter_map { |part| cleaned_search_keyword(part) }.first || body
+    cleaned_search_keyword(text.grapheme_clusters.first(12).join)
   end
 
   def trial_return_record

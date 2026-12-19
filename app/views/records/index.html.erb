@@ -1,6 +1,7 @@
 <% content_for :title, "チームの記録｜ナレハブ" %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 <% trial = @team.trial? %>
+<% outcome_search = record_list_options[:find_record] && record_search_keyword %>
 
 <main class="records-page records-index <%= "guided-trial" if trial %>">
   <header class="records-header">
@@ -20,7 +21,7 @@
       <p>ここは架空のピラティススタジオです。<br><span>投稿や返信は、あなただけに見えます。</span></p>
       <%= link_to "選択画面に戻る", account_path %>
     </section>
-    <% unless @team.trial_completed_at? || @category_id || record_list_options.values_at(:q, :kind).any? %>
+    <% unless @team.trial_completed_at? || @category_id || record_search_keyword || record_list_options[:kind] %>
       <p class="guided-trial-challenge"><span aria-hidden="true">💡</span> 今日はレッスンでリングが7個必要。<br>「リング」で仲間の記録を探しましょう。</p>
     <% end %>
     <h2 class="guided-trial-search-title">過去の記録を検索</h2>
@@ -35,19 +36,24 @@
     </nav>
   <% end %>
 
-  <%= form_with url: team_records_path(@team), method: :get, class: "records-search", html: { role: "search" } do |f| %>
+  <%= form_with url: (outcome_search ? search_result_team_records_path(@team) : team_records_path(@team)),
+                method: (outcome_search ? :post : :get), class: "records-search", html: { role: "search" } do |f| %>
+    <% if outcome_search %>
+      <%= f.hidden_field :find_record, value: record_list_options[:find_record] %>
+      <%= f.hidden_field :outcome_version_id, value: trial_search_version.id %>
+    <% end %>
     <%= f.hidden_field :category_id, value: @category_id if @category_id %>
     <%= f.hidden_field :kind, value: record_list_options[:kind] if record_list_options[:kind] %>
     <%= f.hidden_field :sort, value: record_list_options[:sort] if record_list_options[:sort] %>
     <div class="records-search-controls">
       <div class="records-search-field">
         <%= studio_icon(:search) %>
-        <%= f.search_field :q, value: record_list_options[:q], placeholder: "キーワードで検索",
+        <%= f.search_field :q, value: record_search_keyword, placeholder: "キーワードで検索",
                            aria: { label: "キーワード" }, enterkeyhint: "search" %>
       </div>
       <%= f.submit "検索", name: nil %>
     </div>
-    <% if record_list_options[:q] %>
+    <% if record_search_keyword %>
       <%= link_to "検索を解除", team_records_path(@team, trial ? {} : record_list_options.except(:q)) %>
     <% end %>
   <% end %>
@@ -55,7 +61,7 @@
   <% if trial %>
     <nav class="guided-trial-search-examples" aria-label="検索例">
       <% %w[リング エレファント リフォーマー].each do |example| %>
-        <% selected = record_list_options[:q] == example %>
+        <% selected = record_search_keyword == example %>
         <%= link_to example, team_records_path(@team, selected ? {} : { q: example }), aria: { current: ("true" if selected) } %>
       <% end %>
     </nav>
@@ -98,8 +104,8 @@
     <ul class="records-list" role="list">
       <%= render partial: "record", collection: @records %>
     </ul>
-  <% elsif record_list_options[:q] %>
-    <p role="status">「<%= record_list_options[:q] %>」に一致する記録はありません。</p>
+  <% elsif record_search_keyword %>
+    <p role="status">「<%= record_search_keyword %>」に一致する記録はありません。</p>
     <% if trial %><%= link_to "すべての記録を見る", team_records_path(@team) %><% end %>
   <% elsif trial %>
     <p>この種類の記録はまだありません。</p>
@@ -116,7 +122,7 @@
 
   <% unless trial %>
     <%= link_to "アカウントに戻る", account_path, class: "records-back" %>
-    <% if @team_has_records || @category_id || record_list_options[:q] %>
+    <% if @team_has_records || @category_id || record_search_keyword %>
       <%= render "shared/trial_studio", origin: :team %>
     <% end %>
   <% end %>

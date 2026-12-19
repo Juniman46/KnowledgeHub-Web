@@ -1,6 +1,7 @@
 """Use the authenticated private trial and find an outcome through standard search."""
 
 import re
+from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 from playwright.sync_api import expect, sync_playwright
@@ -31,6 +32,32 @@ def register(page):
 def find(page, keyword):
     page.get_by_role("searchbox", name="キーワード", exact=True).fill(keyword)
     page.get_by_role("button", name="検索", exact=True).click()
+
+
+def check_result_search_navigation(page, keyword):
+    query = page.get_by_role("searchbox", name="キーワード", exact=True)
+    expected_context = parse_qs(urlsplit(page.url).query)
+    assert "find_record" in expected_context and "q" not in expected_context
+
+    with page.expect_response(
+        lambda response: response.request.method == "POST" and urlsplit(response.url).path.endswith("/search_result")
+    ) as result:
+        page.get_by_role("button", name="検索", exact=True).click()
+    assert result.value.status == 303
+    assert parse_qs(urlsplit(result.value.headers["location"]).query) == expected_context
+
+    page.get_by_role("link", name="表題順", exact=True).click()
+    expect(page.get_by_role("link", name="表題順", exact=True)).to_have_attribute("aria-current", "true")
+    expect(query).to_have_value(keyword)
+    page.locator(".record-card h2 a").first.click()
+    expect(page.get_by_role("link", name="残した記録を探してみる", exact=True)).to_be_visible()
+    detail_params = parse_qs(urlsplit(page.url).query)
+    assert detail_params.get("find_record") == expected_context["find_record"] and "q" not in detail_params
+    page.get_by_role("link", name="チームの記録に戻る", exact=True).click()
+    expect(query).to_have_value(keyword)
+    page.get_by_role("link", name="検索を解除", exact=True).click()
+    expect(query).to_have_value("")
+    assert "find_record" not in parse_qs(urlsplit(page.url).query)
 
 
 def check_plant(page):
@@ -105,6 +132,7 @@ def check_rings_and_practice(page, trial_url):
     expect(page.get_by_role("heading", name="あなたの記録が見つかりました！", exact=True)).to_be_visible()
     expect(cards).to_have_count(1)
     expect(cards.first.locator("mark").filter(has_text="腰の変化").first).to_be_visible()
+    check_result_search_navigation(page, "腰の変化")
 
 
 def check_new_consultation(page):
@@ -135,6 +163,7 @@ def check_new_consultation(page):
     page.get_by_role("link", name="残した記録を探してみる", exact=True).click()
     expect(page.get_by_role("searchbox", name="キーワード", exact=True)).to_have_value("横から見てもらったら")
     expect(page.locator(".record-card")).to_have_count(1)
+    check_result_search_navigation(page, "横から見てもらったら")
 
     page.goto(original_url)
     expect(page.get_by_role("link", name="完結した例を見る", exact=True)).to_be_visible()
