@@ -85,7 +85,7 @@ def check_requested_viewports(page):
         page.evaluate("window.scrollTo(0, 0)")
         assert_choice_layout(page, wide=width == 1366)
         for action in actions.all():
-            expect(action).to_be_in_viewport(ratio=1)
+            expect(action, f"{width}x{height}: {action.inner_text()} must fit the first viewport").to_be_in_viewport(ratio=1)
         for line in copy.all():
             assert line.evaluate("el => el.offsetHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1"), (width, height)
         assert copy.first.bounding_box()["y"] < copy.last.bounding_box()["y"]

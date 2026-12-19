@@ -63,15 +63,20 @@
   .first-team-option { padding-block: .45rem; row-gap: .35rem; }
   .first-team-option .studio-action { min-height: 2.875rem; padding-block: .5rem; }
 }
-@media (max-height: 38.75rem) and (max-width: 30rem) {
-  .studio-shell:has(.signup-page.first-team) > .studio-header { padding-block: .24rem; margin-bottom: .18rem; }
+@media (max-height: 42rem) and (max-width: 30rem) {
+  .studio-shell:has(.signup-page.first-team) > .studio-header { padding-block: .125rem; margin-bottom: .18rem; }
   .first-team .invite-hero { margin-bottom: .12rem; }
-  .first-team .invite-hero img { max-width: 4.25rem; }
-  .first-team.invitation-page > h2 { margin-bottom: .25rem; }
-  .first-team-options { gap: .32rem; }
-  .first-team-option { padding-block: .32rem; row-gap: .2rem; }
+  .first-team .invite-hero img { width: clamp(2.75rem, 15vw, 3.5rem); }
+  .first-team .invite-hero :is(.invite-account, h1) { line-height: 1.25; }
+  .first-team .invite-hero .invite-account { margin-bottom: .22rem; }
+  .first-team.invitation-page > h2 { margin-bottom: .12rem; }
+  .first-team-options { gap: .25rem; }
+  .first-team-option { padding-block: .23rem; row-gap: .14rem; }
+  .first-team-option img { width: min(13.5vw, 3.5rem); }
+  .first-team-option--trial img { width: min(12vw, 3rem); }
   .first-team-option .studio-action { min-height: 2.75rem; padding-block: .4rem; }
-  .first-team-copy p { line-height: 1.34; }
+  .first-team-copy h3 { margin-bottom: .1rem; line-height: 1.22; }
+  .first-team-copy p, .first-team-option small { line-height: 1.28; }
 }
 @media (min-width: 52rem) {
   .first-team-option img { width: 6.5rem; }
