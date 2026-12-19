@@ -115,6 +115,7 @@ def check_studio(page):
     writes.clear()
     open_studio(page).locator(CLOSE).click()
     page.get_by_role("link", name="アカウントに戻る", exact=True).click()
+    expect(page.get_by_role("heading", name="アカウント", exact=True)).to_be_visible()
     open_studio(page).locator(CLOSE).click()
     page.get_by_role("link", name="記録あり", exact=True).click()
     expect(page.locator(".record-card")).to_have_count(1)

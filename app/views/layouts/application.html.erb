@@ -23,7 +23,7 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body>
+  <body data-controller="keyboard-viewport">
     <div class="studio-shell <%= "studio-entrance" if controller_name == "home" %>">
       <%= render "shared/studio_header" unless controller_name == "home" %>
       <%= content_for?(:page_body) ? yield(:page_body) : yield %>

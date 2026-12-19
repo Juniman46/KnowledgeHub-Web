@@ -71,6 +71,33 @@ def finish_welcome(page):
     return page.url
 
 
+def check_readonly_invitation_copy(page):
+    page.get_by_text("招待リンクを発行・管理する", exact=True).click()
+    page.get_by_role("button", name="招待リンクを発行する", exact=True).click()
+    field = page.locator("#invitation-url")
+    expect(field).to_be_visible()
+    assert field.evaluate("field => field.readOnly && field.value.length > 0")
+    page.evaluate("""() => {
+      const field = document.querySelector("#invitation-url");
+      window.invitationWasCopied = false;
+      Object.defineProperty(navigator.clipboard, "writeText", {
+        configurable: true,
+        value: async value => { window.invitationWasCopied = value === field.value; }
+      });
+    }""")
+    copy = page.get_by_role("button", name="リンクをコピー", exact=True)
+    copy.click()
+    expect(page.get_by_role("status").filter(has_text="リンクをコピーしました。")).to_be_visible()
+    assert page.evaluate("window.invitationWasCopied")
+    page.evaluate("""() => Object.defineProperty(navigator.clipboard, "writeText", {
+      configurable: true, value: async () => { throw new Error("Clipboard unavailable"); }
+    })""")
+    copy.click()
+    expect(page.get_by_role("status").filter(has_text="選択したリンクを手動でコピー")).to_be_visible()
+    expect(field).to_be_focused()
+    assert field.evaluate("field => field.selectionStart === 0 && field.selectionEnd === field.value.length")
+
+
 def check_creation_and_invitation(browser, host_email, guest_email, password):
     with browser.new_context(viewport={"width": 320, "height": 750}) as host_context, \
          browser.new_context(viewport={"width": 390, "height": 844}) as guest_context:
@@ -113,6 +140,7 @@ def check_creation_and_invitation(browser, host_email, guest_email, password):
         guest.goto(ORIGIN + "/account")
         expect(guest.get_by_role("link", name=team, exact=True)).to_be_visible()
         expect(guest.get_by_role("link", name="仲間を招待する", exact=True)).to_have_count(0)
+        check_readonly_invitation_copy(host)
 
 
 if __name__ == "__main__":

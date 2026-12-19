@@ -323,7 +323,7 @@ docker compose exec -T -e RAILS_ENV=test web bundle exec rspec
 docker compose exec -T web bundle exec rubocop
 ```
 
-[GitHub Actionsの設定](.github/workflows/ci.yml)では、上記のテストに加えて、Chromiumで相談写真・パスワード表示・記録検索・チーム作成と招待・体験の完結と再検索を検証します。記録検索のテストには、スマホ幅での結果の全文表示、補足の開閉、検索時の自動展開も含みます。
+[GitHub Actionsの設定](.github/workflows/ci.yml)では、上記のテストに加えて、Chromiumで相談写真・パスワード表示・記録検索・チーム作成と招待・体験の完結と再検索を検証します。記録検索のテストには、スマホ幅での結果の全文表示、補足の開閉、検索時の自動展開も含みます。入力欄のテストは、Chromiumでキーボード表示時の画面の狭まりや位置の変化を模擬します。OSの日本語変換候補やソフトキーボードの操作は実機で確認してください。
 
 <details>
 <summary>個別テスト、テストデータ、カバレッジの確認</summary>

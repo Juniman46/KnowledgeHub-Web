@@ -61,6 +61,7 @@ jobs:
           python spec/ui/first_team.py
           python spec/ui/guided_trial.py
           python spec/ui/trial_studio.py
+          python spec/ui/keyboard_viewport.py
   rubocop:
     name: RuboCop
     runs-on: ubuntu-latest
