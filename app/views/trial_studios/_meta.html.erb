@@ -1,0 +1,5 @@
+<div class="trial-meta">
+  <span class="trial-tag" data-state="<%= item[:type] %>"><%= item[:result] ? "完結済み" : item[:type] %></span>
+  <b><%= item[:category] %></b>
+  <span><%= item[:updated] ? "更新" : (item[:result] ? "記録" : "投稿") %> <%= item[:updated] || item[:posted] %></span>
+</div>

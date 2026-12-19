@@ -12,6 +12,7 @@ Rails.application.routes.draw do
   resource :account, only: :show do
     get :state, on: :member
   end
+  resource :trial_studio, only: :show
   resource :invitation_code, only: :create
   resources :personal_invitations, only: :destroy, controller: "received_invitations" do
     post :accept, on: :member

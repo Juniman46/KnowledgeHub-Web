@@ -1,0 +1,10 @@
+<% messages.each_with_index do |(name, text, likes), index| %>
+  <div class="trial-message">
+    <div class="trial-by">
+      <strong><%= name %></strong>
+      <% if likes %><span><%= item[:times]&.at(index) %></span><% end %>
+    </div>
+    <p><%= text %></p>
+    <%= render "trial_studios/reaction", item: item, likes: likes, key: "#{item[:id]}-#{index}" if likes %>
+  </div>
+<% end %>

@@ -1,0 +1,141 @@
+/* The regular team controls stay available without JavaScript. */
+.trial-welcome > p,
+.trial-empty { text-align: center; }
+.trial-hero {
+  display: grid;
+  grid-template-columns: 48% 52%;
+  align-items: center;
+  margin: -1.35rem calc(-1 * var(--gutter)) 0 0;
+  min-height: 10.5rem;
+}
+.trial-hero h1 {
+  margin: 0;
+  color: var(--pine);
+  font-size: clamp(1.8rem, 8.25vw, 2.8rem);
+  letter-spacing: .035em;
+  line-height: 1.3;
+}
+.trial-hero p { margin: .55rem 0 0; }
+.trial-hero strong { color: var(--pine); font-size: 1.12em; }
+.trial-hero img {
+  width: 100%;
+  aspect-ratio: 1.22;
+  object-fit: cover;
+  object-position: bottom;
+  mask-image: radial-gradient(ellipse 74% 70% at 62% 53%, #000 60%, transparent);
+}
+.trial-kicker, .trial-sprout { color: var(--green); }
+.trial-kicker { font-weight: 700; font-size: .94rem; }
+.trial-sprout { vertical-align: -.2em; }
+.trial-invitation {
+  padding: clamp(.88rem, 4vw, 1.5rem);
+  background: white;
+  border-radius: 1.25rem;
+  border: 1px solid var(--line);
+  margin-block: 0 1rem;
+  box-shadow: 0 .35rem 1.25rem #313d210a;
+}
+.trial-invitation h2, .trial-empty h2 {
+  margin: .4rem 0 .25rem;
+  color: var(--pine);
+  font-size: clamp(1.05rem, 4.65vw, 1.35rem);
+  letter-spacing: -.025em;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+.trial-invitation p, .trial-empty p { color: var(--muted); margin: .25rem 0 1rem; }
+.trial-invitation .studio-action { font-size: clamp(.95rem, 4vw, 1.05rem); padding-inline: .45rem; }
+.trial-glimpse {
+  display: grid;
+  grid-template-columns: 62% 38%;
+  align-items: center;
+  width: 100%;
+  margin-block: 1rem;
+  border: none;
+  border-radius: var(--radius);
+  background: #f4f7ee;
+  color: var(--ink);
+  text-align: left;
+  padding: 1rem;
+}
+.trial-conversation { display: grid; font-size: .94rem; line-height: 1.55; text-wrap: balance; }
+.trial-conversation > strong { font-size: 1.1rem; margin: .3rem 0 .1rem; }
+.trial-byline, .trial-reply { display: flex; align-items: center; gap: .45rem; font-size: .9rem; }
+.trial-byline { font-weight: 650; }
+.trial-byline span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #894416;
+  background: #ffe1ba;
+  width: 1.9rem;
+  height: 1.9rem;
+}
+.trial-byline b {
+  background: #dff0cd;
+  color: var(--pine);
+  font-size: .84rem;
+  padding: .12em .6em;
+  border-radius: 1rem;
+}
+.trial-reply {
+  width: fit-content;
+  flex-wrap: wrap;
+  gap: .3rem;
+  color: #304c3b;
+  border-top: 1px solid var(--line);
+  margin-top: .6rem;
+  padding-top: .55rem;
+}
+.trial-prints { position: relative; align-self: stretch; }
+.trial-prints img {
+  position: absolute;
+  width: 70%;
+  right: 0;
+  top: 5%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 4px solid white;
+  border-radius: .3rem;
+  transform: rotate(9deg);
+  box-shadow: 0 .25rem .7rem #32351a33;
+}
+.trial-prints img + img { top: auto; bottom: 6%; right: 20%; transform: rotate(-8deg); }
+.trial-empty { border-top: 1px solid var(--line); padding-top: 1.4rem; }
+.trial-empty > img {
+  width: 10rem;
+  aspect-ratio: 1.5;
+  object-fit: cover;
+  object-position: bottom;
+  border-radius: var(--radius);
+}
+.trial-empty .studio-action { max-width: 22rem; margin-inline: auto; }
+.trial-hint {
+  display: block;
+  width: 100%;
+  margin-top: 1rem;
+  padding: .7rem .45rem;
+  border: none;
+  border-radius: .75rem;
+  background: #eef5e6;
+  color: var(--pine);
+  min-height: 2.75rem;
+  font-size: .91rem;
+  line-height: 1.75;
+}
+.trial-hint span, .trial-hint strong { display: inline-block; }
+.trial-hint strong { text-decoration: underline; text-underline-offset: .19em; }
+@media (hover: hover) {
+  .trial-glimpse:hover, .trial-hint:hover { outline: 1px solid #95b79a; }
+}
+@media (max-width: 34rem) {
+  .trial-hero strong { display: block; }
+  .trial-hero img { aspect-ratio: 1.04; }
+  .trial-invitation p, .trial-empty p { font-size: .92rem; }
+  .trial-glimpse { padding: .85rem; }
+}
+@media (max-width: 23rem) {
+  .trial-reply .studio-icon, .trial-welcome .trial-invitation .studio-icon.icon-book_check { display: none; }
+  .trial-glimpse { padding: .72rem; }
+  .trial-prints img + img { bottom: 20%; }
+}

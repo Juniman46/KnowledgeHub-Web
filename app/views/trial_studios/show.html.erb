@@ -1,0 +1,47 @@
+<div data-trial-board>
+  <section data-trial-index>
+    <div class="trial-head">
+      <h2 tabindex="-1"><%= studio_icon(:book_check) %> お試しスタジオ</h2>
+      <div role="group" aria-label="並び順">
+        <button type="button" data-sort="updated" aria-pressed="true" data-action="trial-studio#sort">更新順</button>
+        <button type="button" data-sort="title" aria-pressed="false" data-action="trial-studio#sort">表題順</button>
+      </div>
+    </div>
+    <p>架空のスタジオの投稿例です。気になる投稿を開いてみよう。</p>
+    <div class="trial-categories" role="group" aria-label="カテゴリ">
+      <% [ "すべて", "設備・備品", "お客様対応", "スタジオ運営", "レッスン" ].each_with_index do |name, index| %>
+        <button type="button" data-category="<%= name unless index.zero? %>" aria-pressed="<%= index.zero? %>"
+                data-action="trial-studio#category"><%= name %></button>
+      <% end %>
+    </div>
+    <div class="trial-search" role="search">
+      <input type="search" placeholder="キーワードで検索" aria-label="投稿例を検索" enterkeyhint="search"
+             data-action="input->trial-studio#filter keydown.enter->trial-studio#search">
+      <button type="button" data-action="trial-studio#search">検索</button>
+    </div>
+    <div class="trial-count">
+      <b role="status" data-trial-count>投稿例 <%= @examples.size %>件</b>
+      <button type="button" data-trial-clear hidden data-action="trial-studio#clear">絞り込みを解除</button>
+    </div>
+    <p data-trial-none hidden>該当する投稿例がありません。カテゴリやキーワードを変えてみてください。</p>
+    <div data-trial-cards>
+      <%= render partial: "card", collection: @examples, as: :item %>
+    </div>
+  </section>
+
+  <section data-trial-reader hidden>
+    <button type="button" data-trial-list data-action="trial-studio#list">
+      <%= studio_icon(:arrow_left) %> お試しスタジオの一覧
+    </button>
+    <%= render partial: "detail", collection: @examples, as: :item %>
+    <button type="button" data-trial-next data-action="trial-studio#next">
+      <%= studio_icon(:book_check) %> ほかの投稿例を読む
+      <strong></strong>
+    </button>
+  </section>
+
+  <dialog class="trial-zoom" aria-label="投稿の写真">
+    <button type="button" data-action="trial-studio#unzoom">写真を閉じる</button>
+    <img alt="">
+  </dialog>
+</div>

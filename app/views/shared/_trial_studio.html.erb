@@ -1,0 +1,64 @@
+<%# locals: (origin:, empty: false) %>
+<% back_label = { welcome: "「ようこそ！」に戻る", account: "アカウントに戻る", team: "チームの記録に戻る",
+                  ask: "書きかけの相談に戻る", share: "書きかけの共有に戻る" }.fetch(origin) %>
+<% sprout = capture do %>
+  <svg class="studio-icon trial-sprout" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M12 21v-6C12 8 15 4 22 4c0 7-4 10-10 10ZM12 18C5 18 2 14 2 9c6 0 10 3 10 9ZM6 21h12"/>
+  </svg>
+<% end %>
+<div data-controller="trial-studio" data-trial-studio-url-value="<%= trial_studio_path %>">
+  <div data-trial-studio-target="launcher" hidden>
+    <% if origin == :welcome %>
+      <section class="trial-invitation">
+        <div class="trial-kicker"><%= sprout %> お試しスタジオ</div>
+        <h2>みんな、どんなことを投稿してる？</h2>
+        <p>架空のスタジオの投稿を8件見られます。</p>
+        <button type="button" class="trial-glimpse" data-action="trial-studio#open" data-example="tidy"
+                aria-label="誰や〜！笑 の投稿例を開く" aria-haspopup="dialog">
+          <span class="trial-conversation">
+            <span class="trial-byline"><span aria-hidden="true">ア</span>アキ <b>共有</b></span>
+            <strong>誰や〜！笑</strong>
+            <span>リング全部きれいに<wbr>色別に並べてくれた人！</span>
+            <span class="trial-reply"><%= studio_icon(:message) %> <b>Candy</b> 私やで〜🙋</span>
+          </span>
+          <span class="trial-prints">
+            <%= image_tag "trial-machine.jpg", alt: "" %>
+            <%= image_tag "trial-rings.jpg", alt: "" %>
+          </span>
+        </button>
+        <button type="button" class="studio-action" data-action="trial-studio#open" aria-haspopup="dialog">
+          <%= studio_icon(:book_check) %>お試しスタジオをのぞいてみる
+        </button>
+      </section>
+    <% elsif origin == :account || empty %>
+      <div class="<%= "trial-invitation" if origin == :account %>">
+        <% if empty %>
+          <p>どんなことを投稿しようか迷ったら、<br>架空のスタジオの投稿例を見てみよう。</p>
+        <% else %>
+          <h2><%= sprout %> お試しスタジオ</h2>
+          <p>いつでも8件の投稿例を見返せます。</p>
+        <% end %>
+        <button type="button" class="studio-action studio-action--outline" data-action="trial-studio#open" aria-haspopup="dialog">
+          <%= studio_icon(:book_check) %>お試しスタジオをのぞく
+        </button>
+      </div>
+    <% else %>
+      <button type="button" class="trial-hint" data-action="trial-studio#open" aria-haspopup="dialog">
+        <% if origin == :team && @team_has_records %>
+          <span><%= sprout %> 初めての方は、<strong>お試しスタジオ</strong>で</span><span>投稿の雰囲気をのぞいてみてね。</span>
+        <% else %>
+          <span><%= sprout %> 投稿に迷ったら</span> <strong>お試しスタジオを見る</strong>
+        <% end %>
+      </button>
+    <% end %>
+  </div>
+  <dialog class="trial-window" aria-label="お試しスタジオ" data-trial-studio-target="dialog">
+    <div class="trial-bar">
+      <button type="button" data-action="trial-studio#close"><%= back_label %></button>
+      <% if origin == :welcome %>
+        <button type="submit" form="trial-team-welcome">チームの記録を見る</button>
+      <% end %>
+    </div>
+    <div class="trial-content" data-trial-studio-target="content"></div>
+  </dialog>
+</div>

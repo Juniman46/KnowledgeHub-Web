@@ -1,0 +1,40 @@
+<article class="trial-detail" data-id="<%= item[:id] %>" hidden>
+  <%= render "trial_studios/meta", item: item %>
+  <h3 tabindex="-1"><%= item[:title] %></h3>
+  <div class="trial-by">
+    <strong><%= item[:name] %></strong>
+    <span><%= item[:result] ? "記録" : "投稿" %> <%= item[:posted] %></span>
+  </div>
+  <% if item[:result] %>
+    <details>
+      <summary>原文 <span class="trial-clip"><%= item[:body] %></span></summary>
+      <p><%= item[:body] %></p>
+    </details>
+  <% end %>
+  <%= render "trial_studios/photo", item: item if item[:photo] %>
+  <% share = item[:type] == "共有" %>
+  <div class="<%= "trial-result" if item[:result] %>">
+    <h4><%= item[:result] ? "対応結果" : (share ? "共有内容" : "相談内容") %></h4>
+    <p><%= item[:result] || item[:body] %></p>
+    <%= render "trial_studios/supplements", item: item if item[:supplements] %>
+  </div>
+  <% if item[:result] %>
+    <details>
+      <summary>仲間の発言履歴 <%= item[:replies].size %>件</summary>
+      <%= render "trial_studios/thread", item: item, messages: item[:replies] %>
+      <% if item[:progress] %>
+        <h4>対応メモ</h4>
+        <p><%= item[:progress] %></p>
+      <% end %>
+    </details>
+  <% end %>
+  <%= render "trial_studios/reaction", item: item, likes: item[:likes], key: item[:id] if item[:likes] %>
+  <% messages = (share || item[:result] ? item[:comments] : item[:replies]).to_a %>
+  <% label = item[:result] ? "追記" : (share ? "コメント" : "仲間の返信") %>
+  <h4 class="trial-discussion"><%= studio_icon(:message) %> <%= label %> <%= messages.size %>件</h4>
+  <% if messages.any? %>
+    <%= render "trial_studios/thread", item: item, messages: messages %>
+  <% else %>
+    <p>まだ<%= label %>はありません。</p>
+  <% end %>
+</article>
