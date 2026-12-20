@@ -37,10 +37,10 @@ export default class extends Controller {
     this.revealResult()
   }
 
-  remember() {
+  remember(event) {
     this.syncButton()
     this.statusTarget.textContent = ""
-    this.store(this.inputTarget.value)
+    if (!event.isComposing) this.store(this.inputTarget.value)
   }
 
   syncButton() {

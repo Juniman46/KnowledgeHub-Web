@@ -34,6 +34,9 @@ RSpec.describe "本人専用の体験チーム", type: :request do
     expect(other.reload.trial_team).to be_nil
     expect(owner.normal_teams).to be_empty
     expect(response).to redirect_to(team_records_path(trial))
+    get account_path
+    expect(response.body).to include("体験チームに戻る", "試した記録やいいねを残したまま")
+    expect(response.body).not_to include("まずは体験してみる")
     expect { start_trial }.not_to(change { counts })
     expect(response).to redirect_to(team_records_path(trial))
     expect(trial.memberships.count).to eq(7)

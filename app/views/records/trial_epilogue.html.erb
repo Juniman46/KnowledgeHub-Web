@@ -4,9 +4,13 @@
 <% plant = scene == "plant" %>
 <% outcome = @record.outcome_entry %>
 <% illustration = TrialSamples.illustration(@record) %>
-<main class="records-page trial-epilogue" data-scene="<%= scene %>" data-controller="trial-narration"
+<main class="records-page trial-epilogue" data-scene="<%= scene %>" data-controller="trial-narration" tabindex="-1"
       data-trial-narration-key-value="epilogue/<%= scene %>/<%= @team.id %>"
-      data-trial-narration-duration-value="<%= plant ? 4400 : 7550 %>">
+      data-trial-narration-duration-value="<%= plant ? 4400 : 5400 %>"
+      <% unless plant %>
+        data-trial-narration-next-delay-value="1500" data-trial-narration-next-duration-value="2660"
+        data-trial-narration-cue-value='[data-trial-marker="party"]'
+      <% end %>>
   <button type="button" class="trial-narration-skip" aria-keyshortcuts="Escape" data-trial-narration-target="skip" hidden>演出を省略して全文を表示</button>
   <% if flash[:notice].present? %>
     <p role="status"><%= flash[:notice] %></p>
@@ -42,10 +46,10 @@
       <span aria-hidden="true">🍻</span>忘年会のお知らせを見る
     <% end %>
   <% else %>
-    <div class="trial-epilogue-close">
-      <div data-trial-line="book"><%= render "trial_story_crest" %></div>
-      <p class="guided-trial-story-lines"><span data-trial-line="now">いま、</span><strong data-trial-line="question">誰かの顔が浮かびましたか？</strong></p>
-      <%= render "trial_team_action" %>
+    <div class="trial-epilogue-close" data-trial-narration-target="next" data-trial-narration-center>
+      <div data-trial-line="book" data-trial-final-line><%= render "trial_story_crest" %></div>
+      <p class="guided-trial-story-lines"><span data-trial-line="now" data-trial-final-line>いま、</span><strong data-trial-line="question" data-trial-final-line>誰かの顔が浮かびましたか？</strong></p>
+      <div data-trial-line="party-action" data-trial-final-line><%= render "trial_team_action" %></div>
     </div>
   <% end %>
   <nav class="trial-epilogue-exits" aria-label="体験の続き">

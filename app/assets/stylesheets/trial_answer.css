@@ -14,12 +14,23 @@
   display: block;
 }
 
+.trial-answer-example {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem .65rem;
+}
+
 .trial-answer-example button[aria-disabled="true"] {
   cursor: default;
   opacity: .55;
 }
 
-.trial-answer-status:not(:empty) {
-  margin-block-start: .4rem;
+.trial-answer-example .trial-answer-status {
+  flex: 1 1 12em;
+  min-block-size: 1lh;
+  padding: 0;
+  background: transparent;
   color: var(--pine);
+  font-size: .875rem;
 }

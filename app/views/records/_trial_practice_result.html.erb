@@ -1,31 +1,46 @@
 <section class="record-section record-outcome guided-trial-practice-saved">
-  <% if flash[:trial_practice_completed] == @record.id %>
-    <div role="status" data-controller="trial-narration" data-trial-narration-key-value="saved/<%= @team.id %>">
-      <h2 data-trial-line><span aria-hidden="true">✨ </span>あなたの経験が、チームの知識になりました！</h2>
+  <% just_completed = flash[:trial_practice_completed] == @record.id %>
+  <div id="trial-practice-saved-result">
+    <% if just_completed %>
+      <div role="status">
+        <h2 class="guided-trial-saved-heading"><span aria-hidden="true">✨ </span>あなたの経験が、チームの知識に<span>なりました！</span></h2>
+      </div>
+    <% end %>
+    <div class="record-panel">
+      <h3>あなたが残した結果</h3>
+      <%= render "entry_body", entry: outcome, body: outcome.latest_version&.body, show_corrections: false %>
     </div>
-  <% end %>
-  <div class="record-panel">
-    <h3>あなたが残した結果</h3>
-    <%= render "entry_body", entry: outcome, body: outcome.latest_version&.body, show_corrections: false %>
   </div>
   <% from_rings = trial_practice_from_rings?(@record) %>
   <div class="guided-trial-handoff <%= "guided-trial-handoff--direct" unless from_rings %>" tabindex="-1"
        data-controller="trial-narration" data-trial-narration-key-value="handoff/<%= @team.id %>"
-       data-trial-narration-duration-value="<%= from_rings ? 5900 : 4220 %>">
+       data-trial-narration-duration-value="<%= from_rings ? 6500 : 4220 %>"
+       <% if just_completed %>
+         data-trial-narration-auto-start-value="true" data-trial-narration-preview-value="#trial-practice-saved-result"
+         data-trial-narration-preview-delay-value="2100"
+       <% end %>>
     <button type="button" class="trial-narration-skip" aria-keyshortcuts="Escape" data-trial-narration-target="skip" hidden>演出を省略して全文を表示</button>
-    <%= render "records/trial_story_crest" %>
+    <div data-trial-narration-target="arrival">
+      <div data-trial-line="handoff-book"><%= render "records/trial_story_crest" %></div>
+      <% if from_rings %>
+        <p class="guided-trial-story-lines"><span data-trial-line="handoff-yui">さっきは、<strong data-trial-marker="yui">ユイさんの記録</strong>が</span><span data-trial-line="handoff-helped">あなたを助けました。</span></p>
+      <% else %>
+        <p data-trial-line="handoff-direct" class="guided-trial-handoff-emphasis">あなたが残したこの記録が、次の誰かを助けます。</p>
+      <% end %>
+    </div>
     <% if from_rings %>
-      <p class="guided-trial-story-lines"><span data-trial-line="handoff-yui">さっきは、<strong data-trial-marker="yui">ユイさんの記録</strong>が</span><span data-trial-line="handoff-helped">あなたを助けました。</span></p>
+      <p class="guided-trial-story-lines guided-trial-handoff-emphasis"><strong data-trial-line="handoff-now">今度は、</strong><strong data-trial-line="handoff-your"><span data-trial-marker="your-record">あなたの記録</span>が</strong><strong data-trial-line="handoff-help">誰かを助ける番です。</strong></p>
     <% end %>
-    <p class="guided-trial-story-lines guided-trial-handoff-emphasis"><strong data-trial-line="handoff-now">今度は、</strong><strong data-trial-line="handoff-your"><span data-trial-marker="your-record">あなたの記録</span>が</strong><strong data-trial-line="handoff-help">誰かを助ける番です。</strong></p>
     <p class="guided-trial-scene-time" data-trial-line="handoff-days">数日後</p>
     <div class="guided-trial-nao guided-trial-nao--handoff" data-trial-line="handoff-nao">
       <p class="guided-trial-nao-label"><%= render "records/trial_story_avatar" %> ナオ（体験ストーリー）</p>
       <p class="guided-trial-nao-quote">エレファントで腰が丸まるお客様、どう声かけよ？ ナレハブで探してみよ。</p>
     </div>
-    <%= button_to "ナオさんになって記録を探す", search_result_team_records_path(@team), class: "studio-action",
-                  params: { from_trial_result: "1", find_record: @record.id, outcome_version_id: outcome.latest_version.id },
-                  form: { data: { record_search_path: team_records_path(@team) } } %>
+    <div data-trial-line="handoff-search">
+      <%= button_to "ナオさんになって記録を探す", search_result_team_records_path(@team), class: "studio-action",
+                    params: { from_trial_result: "1", find_record: @record.id, outcome_version_id: outcome.latest_version.id },
+                    form: { data: { record_search_path: team_records_path(@team) } } %>
+    </div>
     <p class="guided-trial-handoff-privacy"><%= studio_icon(:lock) %> この練習の記録は、あなただけに見えます。</p>
   </div>
   <div data-controller="trial-answer" data-trial-answer-key-value="<%= "trial-answer/#{@membership.id}/#{@record.id}" %>" data-trial-answer-clear-value="true"></div>

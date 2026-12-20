@@ -4,6 +4,7 @@
 <div class="guided-trial-summary"
      data-controller="trial-ring trial-narration"
      data-trial-ring-key-value="<%= @team.id %>"
+     <% unless trial_terminology_explained? %>data-trial-ring-terminology-url-value="<%= team_trial_terminology_path(@team) %>"<% end %>
      data-trial-narration-key-value="ring-intro/<%= @team.id %>" data-trial-narration-duration-value="1100"
      data-action="click->trial-ring#skipText keydown.esc->trial-ring#skip trial-ring:opened->trial-narration#skip">
   <div class="guided-trial-ring-intro">
@@ -17,8 +18,8 @@
       <span class="guided-trial-expand">仲間のやりとりを見てみる</span>
       <span class="guided-trial-collapse">仲間のやりとりを閉じる</span>
     </summary>
-    <%= render "records/trial_progress", step: :polish, terminology_explained: true %>
-    <h3 id="<%= conversation_id %>" tabindex="-1" data-trial-ring-target="conversation">仲間3人の返信と相談者の対応メモ</h3>
+    <%= render "records/trial_progress", step: :polish %>
+    <h3 id="<%= conversation_id %>" class="guided-trial-conversation-heading" tabindex="-1" data-trial-ring-target="conversation">仲間3人の返信と相談者の対応メモ</h3>
     <ol class="record-replies guided-trial-sources" role="list">
       <% outcome.outcome_sources.preload(source_version: :entry).each_with_index do |source, index| %>
         <% version = source.source_version %>

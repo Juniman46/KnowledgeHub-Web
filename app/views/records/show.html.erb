@@ -24,8 +24,7 @@
 <% end %>
 <main class="records-page consultation-page record-detail<%= " completed-consultation" if completed_consultation %>">
   <% if trial_practice? %>
-    <%= render "records/trial_progress", step: trial_practice_discovered?(@record) ? :done : :write,
-               terminology_explained: trial_practice_from_rings?(@record) %>
+    <%= render "records/trial_progress", step: trial_practice_discovered?(@record) ? :done : :write %>
   <% end %>
   <% if flash[:notice].present? %>
     <p role="status"><%= flash[:notice] %></p>

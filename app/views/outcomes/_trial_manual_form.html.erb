@@ -23,7 +23,7 @@
       <p id="outcome-hint" class="completion-tip">試したことと、その結果を一言で。<br>体験で記録した結果は、あなただけに見えます。</p>
     <% end %>
     <%= f.text_area :body, value: @body, rows: 5, required: true, aria: { describedby: ["outcome-hint", ("outcome-error" if flash[:alert])].compact.join(" ") },
-                    data: ({ trial_answer_target: "input", action: "input->trial-answer#remember" } if trial_practice?) %>
+                    data: ({ trial_answer_target: "input", action: "input->trial-answer#remember compositionend->trial-answer#remember" } if trial_practice?) %>
     <%= f.submit "結果を記録して完結する", class: "studio-action", data: { trial_answer_target: ("submit" if trial_practice?) }.compact %>
   <% end %>
 <% end %>

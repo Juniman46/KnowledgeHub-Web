@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_050000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -252,6 +252,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_120000) do
     t.datetime "updated_at", null: false
     t.bigint "trial_owner_id"
     t.datetime "trial_completed_at"
+    t.datetime "trial_terminology_explained_at"
     t.index ["trial_owner_id"], name: "index_teams_on_trial_owner_id", unique: true
   end
 

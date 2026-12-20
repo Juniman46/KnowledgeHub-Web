@@ -49,6 +49,43 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     expect(response.body).to include("横から見てほしかったら声かけて〜！")
   end
 
+  it "『整う』の説明を通ったことだけを本人の体験に保存する" do
+    get team_records_path(trial), params: { q: "リング" }
+    expect(page.at_css("[data-trial-progress-polish]").text).to eq("② まとめる")
+    expect(trial.reload.trial_terminology_explained_at).to be_nil
+
+    post team_trial_terminology_path(trial)
+    expect(response).to have_http_status(:no_content)
+    explained_at = trial.reload.trial_terminology_explained_at
+    expect(explained_at).to be_present
+    expect(trial.trial_completed_at).to be_nil
+    expect(practice).not_to be_completed
+    expect { post team_trial_terminology_path(trial) }.not_to(change { trial.reload.trial_terminology_explained_at })
+
+    delete session_path
+    post session_path, params: { email: user.email, password: user.password }
+    paths = [
+      team_records_path(trial), team_record_path(trial, practice), new_team_record_outcome_path(trial, practice)
+    ]
+    paths.each do |path|
+      get path
+      expect(page.at_css("[data-trial-progress-polish]").text).to eq("② 整う")
+    end
+  end
+
+  it "別のユーザーの体験チームや通常チームの進捗は変更できない" do
+    other_trial = PersonalTrial.start!(create(:user, email_verified_at: Time.current))
+    post team_trial_terminology_path(other_trial)
+    expect(response).to have_http_status(:not_found)
+    expect(other_trial.reload.trial_terminology_explained_at).to be_nil
+
+    normal_team = Team.create!(name: "通常チーム")
+    normal_team.memberships.create!(user: user, role: "member", joined_at: Time.current, welcome_seen_at: Time.current)
+    post team_trial_terminology_path(normal_team)
+    expect(response).to have_http_status(:not_found)
+    expect(normal_team.reload.trial_terminology_explained_at).to be_nil
+  end
+
   it "練習用の結果を一度保存し、実際の検索で見つける" do
     get new_team_record_outcome_path(trial, practice)
     submit = outcome_form
@@ -60,12 +97,12 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     answer = TrialSamples.practice(:example_answer)
     expect { post_outcome(submit, answer) }.to change(RecordEntry, :count).by(1)
     follow_redirect!
-    expect(response.body).to include("あなたの経験が、チームの知識になりました！", answer, practice.outcome_entry.published_at.iso8601)
+    expect_saved_practice(answer)
     expect(trial_stage).to eq("③ 残す")
     expect(response.body).to include("ナオさんになって記録を探す", "数日後")
     expect { post_outcome(submit, answer) }.not_to change(RecordEntry, :count)
     follow_redirect!
-    expect(response.body).not_to include("あなたの経験が、チームの知識になりました！")
+    expect(page.at_css(".guided-trial-saved-heading")).to be_nil
     submit_practice_search
     expect(page.at_css("#q")["value"]).to eq("エレファント")
     expect(page.at_css("#record_#{practice.id} h2 mark").text).to eq("エレファント")
@@ -199,7 +236,7 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     expect(link("投稿した相談に戻る")["href"]).to eq(team_record_path(trial, authored))
     post_outcome(outcome_form, "横から見てもらったら、動きの違いに気づけました！")
     follow_redirect!
-    expect(response.body).to include("あなたの経験が、チームの知識になりました！")
+    expect(page.at_css(".guided-trial-saved-heading").text).to eq("✨ あなたの経験が、チームの知識になりました！")
     follow_link("投稿した相談に戻る")
     expect(authored.reload.status).to eq("open")
     expect(authored.replies).to be_empty
@@ -342,7 +379,7 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     expect(page.at_css("#trial-found-record")).to be_nil
     get team_record_path(trial, practice)
     expect(trial_stage).to eq("✓ 完了")
-    expect(response.body).not_to include("あなたの経験が、チームの知識になりました！")
+    expect(page.at_css(".guided-trial-saved-heading")).to be_nil
   end
 
   it "本人の練習用の対応結果にはリアクションを保存しない" do
@@ -446,6 +483,11 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
 
   def epilogue_counts
     page.css(".trial-epilogue .record-helpful-number").map(&:text)
+  end
+
+  def expect_saved_practice(answer)
+    expect(page.at_css(".guided-trial-saved-heading").text).to eq("✨ あなたの経験が、チームの知識になりました！")
+    expect(response.body).to include(answer, practice.outcome_entry.published_at.iso8601)
   end
 
   def trial_stage

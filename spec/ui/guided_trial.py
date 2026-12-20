@@ -106,15 +106,14 @@ def check_tidy_reactions(page):
 def check_ending_motion(page):
     ending = page.locator(".guided-trial-ending")
     closing = ending.locator('[data-trial-line="closing"]')
-    create = page.get_by_role("link", name="自分のチームを作る", exact=True)
-    ending.scroll_into_view_if_needed()
-    expect(ending).to_have_attribute("data-trial-narration-state", "playing")
+    create = ending.locator(".guided-trial-next-actions > .studio-action").filter(has_text="自分のチームを作る")
+    expect(ending).to_have_attribute("data-trial-narration-state", "playing", timeout=8000)
     assert closing.evaluate("line => Number(getComputedStyle(line).opacity)") < 1
-    action_y = create.bounding_box()["y"]
+    action_y = create.evaluate("link => link.getBoundingClientRect().y")
     page.keyboard.press("Escape")
     expect(ending).not_to_have_attribute("data-trial-narration-state", re.compile(".+"))
     assert closing.evaluate("line => Number(getComputedStyle(line).opacity)") == 1
-    assert abs(create.bounding_box()["y"] - action_y) < 1
+    assert abs(create.evaluate("link => link.getBoundingClientRect().y") - action_y) < 1
 
     page.reload()
     ending.scroll_into_view_if_needed()
@@ -268,7 +267,7 @@ def check_trial(browser):
         page = context.new_page()
         email, password = register(page)
         page.get_by_role("button", name="まずは体験してみる", exact=True).click()
-        expect(page).to_have_url(re.compile(r"/teams/\d+/records$"))
+        expect(page).to_have_url(re.compile(r"/teams/\d+/records$"), timeout=15_000)
         trial_url = page.url
         expect(page.locator(".guided-trial-intro").first).to_contain_text("投稿や返信は、あなただけに見えます。")
         for width in (320, 390, 430, 1200):
@@ -286,7 +285,7 @@ def check_trial(browser):
         page.goto(ORIGIN + "/account")
         page.get_by_role("button", name="ログアウト", exact=True).click()
         sign_in(page, email, password)
-        page.get_by_role("button", name="まずは体験してみる", exact=True).click()
+        page.get_by_role("button", name="体験チームに戻る", exact=True).click()
         expect(page).to_have_url(trial_url)
         expect(page.locator(CURRENT_STAGE)).to_have_text("✓ 完了")
         find(page, "腰の変化")

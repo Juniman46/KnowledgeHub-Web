@@ -1,6 +1,7 @@
 """Exercise editable controls with a simulated software keyboard viewport in Chromium."""
 
 import os
+import re
 import subprocess
 from uuid import uuid4
 
@@ -119,12 +120,13 @@ def frame(page):
     page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
 
 
-def scroll_to_action(page, action, keyboard_closes=False):
+def scroll_to_action(page, action, keyboard_closes=False, align=True):
     frame(page)
-    action.evaluate("button => button.scrollIntoView({block: 'center', behavior: 'instant'})")
+    if align:
+        action.evaluate("button => button.scrollIntoView({block: 'center', behavior: 'instant'})")
     viewport = page.evaluate("[visualViewport.offsetTop, visualViewport.offsetTop + visualViewport.height]")
     bounds = action.bounding_box()
-    if bounds["y"] + bounds["height"] > viewport[1] - 3:
+    if align and bounds["y"] + bounds["height"] > viewport[1] - 3:
         page.mouse.move(10, viewport[0] + 10)
         page.mouse.wheel(0, 24)
         frame(page)
@@ -468,16 +470,22 @@ def check_practice(page):
     saved = []
     page.on("request", lambda request: saved.append(request) if request.method == "POST" else None)
 
+    expect(status).to_be_empty()
+    expect(status).to_have_css("background-color", "rgba(0, 0, 0, 0)")
+    document_top = "field => field.getBoundingClientRect().top + window.scrollY"
+    empty_input_top = outcome.evaluate(document_top)
     example.tap()
     expect(outcome).to_have_value(PRACTICE_EXAMPLE)
     expect(outcome).not_to_be_focused()
     expect(status).to_have_text("✓ 入力例を反映しました")
     expect(example).to_be_disabled()
     expect(save).to_be_in_viewport(ratio=1)
+    assert abs(outcome.evaluate(document_top) - empty_input_top) <= 1, "The example notice moved the input"
     assert not saved, "Inserting the practice example submitted the form"
 
     outcome.fill("途中で編集した下書きです。")
     expect(status).to_be_empty()
+    assert abs(outcome.evaluate(document_top) - empty_input_top) <= 1, "Clearing the example notice moved the input"
     page.reload()
     expect(outcome).to_have_value("途中で編集した下書きです。")
     expect(example).to_be_disabled()
@@ -505,15 +513,27 @@ def check_practice(page):
     page.evaluate("setKeyboardViewport(295, 55)")
     visible_between_keyboard(page, "#outcome_body")
     visible_between_keyboard(page, "[data-trial-answer-target='submit']")
-    outcome.fill("姿勢を確認し、腰の位置が変わりました。\n次回も使う内容を記録します。")
+    draft = "姿勢を確認し、腰の位置が変わりました。\n次回も使う内容を記録します。"
+    addition = " 変換後の追記です。"
+    outcome.fill(draft)
     expect(status).to_be_empty()
     expect(example).to_be_disabled()
     outcome.dispatch_event("compositionstart", {"data": "姿勢"})
-    outcome.press("Enter")
+    outcome.evaluate("""(field, addition) => {
+      field.value += addition
+      field.dispatchEvent(new InputEvent('input', {bubbles: true, isComposing: true}))
+    }""", addition)
+    stored = "field => sessionStorage.getItem(field.form.dataset.trialAnswerKeyValue)"
+    assert outcome.evaluate(stored) == draft
+    outcome.dispatch_event("keydown", {"key": "Enter", "isComposing": True, "bubbles": True})
     assert not saved, "IME confirmation submitted the practice form"
-    outcome.dispatch_event("compositionend", {"data": "姿勢"})
-    scroll_to_action(page, save)
+    outcome.dispatch_event("compositionend", {"data": addition})
+    expect(outcome).to_have_value(draft + addition)
+    assert outcome.evaluate(stored) == draft + addition
+    visible_between_keyboard(page, "[data-trial-answer-target='submit']")
+    scroll_to_action(page, save, keyboard_closes=True, align=False)
     expect(page.get_by_role("heading", name="あなたの経験が、チームの知識になりました！", exact=True)).to_be_visible()
+    expect(page.get_by_text(re.compile("次回も使う内容を記録します。 変換後の追記です。"))).to_be_visible()
     assert len(saved) == 1, "One click must submit the practice result only once"
 
 
