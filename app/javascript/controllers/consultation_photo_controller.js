@@ -6,7 +6,8 @@ class PhotoFeedback extends Error {}
 export default class extends Controller {
   static targets = [
     "editor", "fields", "picker", "file", "fileLabel", "thumbnail", "remove", "error", "confirmButton",
-    "preview", "heading", "confirmedCategory", "confirmedTitle", "confirmedBody", "image", "token"
+    "preview", "heading", "confirmedCategory", "confirmedTitle", "confirmedBody", "image", "token",
+    "citation", "matches", "removePreview"
   ]
 
   connect() {
@@ -50,11 +51,16 @@ export default class extends Controller {
   removePhoto() {
     this.fileTarget.value = ""
     this.edit()
+    if (history.state?.consultation?.preview) history.back()
     this.change()
     this.fileTarget.focus()
   }
 
-  edit() {
+  edit(event) {
+    if (event?.type === "click" && history.state?.consultation?.preview) {
+      history.back()
+      return
+    }
     this.clearPreview()
     this.previewTarget.hidden = true
     this.editorTarget.hidden = false
@@ -63,12 +69,11 @@ export default class extends Controller {
 
   async confirm(event) {
     const file = this.fileTarget.files[0]
-    if (!file) return // Text-only submissions keep the existing server-rendered flow.
 
     event.preventDefault()
     if (this.request) return
 
-    const error = this.fileError(file)
+    const error = file && this.fileError(file)
     this.showError(error)
     if (error) return
 
@@ -81,9 +86,11 @@ export default class extends Controller {
     form.setAttribute("aria-busy", "true")
 
     try {
-      const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer())
-      fields.set("consultation[photo_digest]",
-        Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join(""))
+      if (file) {
+        const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer())
+        fields.set("consultation[photo_digest]",
+          Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join(""))
+      }
 
       const response = await fetch(form.action, {
         method: "POST", body: fields, signal: request.signal,
@@ -97,26 +104,33 @@ export default class extends Controller {
         throw new PhotoFeedback(result.errors?.join("。") || "投稿内容を確認できませんでした。入力内容を確認してください。")
       }
 
-      this.imageUrl = URL.createObjectURL(file)
-      this.imageTarget.src = this.imageUrl
-      try {
-        await this.imageTarget.decode()
-      } catch {
-        throw new PhotoFeedback("写真を表示できませんでした。別のJPEGまたはPNGを選んでください。")
+      this.imageTarget.closest("figure").hidden = !file
+      this.removePreviewTarget.hidden = !file
+      if (file) {
+        this.imageUrl = URL.createObjectURL(file)
+        this.imageTarget.src = this.imageUrl
+        try {
+          await this.imageTarget.decode()
+        } catch {
+          throw new PhotoFeedback("写真を表示できませんでした。別のJPEGまたはPNGを選んでください。")
+        }
       }
       if (request.signal.aborted || this.fileTarget.files[0] !== file) return
 
       this.confirmedCategoryTarget.textContent = result.category
-      this.confirmedTitleTarget.textContent = fields.get("consultation[title]")
+      this.confirmedTitleTarget.textContent = result.title
+      this.citationTarget.innerHTML = result.citation
+      this.matchesTarget.innerHTML = result.matches || ""
       this.confirmedBodyTarget.textContent = fields.get("consultation[body]")
       this.tokenTarget.value = result.confirmation
       this.editorTarget.hidden = true
       this.previewTarget.hidden = false
       this.headingTarget.focus()
+      this.dispatch("preview")
     } catch (error) {
       this.clearPreview()
       if (!request.signal.aborted) {
-        this.showError(error instanceof PhotoFeedback ? error.message : "写真を確認できませんでした。通信を確認して再度お試しください。")
+        this.showError(error instanceof PhotoFeedback ? error.message : "確認画面を開けませんでした。通信を確認して再度お試しください。")
       }
     } finally {
       this.request = null

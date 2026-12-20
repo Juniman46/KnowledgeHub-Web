@@ -3,12 +3,16 @@
   <p class="composer-category" data-consultation-photo-target="confirmedCategory"><%= category %></p>
   <h2 data-consultation-photo-target="confirmedTitle"><%= title %></h2>
   <p class="consultation-body" data-consultation-photo-target="confirmedBody"><%= body %></p>
+  <div data-consultation-photo-target="citation">
+    <%= render "consultations/confirmed_quote" unless photo %>
+  </div>
   <% if photo %>
     <figure class="consultation-photo-preview">
       <img alt="投稿する相談写真のプレビュー" data-consultation-photo-target="image">
     </figure>
   <% end %>
 </article>
+<div data-consultation-photo-target="matches"><%= @matches_panel %></div>
 <p class="composer-notice">
   <% if @team.trial? %>
     <%= studio_icon(:shield) %>体験チームであなただけに表示されます。架空のメンバーから新しい返信は届きません。

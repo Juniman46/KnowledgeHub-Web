@@ -1,0 +1,4 @@
+<% count = ConsultationResolution.where(record: record).count %>
+<% if count.positive? %>
+  <p class="resolution-count">この記録で解決した相談 <strong><%= count %>件</strong></p>
+<% end %>

@@ -3,8 +3,9 @@
 <main class="records-page composer">
   <%= render "confirmation", category: @form.category.name, title: @form.title,
              body: @form.body, confirmation: @confirmation, photo: false %>
-  <%= form_with scope: :consultation, url: confirm_team_records_path(@team, record_list_options), data: { turbo: false } do |f| %>
-    <% %i[category_id title body submission_key].each do |field| %>
+  <%= form_with scope: :consultation, url: confirm_team_records_path(@team, record_list_options), id: "consultation-editor",
+                authenticity_token: form_authenticity_token, data: { turbo: false } do |f| %>
+    <% %i[category_id title body submission_key quoted_record_id consultation_supplement].each do |field| %>
       <%= f.hidden_field field, value: @form.public_send(field) %>
     <% end %>
     <%= button_tag name: "edit", value: "1", class: "studio-action studio-action--outline" do %>

@@ -1,0 +1,36 @@
+<% record = @restore_quote || @form.quoted_record %>
+<% quoting = record || @form.quoted_record_id.present? %>
+<% available = ConsultationSuggestion.available_for?(@membership) %>
+<div hidden class="consultation-suggest" data-consultation-review-target="tools">
+  <% if available %>
+    <p class="composer-hint">「整う」を押すと、相談文だけをOpenAIに送って掲載案を作ります。写真と過去の記録は送りません。</p>
+  <% else %>
+    <p class="composer-hint">外部AIへの送信はオフです。本文はそのままで似た相談を探します。表題が空欄なら、冒頭の言葉を使います。</p>
+  <% end %>
+  <button type="button" data-consultation-review-target="suggest" class="studio-action"
+          data-action="consultation-review#suggest" data-allow-ai="<%= available ? 1 : 0 %>">
+    <span aria-hidden="true">✨</span> 整う
+  </button>
+</div>
+<div data-consultation-review-target="matches" <%= "hidden" if quoting %>></div>
+<div class="consultation-quote" data-consultation-review-target="quoteBox" <%= "hidden" unless quoting %>>
+  <%= f.hidden_field :quoted_record_id, value: record&.id || @form.quoted_record_id %>
+  <div class="quote-header">
+    <strong>引用した記録</strong>
+    <button type="button" class="composer-link" data-action="consultation-review#unquote">引用を外す</button>
+  </div>
+  <div data-consultation-review-target="source">
+    <% if record %>
+      <%= render "consultations/citation", record: record, question: @form.body %>
+    <% elsif quoting %>
+      <p>引用元を確認できません。引用を外してからもう一度お試しください。</p>
+    <% end %>
+  </div>
+  <div class="composer-field">
+    <%= f.label :consultation_supplement, "今回の違い・補足（任意）" %>
+    <%= f.text_area :consultation_supplement, rows: 3, disabled: !quoting,
+                    value: @restored_draft&.fetch("consultation_supplement", nil) || @form.consultation_supplement,
+                    placeholder: "前回と違うことや、すでに試したことがあればひと言。" %>
+  </div>
+  <noscript><%= f.button "引用を外して修正", name: "edit", value: "remove" %></noscript>
+</div>

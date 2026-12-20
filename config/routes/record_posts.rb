@@ -1,4 +1,5 @@
 get :ask, on: :collection, to: "consultations#new"
+post :suggest, on: :collection, to: "consultations#suggest"
 post :confirm, on: :collection, to: "consultations#confirm"
 post :consult, on: :collection, to: "consultations#create"
 get :share, on: :collection, to: "direct_shares#new"

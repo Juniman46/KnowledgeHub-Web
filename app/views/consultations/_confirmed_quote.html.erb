@@ -1,0 +1,10 @@
+<% if (record = @form.quoted_record) %>
+  <% if @form.consultation_supplement.present? %>
+    <div class="consultation-supplement">
+      <strong>今回の違い・補足</strong>
+      <p class="consultation-body"><%= @form.consultation_supplement %></p>
+      <small>投稿時に追記の日時が入ります。</small>
+    </div>
+  <% end %>
+  <%= render "consultations/citation", record: record, question: @form.body %>
+<% end %>

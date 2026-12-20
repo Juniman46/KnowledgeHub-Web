@@ -1,0 +1,22 @@
+<% match = local_assigns.fetch(:match, false) %>
+<% summary = ConsultationMatch.summary(record, question: question) %>
+<%= content_tag(match ? :div : :details, class: "consultation-citation") do %>
+  <% unless match %>
+    <summary>引用元　<%= record.title %></summary>
+  <% end %>
+  <dl>
+    <% if summary[:symptom] %>
+      <dt>前回の症状</dt>
+      <dd><%= summary[:symptom] %></dd>
+    <% end %>
+    <% if summary[:result] %>
+      <dt>対応結果</dt>
+      <dd><%= summary[:result] %></dd>
+    <% end %>
+    <% if summary[:reference] %>
+      <dt>参考情報</dt>
+      <dd><%= summary[:reference] %></dd>
+    <% end %>
+  </dl>
+  <%= link_to (match ? "記録を読む" : "引用元の記録を読む"), team_record_path(@team, record), target: "_blank", rel: "noopener" %>
+<% end %>

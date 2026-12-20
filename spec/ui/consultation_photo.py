@@ -7,6 +7,7 @@ from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
 
+from consultation_preflight import check_preflight
 from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
@@ -195,6 +196,7 @@ def check_consultation_photos():
             page.get_by_role("link", name="表題順").click()
 
             text_title = "写真を外した相談"
+            expect(page.get_by_role("link", name="表題順")).to_have_attribute("aria-current", "true")
             enter_consultation(page, text_title)
             check_photo_picker(page)
             verify_portrait(confirm_photo(page, PORTRAIT))
@@ -217,6 +219,7 @@ def check_consultation_photos():
             submit_and_return(page, photo_title, with_photo=True)
             remove_published_photo(page, photo_title)
             check_category_filter(page, text_title)
+            check_preflight(browser)
         finally:
             browser.close()
 

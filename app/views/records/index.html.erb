@@ -107,6 +107,12 @@
     </nav>
   <% end %>
 
+  <% if ConsultationResolution.history(@membership).exists? %>
+    <%= link_to team_consultation_resolutions_path(@team), class: "resolution-history-link" do %>
+      <%= studio_icon(:lock) %>投稿せずに解決した相談
+    <% end %>
+  <% end %>
+
   <section class="records-search-results" aria-label="<%= keyword ? "記録の検索結果" : "記録一覧" %>">
     <% if (trial || keyword) && !@trial_search_hit %>
       <p class="records-result-count <%= "guided-trial-count" if trial %>" role="status" <%= tag.attributes(data: { record_search_landing: true }, tabindex: -1) if @records.present? %>><%= @records.size %>件</p>

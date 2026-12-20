@@ -1,0 +1,15 @@
+<div hidden class="consultation-versions" data-consultation-review-target="versions">
+  <details>
+    <summary>入力した原文を見る</summary>
+    <strong data-consultation-review-target="originalTitle"></strong>
+    <p class="consultation-body" data-consultation-review-target="originalBody"></p>
+    <div class="version-actions">
+      <% { original: "原文を使う", title: "表題だけ採用する", proposed: "整えた文章に戻す" }.each do |version, label| %>
+        <button type="button" class="composer-link" data-action="consultation-review#select"
+                data-consultation-review-version-param="<%= version %>"><%= label %></button>
+      <% end %>
+    </div>
+  </details>
+  <button type="button" hidden class="composer-link" data-action="consultation-review#select"
+          data-consultation-review-target="recover" data-consultation-review-version-param="edited">手直しした文章に戻す</button>
+</div>

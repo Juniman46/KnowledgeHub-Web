@@ -4,6 +4,7 @@ resources :teams, only: %i[new create] do
   draw :team_invitations
   resource :welcome, only: %i[show create], controller: "team_welcomes"
   resource :trial_epilogue_video, only: :show
+  resources :consultation_resolutions, only: %i[index show create destroy]
   resources :records, only: %i[index show] do
     post :search_result, on: :collection
     post "replies", to: "records#create_reply", as: :replies

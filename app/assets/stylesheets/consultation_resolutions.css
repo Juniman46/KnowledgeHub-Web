@@ -1,0 +1,26 @@
+.consultation-resolution time,
+.resolution-history-item + p,
+.resolution-count {
+  color: var(--muted);
+  font-size: .9rem;
+}
+.resolution-count strong { color: var(--pine); }
+.consultation-resolution summary {
+  padding-block: .6rem;
+  color: var(--pine);
+  font-weight: 700;
+}
+.consultation-resolution > .button_to { margin-top: .75rem; }
+.resolution-history-item {
+  display: grid;
+  gap: .25rem;
+  min-height: 2.75rem;
+}
+.resolution-text { white-space: pre-wrap; }
+.resolution-history-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2.75rem;
+  margin-bottom: 1rem;
+}

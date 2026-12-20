@@ -1,0 +1,59 @@
+/* Consultation drafting, comparison and live references */
+.consultation-suggest, .consultation-quote, .consultation-matches article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .7rem;
+}
+.consultation-suggest .studio-action {
+  background: var(--sage);
+  color: var(--pine);
+}
+.consultation-versions, .consultation-quote, .consultation-matches, .consultation-supplement {
+  padding: .85rem 1rem;
+  background: var(--sage);
+  border-radius: var(--radius);
+}
+.consultation-versions summary, .consultation-citation summary {
+  color: var(--pine);
+  font-weight: 700;
+  padding-block: .4rem;
+}
+.consultation-versions p, .consultation-supplement p { margin: .5rem 0; }
+.version-actions, .quote-header, .match-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .2rem .8rem;
+}
+.quote-header { justify-content: space-between; }
+.consultation-matches { padding: .8rem; }
+.consultation-matches article {
+  padding: .85rem;
+  margin-top: .8rem;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: .8rem;
+}
+.consultation-matches :is(h2, h3, .match-meta) { margin: 0; color: var(--pine); }
+.consultation-matches h2 { font-size: 1.13rem; }
+.consultation-matches h3, .consultation-matches .studio-action { font-size: 1rem; }
+.consultation-matches .match-meta { color: var(--muted); font-size: .86rem; }
+.match-meta strong { background: var(--sage); color: var(--pine); border-radius: 2em; padding: .1rem .55rem; }
+.consultation-citation dl {
+  margin: 0 0 .5rem;
+  padding-inline-start: .8rem;
+  border-inline-start: 3px solid #a2bf97;
+}
+.consultation-citation dt {
+  color: var(--pine);
+  font-size: .88rem;
+  font-weight: 700;
+  margin-top: .55rem;
+}
+.consultation-citation dd { margin: 0; white-space: pre-line; }
+.consultation-supplement time { display: block; color: var(--muted); font-size: .87rem; }
+.record-detail .consultation-supplement, .record-detail .consultation-citation { margin-block: .85rem; }
+.composer [data-consultation-review-target="feedback"] { margin: 0; scroll-margin-top: 1.5rem; }
+.composer [data-consultation-photo-target="matches"]:not(:empty) { margin-block: 1rem; }
+.composer [data-consultation-review-target="matches"]:empty,
+.composer [data-consultation-photo-target="citation"]:empty { display: none; }

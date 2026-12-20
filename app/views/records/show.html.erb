@@ -14,6 +14,7 @@
     <% version_no = question.version_no if !@team.trial? || question.version_no > 1 %>
     <div class="record-question">
       <%= render "outcomes/question", body: question.body, speaker: original.author_signature, version_no: version_no %>
+      <%= render "consultations/posted_citation", record: @record, original: original if @record.quoted_record_id %>
       <%= render "entry_corrections", entry: original %>
     </div>
   <% end %>
@@ -89,6 +90,7 @@
       <%= render "outcome_sources", outcome: outcome, sources: sources if sources.any? %>
     <% end %>
   <% end %>
+  <%= render "consultation_resolutions/count", record: @record if completed_consultation %>
   <% if own_practice_result %>
     <%= tag.details class: "record-section guided-trial-practice-options", open: @addendum_form&.errors&.any? do %>
       <summary>その他の操作</summary>
@@ -119,6 +121,7 @@
       <h2><%= @record.consultation? ? "相談の原文" : "共有の原文" %></h2>
       <%= render "entry_body", entry: original, body: original.displayed_version&.body,
                  photo: (photo unless @record.completed?), show_corrections: !trial_practice? %>
+      <%= render "consultations/posted_citation", record: @record, original: original if @record.quoted_record_id %>
       <% if remove_photo && !@record.completed? %><p class="record-remove-photo"><%= remove_photo %></p><% end %>
     </section>
   <% end %>
