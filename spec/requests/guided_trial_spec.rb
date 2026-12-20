@@ -5,6 +5,8 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
   let(:trial) { PersonalTrial.start!(user) }
   let(:member) { trial.memberships.find_by!(user: user) }
   let(:practice) { trial.trial_sample("elephant") }
+  let(:plant) { trial.trial_sample("plant") }
+  let(:party) { trial.trial_sample("party") }
 
   before do
     %w[設備・備品 お客様対応].each { |name| Category.find_or_create_by!(team_id: nil, name: name) }
@@ -76,61 +78,116 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     expect(page.css(".record-card").count).to eq(1)
   end
 
-  it "実際に再検索したあと、既存の観葉植物と忘年会の共有を順に読める" do
+  it "JavaScriptなしでも結びから既存の観葉植物と忘年会の共有を順に読める" do
     discover_practice
     teaser = page.at_css("a.trial-epilogue-link")
-    expect(teaser.text).to include("ユイさんのうれしい話を読む")
+    expect(teaser.text).to include("ユイさんのうれしい話を見る（動画・30秒）")
+    expect(teaser["href"]).to eq(team_record_path(trial, plant, trial_epilogue: 1))
     expect { get teaser["href"] }.not_to change(Record, :count)
-    plant = trial.trial_sample("plant")
     expect(page.at_css("main")["data-scene"]).to eq("plant")
-    expect(page.at_css(".trial-epilogue-body img")["alt"]).to eq(TrialSamples.illustration(plant).fetch(:alt))
+    expect_plant_photo
     expect(page.at_css(".trial-epilogue-body p").text).to eq(plant.outcome_entry.latest_version.body)
+    expect_epilogue_comments(plant)
     expect(page.at_css('[data-trial-marker="plant"]').text).to eq("毎朝、葉っぱ拭いてる")
+    expect(link("体験の結びに戻る")["href"]).to eq(
+      team_records_path(trial, find_record: practice.id, trial_result: 1, anchor: "trial-ending")
+    )
 
-    get page.at_css(".trial-epilogue-invite + a")["href"]
+    invitation = page.at_css(".trial-epilogue-invite + a")
+    expect(invitation.text).to include("忘年会のお知らせを見る")
+    get invitation["href"]
     expect(page.at_css("main")["data-scene"]).to eq("party")
-    expect(page.css(".trial-epilogue-comment strong").map(&:text)).to eq(%w[ユイ ナオ])
+    expect(page.at_css(".trial-epilogue-body p").text).to eq(party.outcome_entry.latest_version.body)
+    expect_epilogue_comments(party)
+    expect(page.at_css('[data-trial-marker="party"]').text).to eq("ユイちゃんの分は先に確保しとくわ")
     expect(page.text).to include("からあげ残しといて〜", "誰かの顔が浮かびましたか？")
     expect(link("自分のチームを作る")["href"]).to eq(new_team_path)
     expect(link("招待されたチームに参加する")["href"]).to eq(account_path(code: 1))
-    follow_link("葉っぱの話へ戻る")
-    follow_link("この投稿を開く")
-    expect(page.at_css(".trial-epilogue")).to be_nil
   end
 
-  it "エピローグのいいねはHTMLでも同じ場面に戻り、Turboでは対象だけを更新する" do
+  it "忘年会から葉っぱの共有や記録一覧へ戻れ、通常の投稿詳細でコメントできる" do
     discover_practice
-    get page.at_css("a.trial-epilogue-link")["href"]
-    target = page.at_css(".record-helpful")
-    path = target.at_css("form")["action"]
-    expect { post path }.to change(HelpfulReaction, :count).by(1)
+    get team_record_path(trial, party, trial_epilogue: 1)
+    expect(link("チームの記録に戻る")["href"]).to eq(team_records_path(trial))
+    expect(link("この投稿を開く")["href"]).to eq(team_record_path(trial, party))
+    follow_link("葉っぱの話へ戻る")
+    expect(page.at_css("main")["data-scene"]).to eq("plant")
+    follow_link("この投稿を開く")
+    expect(page.at_css(".trial-epilogue")).to be_nil
+    expect(page.at_css(".record-outcome").text).to include(plant.outcome_entry.latest_version.body)
+    expect(page.at_css("textarea[name='addendum[body]']")).to be_present
+  end
+
+  it "観葉植物の投稿に付けたいいねは忘年会から戻っても残り、取り消せる" do
+    discover_practice
+    plant_url = page.at_css("a.trial-epilogue-link")["href"]
+    get plant_url
+    expect(epilogue_counts).to eq(%w[4件 2件])
+    plant_post = page.at_css(".record-helpful")
+    plant_like = plant_post.at_css("form")["action"]
+    expect { post plant_like }.to change(HelpfulReaction, :count).by(1)
     expect(response).to have_http_status(:see_other)
     follow_redirect!
     expect(page.at_css("main")["data-scene"]).to eq("plant")
-    expect(page.at_css(".record-helpful-number").text).to eq("5件")
-    expect(page.at_css(".trial-epilogue-invite + a")).to be_present
-    delete path, headers: { "ACCEPT" => "text/vnd.turbo-stream.html" }
-    expect(page.css("turbo-stream").map { |stream| stream["target"] }).to eq([ target["id"] ])
+    expect(epilogue_counts).to eq(%w[5件 2件])
+    party_url = page.at_css(".trial-epilogue-invite + a")["href"]
+    get party_url
+    follow_link("葉っぱの話へ戻る")
+    expect(epilogue_counts).to eq(%w[5件 2件])
+    expect(page.at_css(".record-helpful button").text.strip).to eq("いいねを取り消す")
+    delete plant_like, headers: { "ACCEPT" => "text/vnd.turbo-stream.html" }
+    expect(page.css("turbo-stream").map { |stream| stream["target"] }).to eq([ plant_post["id"] ])
     expect(page.at_css(".record-helpful-number").text).to eq("4件")
-    expect(page.at_css(".record-helpful form")["action"]).to eq(path)
+    get plant_url
+    expect(epilogue_counts).to eq(%w[4件 2件])
+    expect(page.at_css(".record-helpful button").text.strip).to eq("いいね")
+    expect(page.at_css(".trial-epilogue-invite + a")["href"]).to eq(party_url)
+  end
+
+  it "忘年会のコメントへのいいねは元の投稿や別のコメントに影響せず再読み込み後も残る" do
+    discover_practice
+    party_url = team_record_path(trial, party, trial_epilogue: 1)
+    get party_url
+    expect(epilogue_counts).to eq(%w[5件 0件 1件])
+    party_comment = page.at_css(".trial-epilogue-comment .record-helpful")
+    party_like = party_comment.at_css("form")["action"]
+    post party_like, headers: { "ACCEPT" => "text/vnd.turbo-stream.html" }
+    expect(page.css("turbo-stream").map { |stream| stream["target"] }).to eq([ party_comment["id"] ])
+    expect(page.at_css(".record-helpful-number").text).to eq("1件")
+    get party_url
+    expect(epilogue_counts).to eq(%w[5件 1件 1件])
+    delete party_like
+    follow_redirect!
+    expect(epilogue_counts).to eq(%w[5件 0件 1件])
   end
 
   it "再検索前の直リンクや対象外の記録では演出を出さず、他人の体験は表示しない" do
-    plant = trial.trial_sample("plant")
     get team_record_path(trial, plant, trial_epilogue: 1)
     expect(page.at_css(".trial-epilogue")).to be_nil
     discover_practice
     get team_record_path(trial, practice, trial_epilogue: 1)
     expect(page.at_css(".trial-epilogue")).to be_nil
     other = PersonalTrial.start!(create(:user, email_verified_at: Time.current))
-    get team_record_path(other, other.trial_sample("plant"), trial_epilogue: 1)
+    other_plant = other.trial_sample("plant")
+    get team_record_path(other, other_plant, trial_epilogue: 1)
+    expect(response).to have_http_status(:not_found)
+    get team_record_path(trial, other_plant, trial_epilogue: 1)
+    expect(response).to have_http_status(:not_found)
+    other_like_path = team_record_entry_helpful_reaction_path(
+      other, other_plant, other_plant.outcome_entry, from: "trial_epilogue"
+    )
+    expect { post other_like_path }.not_to change(HelpfulReaction, :count)
     expect(response).to have_http_status(:not_found)
   end
 
   it "片方の共有がない体験では今までどおり記録一覧に戻る" do
-    trial.trial_sample("party").update_column(:submission_key, SecureRandom.uuid)
+    party.update_column(:submission_key, SecureRandom.uuid)
     discover_practice
+    expect(page.at_css("a.trial-epilogue-link")).to be_nil
+    expect(page.at_css("video")).to be_nil
     expect(link("もう少し体験する")["href"]).to eq(team_records_path(trial))
+    follow_link("もう少し体験する")
+    expect(page.at_css(".trial-epilogue")).to be_nil
   end
 
   it "新しい相談と返信例を分け、完結後も投稿した相談に戻る" do
@@ -369,6 +426,26 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
 
   def page
     Nokogiri::HTML(response.body)
+  end
+
+  def expect_plant_photo
+    photo = page.at_css(".trial-epilogue-body > :first-child")
+    expect(photo.name).to eq("img")
+    expect(photo["alt"]).to eq("スタジオの入り口に飾った、白い鉢のモンステラ")
+    expect(photo["src"]).to match(%r{/trial-plant(?:-[a-f0-9]+)?\.jpg\z})
+  end
+
+  def expect_epilogue_comments(record)
+    expected = record.addenda.reverse.map { |entry| [ entry.author_signature, entry.latest_version.body ] }
+    expect(epilogue_comments).to eq(expected)
+  end
+
+  def epilogue_comments
+    page.css(".trial-epilogue-comment").map { |node| [ node.at_css("strong").text, node.at_css("p").text ] }
+  end
+
+  def epilogue_counts
+    page.css(".trial-epilogue .record-helpful-number").map(&:text)
   end
 
   def trial_stage

@@ -1,0 +1,23 @@
+<dialog class="trial-video-dialog" data-trial-video-target="dialog" aria-labelledby="trial-video-title"
+        data-action="cancel->trial-video#dismiss close->trial-video#didClose">
+  <header class="trial-video-header">
+    <h2 id="trial-video-title">葉っぱと、からあげ。</h2>
+    <button type="button" data-action="trial-video#dismiss" autofocus>閉じる</button>
+  </header>
+  <div class="trial-video-stage">
+    <video preload="none" muted playsinline aria-label="葉っぱと、からあげ。" data-trial-video-target="video"
+           data-action="loadeddata->trial-video#loaded playing->trial-video#playing waiting->trial-video#waiting stalled->trial-video#waiting pause->trial-video#paused error->trial-video#failed ended->trial-video#ended" disablepictureinpicture></video>
+  </div>
+  <footer class="trial-video-footer">
+    <p class="trial-video-status" role="status" data-trial-video-target="status"></p>
+    <div class="trial-video-controls">
+      <button type="button" data-trial-video-target="sound" data-action="trial-video#toggleSound">音を出す</button>
+      <button type="button" data-trial-video-target="playback" data-action="trial-video#togglePlayback">一時停止</button>
+      <button type="button" class="trial-video-skip" data-action="trial-video#finish">スキップ</button>
+    </div>
+    <div class="trial-video-controls" data-trial-video-target="fallback" hidden>
+      <button type="button" data-action="trial-video#retry">動画を再生</button>
+      <%= link_to "投稿を見る", plant_path, data: { action: "click->trial-video#finish" } %>
+    </div>
+  </footer>
+</dialog>

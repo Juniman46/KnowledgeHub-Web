@@ -11,6 +11,10 @@ module TrialEpilogue
     return false unless params[:trial_epilogue] == "1" && @team.trial? && @record.direct_share?
     return false unless trial_epilogue_shares&.value?(@record)
 
+    trial_epilogue_discovered?
+  end
+
+  def trial_epilogue_discovered?
     @practice = @team.trial_sample(TrialSamples.practice(:id))
     trial_practice_discovered?(@practice)
   end

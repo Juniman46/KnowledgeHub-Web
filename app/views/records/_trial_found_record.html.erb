@@ -6,7 +6,9 @@
 <%= render "record", record: record %>
 <% version = record.outcome_entry.latest_version %>
 <% shares = trial_epilogue_shares %>
-<li class="guided-trial-finish" id="trial-ending">
+<% plant_path = team_record_path(@team, shares.fetch("plant"), trial_epilogue: 1) if shares %>
+<li class="guided-trial-finish" id="trial-ending"
+    <% if shares %>data-controller="trial-video" data-trial-video-source-value="<%= team_trial_epilogue_video_path(@team) %>"<% end %>>
   <div class="guided-trial-ending" tabindex="-1" data-controller="trial-narration"
        data-trial-narration-key-value="ending/finale/<%= @team.id %>" data-trial-narration-duration-value="<%= shares ? 10900 : 9600 %>">
     <div class="guided-trial-nao">
@@ -32,14 +34,15 @@
       <div class="guided-trial-next-actions">
         <%= render "records/trial_team_action" %>
         <% if shares %>
-          <%= link_to team_record_path(@team, shares.fetch("plant"), trial_epilogue: 1),
+          <%= link_to plant_path,
                       class: "studio-action studio-action--outline trial-epilogue-link",
+                      data: { action: "click->trial-video#open" },
                       aria: { label: "もう少し体験する", describedby: "trial-epilogue-teaser" } do %>
             <span class="trial-epilogue-thumb" data-trial-line="leaf" aria-hidden="true">
               <%= image_tag TrialSamples.illustration(shares.fetch("plant")).fetch(:file), alt: "", width: 54, height: 54 %>
               <span>🌿</span>
             </span>
-            <span>もう少し体験する<small id="trial-epilogue-teaser" data-trial-line="teaser">ユイさんのうれしい話を読む</small></span>
+            <span>もう少し体験する<small id="trial-epilogue-teaser" data-trial-line="teaser">ユイさんのうれしい話を見る（動画・30秒）</small></span>
           <% end %>
         <% else %>
           <%= link_to "もう少し体験する", team_records_path(@team), class: "studio-action studio-action--outline" %>
@@ -48,4 +51,5 @@
       </div>
     </div>
   </div>
+  <%= render "records/trial_video", plant_path: plant_path if shares %>
 </li>
