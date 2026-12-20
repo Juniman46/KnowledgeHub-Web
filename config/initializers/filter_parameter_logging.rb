@@ -7,6 +7,8 @@ Rails.application.config.filter_parameters += %i[
   passw email secret token _key crypt salt certificate otp ssn cvv cvc progress_note.body
   confirmation direct_share.body outcome.body proposed_texts proposal_body authorization invite_code
   result_text result_input proposed_result answers supplements
+  draft_payload consultation_supplement original_body original_title
+  proposed_body proposed_title edited_body edited_title
 ]
 Rails.application.config.filter_parameters << /\Aq\z/
 
