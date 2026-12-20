@@ -59,6 +59,16 @@ class TextPolisher
       OpenAiResponses.new(api_key: api_key, before_send: before_send, consultation: consultation)
     end
 
+    def suggest_consultation(membership:, body:)
+      raise InvalidInput unless text_list?([ body ])
+
+      check_input_length!([ body ])
+      provider = adapter(membership, consultation: ConsultationDraft.new(membership))
+      raise Unavailable unless provider
+
+      call_adapter { provider.draft(body: body.dup) }
+    end
+
     def generate(texts:, membership: nil, consultation: nil)
       result = request_plan(texts, membership, consultation)
       result.is_a?(SectionPlan) ? result.render(texts) : result
@@ -82,7 +92,7 @@ class TextPolisher
       raise Unavailable unless provider
 
       check_input_length!(consultation ? texts + [ consultation.original.body ] : texts)
-      result = call_adapter(provider, texts.map(&:dup))
+      result = call_adapter { provider.call(texts: texts.map(&:dup)) }
       return result if result.is_a?(SectionPlan)
 
       raise Error unless valid_proposals?(texts, result)
@@ -128,8 +138,8 @@ class TextPolisher
       originals.zip(proposals).all? { |original, proposal| Formatting.valid?(original, proposal) }
     end
 
-    def call_adapter(provider, texts)
-      provider.call(texts: texts)
+    def call_adapter
+      yield
     rescue ::Timeout::Error
       raise Timeout, cause: nil
     rescue IOError, SocketError, SystemCallError
