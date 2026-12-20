@@ -6,7 +6,7 @@ RSpec.describe "本人専用の体験の結びの動画", type: :request do
   let(:practice) { trial.trial_sample(TrialSamples.practice(:id)) }
   let(:video_path) { team_trial_epilogue_video_path(trial) }
   let(:video_file) { Rails.root.join("app/media/narehub-epilogue.mp4") }
-  let(:video_size) { 6_824_324 }
+  let(:video_size) { video_file.size }
 
   before do
     %w[設備・備品 お客様対応].each { |name| Category.find_or_create_by!(team_id: nil, name: name) }
@@ -34,7 +34,7 @@ RSpec.describe "本人専用の体験の結びの動画", type: :request do
     expect(response.headers["Content-Length"]).to eq(video_size.to_s)
     expect(response.headers["Cache-Control"]).to include("no-store")
     expect(response.headers["Cross-Origin-Resource-Policy"]).to eq("same-origin")
-    original_digest = "39e25df29d9f8276e615bb7f874f834d2c88c4f9808b2ee81ea28267a82a5c7c"
+    original_digest = "54935ec1f4b14b2d76daa55efd65bfdc9a2792c2da4fa62bb41fc8f246a8fe31"
     expect(Digest::SHA256.hexdigest(response.body)).to eq(original_digest)
   end
 

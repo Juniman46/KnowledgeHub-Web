@@ -1,5 +1,6 @@
 """Check the opt-in trial player with and without real media playback."""
 
+from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
 from playwright.sync_api import expect
@@ -11,6 +12,7 @@ PLAYER = "dialog.trial-video-dialog"
 VIDEO = '[data-trial-video-target="video"]'
 PLANT = 'main.trial-epilogue[data-scene="plant"]'
 MEDIA_PATH = "/trial_epilogue_video"
+VIDEO_FILE = Path(__file__).resolve().parents[2] / "app/media/narehub-epilogue.mp4"
 
 
 def is_video_request(request):
@@ -152,7 +154,7 @@ def check_video_playback(browser, saved_url, results_url, authenticated):
         assert response.url.startswith(f"{ORIGIN}/")
         assert response.status == 206, response.status
         assert response.headers["content-type"] == "video/mp4"
-        assert response.headers["content-range"].endswith("/6824324")
+        assert response.headers["content-range"].endswith(f"/{VIDEO_FILE.stat().st_size}")
         video = player.locator(VIDEO)
         page.wait_for_function("""selector => {
             const video = document.querySelector(selector);
@@ -164,7 +166,7 @@ def check_video_playback(browser, saved_url, results_url, authenticated):
         })""")
         assert media["inline"] and media["muted"], media
         assert (media["width"], media["height"]) == (1080, 1920), media
-        assert 29.9 <= media["duration"] <= 30.1, media
+        assert 44.9 <= media["duration"] <= 45.1, media
         expect(page).to_have_url(results_url)
         player.get_by_role("button", name="音を出す", exact=True).tap()
         assert video.evaluate("video => !video.muted")
