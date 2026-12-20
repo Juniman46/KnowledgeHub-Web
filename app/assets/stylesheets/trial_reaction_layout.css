@@ -1,0 +1,33 @@
+.trial-epilogue .trial-epilogue-comment > header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.trial-epilogue .record-helpful {
+  display: grid;
+  grid-template-columns: minmax(0, 10em) minmax(0, 1fr);
+  max-inline-size: 100%;
+}
+
+.trial-epilogue .record-helpful button {
+  inline-size: 100%;
+  min-block-size: 44px;
+  display: grid;
+  place-items: center;
+}
+
+.trial-epilogue .record-helpful button > span,
+.trial-epilogue .record-helpful button::before {
+  grid-area: 1 / 1;
+}
+
+.trial-epilogue .record-helpful button::before {
+  content: attr(data-reaction-long-label);
+  visibility: hidden;
+}
+
+@media (min-width: 30rem) {
+  .trial-epilogue .trial-epilogue-comment > header {
+    grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+  }
+}

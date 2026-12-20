@@ -10,13 +10,20 @@
              end %>
 <% label = reacted ? "#{reaction}を取り消す" : reaction %>
 <% options = from_list ? record_list_options.merge(from: "list") : record_list_options %>
-<% options = { from: "trial_epilogue" } if local_assigns[:epilogue] %>
+<% epilogue = local_assigns[:epilogue] %>
+<% if epilogue %>
+  <% options = { from: "trial_epilogue" } %>
+  <% reaction_form = { data: { controller: "trial-reaction",
+                               action: "submit->trial-reaction#rememberFocus:capture turbo:submit-end->trial-reaction#restoreFocus" } } %>
+<% end %>
+<% button_label = from_list && reacted ? "取り消す" : label %>
 <div class="record-helpful" id="<%= dom_id(entry, :helpful) %>">
-  <%= button_to from_list && reacted ? "取り消す" : label,
+  <%= button_to(epilogue ? tag.span(button_label) : button_label,
                 team_record_entry_helpful_reaction_path(@team, record, entry, options),
-                id: dom_id(entry, :helpful_button),
+                id: dom_id(entry, :helpful_button), form: reaction_form,
                 method: reacted ? :delete : :post, class: ("record-reacted" if reacted),
-                aria: { label: label, describedby: dom_id(entry, :helpful_count) } %>
+                aria: { label: label, describedby: dom_id(entry, :helpful_count) },
+                data: ({ reaction_long_label: "#{reaction}を取り消す" } if epilogue)) %>
   <span class="record-helpful-count" id="<%= dom_id(entry, :helpful_count) %>">
     <%= context %>への<%= reaction %> <span class="record-helpful-number"><%= count %>件</span>
   </span>

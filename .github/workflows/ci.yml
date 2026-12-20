@@ -64,6 +64,8 @@ jobs:
           python spec/ui/keyboard_viewport.py
           python spec/ui/trial_ring_comparison.py
           python spec/ui/trial_finale.py
+          python spec/ui/trial_history.py
+          python spec/ui/trial_reactions.py
   rubocop:
     name: RuboCop
     runs-on: ubuntu-latest
