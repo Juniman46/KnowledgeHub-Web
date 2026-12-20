@@ -57,3 +57,67 @@
 .composer [data-consultation-photo-target="matches"]:not(:empty) { margin-block: 1rem; }
 .composer [data-consultation-review-target="matches"]:empty,
 .composer [data-consultation-photo-target="citation"]:empty { display: none; }
+
+/* Keep a way forward next to the draft, even above long results. */
+.consultation-results, .consultation-quote { scroll-margin-top: .75rem; }
+.consultation-results.has-matches .consultation-navigation {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: .5rem;
+  margin-bottom: .75rem;
+  padding: .55rem .6rem;
+  border: 1px solid #a7bf9c;
+  border-radius: .8rem;
+  background: var(--paper);
+  box-shadow: 0 4px 12px #163f260e;
+}
+.consultation-draft-caption {
+  grid-column: 1 / -1;
+  color: var(--pine);
+  font-size: .92rem;
+  font-weight: 700;
+  margin: 0;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.has-matches .consultation-navigation .studio-action,
+.has-matches .consultation-navigation button {
+  min-height: 44px;
+  padding: .55rem .2rem;
+  font-size: clamp(.88rem, 3.7vw, 1rem);
+  line-height: 1.4;
+  font-weight: 700;
+}
+.has-matches .consultation-navigation .composer-forward svg { display: none; }
+.consultation-navigation .composer-link, .consultation-read, .consultation-reader header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .15rem;
+}
+.consultation-read { font-weight: 700; padding: .3rem .15rem; }
+.consultation-matches article { scroll-margin-top: 8rem; }
+.consultation-matches article :is(button, a) { scroll-margin-top: 8rem; }
+@media (min-height: 30rem) {
+  .has-matches .consultation-navigation {
+    position: sticky;
+    top: max(.4rem, env(safe-area-inset-top));
+    z-index: 2;
+  }
+}
+@media (max-width: 22rem) {
+  .has-matches .consultation-navigation { padding-inline: .4rem; gap: .25rem; }
+  .consultation-navigation .composer-link svg { display: none; }
+}
+.consultation-alternatives { margin-block: .85rem; }
+.consultation-alternatives summary {
+  color: var(--pine);
+  font-size: .95rem;
+  font-weight: 700;
+  padding: .7rem;
+  background: var(--sage);
+  border-radius: .7rem;
+}
+.consultation-results [data-consultation-review-target="notice"] { margin: 0 0 .5rem; color: var(--pine); }

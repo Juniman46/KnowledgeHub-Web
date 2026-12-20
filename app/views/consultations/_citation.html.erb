@@ -18,5 +18,12 @@
       <dd><%= summary[:reference] %></dd>
     <% end %>
   </dl>
-  <%= link_to (match ? "記録を読む" : "引用元の記録を読む"), team_record_path(@team, record), target: "_blank", rel: "noopener" %>
+  <% if local_assigns[:reader] %>
+    <button type="button" class="composer-link consultation-read" data-action="consultation-review#read"
+            data-record-id="<%= record.id %>" data-reader-url="<%= reader_team_record_path(@team, record) %>">
+      <%= match ? "記録を読む" : "引用元の記録を読む" %><%= studio_icon(:chevron_right) %>
+    </button>
+  <% else %>
+    <%= link_to (match ? "記録を読む" : "引用元の記録を読む"), team_record_path(@team, record), target: "_blank", rel: "noopener" %>
+  <% end %>
 <% end %>

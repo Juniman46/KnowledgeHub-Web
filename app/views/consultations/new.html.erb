@@ -2,6 +2,7 @@
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 <main class="records-page composer" data-turbo="false" data-controller="consultation-photo consultation-review"
       data-action="input->consultation-review#remember consultation-photo:preview->consultation-review#preview consultation-review:edit->consultation-photo#edit"
+      data-consultation-review-consultation-reader-outlet="#consultation-reader"
       data-consultation-review-resolutions-value="<%= team_consultation_resolutions_path(@team) %>"
       data-consultation-review-url-value="<%= suggest_team_records_path(@team) %>"
       data-consultation-review-draft-value="<%= (@restored_draft || {}).to_json %>">
@@ -35,7 +36,7 @@
                                   { selected: @form.category_id, prompt: "選んでください" }, required: true %>
         </div>
         <p role="status" tabindex="-1" hidden data-consultation-review-target="feedback"></p>
-        <div class="composer-field">
+        <div class="composer-field" tabindex="-1">
           <%= f.label :body, "相談文" %>
           <%= f.text_area :body, value: @form.body, rows: 5, placeholder: "困っていることを、いつもの言葉で書いてみましょう。", required: true, aria: { describedby: "consultation-hint" } %>
           <p class="composer-hint" id="consultation-hint">分かれば、器具の名前や場所もひとこと。</p>
@@ -68,10 +69,19 @@
         <p class="composer-notice"><%= studio_icon(:shield) %>本文や写真に個人情報やパスワードを含めないでください。<%= "チーム全員に共有されます。" unless @team.trial? %></p>
         <%= render "consultations/preflight", f: f %>
         <p role="alert" hidden data-consultation-photo-target="error"></p>
-        <div class="composer-forward">
-          <%= f.submit "投稿内容を確認", class: "studio-action", data: { consultation_photo_target: "confirmButton" } %>
-          <%= studio_icon(:chevron_right) %>
-        </div>
+        <section class="consultation-results" tabindex="-1" aria-label="投稿前の確認" data-consultation-review-target="results">
+          <p hidden class="composer-hint" data-consultation-review-target="notice"></p>
+          <div class="consultation-navigation">
+            <p hidden class="consultation-draft-caption" data-consultation-review-target="caption"></p>
+            <button type="button" class="composer-link" hidden data-consultation-review-target="return"
+                    data-action="consultation-review#returnToDraft"><%= studio_icon(:arrow_left) %>下書きに戻る</button>
+            <div class="composer-forward">
+              <%= f.submit "投稿内容を確認", class: "studio-action", data: { consultation_photo_target: "confirmButton" } %>
+              <%= studio_icon(:chevron_right) %>
+            </div>
+          </div>
+          <div data-consultation-review-target="matches" <%= "hidden" if @form.quoted_record_id.present? %>></div>
+        </section>
       </fieldset>
     <% end %>
     <%= link_to "チームの記録に戻る", team_records_path(@team, record_list_options), class: "records-back" %>
@@ -81,4 +91,5 @@
     <button type="button" class="studio-action studio-action--outline" data-action="consultation-photo#edit"><%= studio_icon(:arrow_left) %>戻って修正</button>
     <button type="button" data-consultation-photo-target="removePreview" class="composer-link composer-clear" data-action="consultation-photo#removePhoto">写真を外して修正</button>
   </section>
+  <%= render "consultations/reader_dialog" %>
 </main>

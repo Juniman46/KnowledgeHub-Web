@@ -12,8 +12,7 @@
     <span aria-hidden="true">✨</span> 整う
   </button>
 </div>
-<div data-consultation-review-target="matches" <%= "hidden" if quoting %>></div>
-<div class="consultation-quote" data-consultation-review-target="quoteBox" <%= "hidden" unless quoting %>>
+<div class="consultation-quote" tabindex="-1" data-consultation-review-target="quoteBox" <%= "hidden" unless quoting %>>
   <%= f.hidden_field :quoted_record_id, value: record&.id || @form.quoted_record_id %>
   <div class="quote-header">
     <strong>引用した記録</strong>
@@ -21,7 +20,7 @@
   </div>
   <div data-consultation-review-target="source">
     <% if record %>
-      <%= render "consultations/citation", record: record, question: @form.body %>
+      <%= render "consultations/citation", record: record, question: @form.body, reader: true %>
     <% elsif quoting %>
       <p>引用元を確認できません。引用を外してからもう一度お試しください。</p>
     <% end %>

@@ -12,7 +12,14 @@
     </figure>
   <% end %>
 </article>
-<div data-consultation-photo-target="matches"><%= @matches_panel %></div>
+<% if photo %>
+  <details class="consultation-alternatives" data-consultation-review-target="alternatives" hidden>
+    <summary></summary>
+    <div data-consultation-photo-target="matches"></div>
+  </details>
+<% else %>
+  <%= @matches_panel %>
+<% end %>
 <p class="composer-notice">
   <% if @team.trial? %>
     <%= studio_icon(:shield) %>体験チームであなただけに表示されます。架空のメンバーから新しい返信は届きません。

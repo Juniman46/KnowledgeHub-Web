@@ -15,6 +15,7 @@ RESULT = "交換後に異音が止まりました。"
 ORIGINAL = "3番のスプリングからカタンと音がする"
 EDITED = ORIGINAL + "。朝の点検で気づいたんやけど、みんなはどう？"
 EXTRA = "今回は戻すときだけです。"
+REPLY = "今日の朝も同じ音がしました。"
 
 
 def seed_team():
@@ -56,17 +57,36 @@ def check_width(page):
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), page.url
 
 
-def start_draft(page):
+def start_draft(page, *, direct=False):
     page.get_by_role("link", name="みんなに聞く", exact=True).click()
     page.get_by_role("combobox", name="カテゴリ", exact=True).select_option(label="設備・備品")
     body = page.locator("#consultation_body")
     title = page.locator("#consultation_title")
     expect(title).to_have_value("")
     body.fill(ORIGINAL)
+    if direct:
+        # Without an explicit suggestion, matching must not bury the posting controls.
+        page.get_by_role("button", name="投稿内容を確認", exact=True).click()
+        alternatives = page.locator("details.consultation-alternatives")
+        expect(alternatives).to_be_visible()
+        expect(page.locator("article[data-match-id]:visible")).to_have_count(0)
+        expect(page.get_by_role("button", name="この内容で投稿する")).to_be_in_viewport()
+        alternatives.locator("summary").click()
+        alternatives.get_by_role("button", name="記録を読む").first.click()
+        dialog = page.get_by_role("dialog")
+        expect(dialog).to_be_visible()
+        dialog.get_by_role("button", name="下書きに戻る").click()
+        expect(body).to_be_in_viewport()
+        expect(body).to_have_value(ORIGINAL)
     page.get_by_role("button", name="整う", exact=True).click()
     matches = page.locator("article[data-match-id]:visible")
     expect(matches).to_have_count(2)
-    expect(matches.filter(has_text=OPEN).get_by_role("link", name="この相談に返信する")).to_be_visible()
+    # No clicks or locator scrolling until the results and both exits are on screen.
+    navigation = page.locator(".consultation-navigation:visible")
+    expect(navigation.get_by_role("button", name="下書きに戻る")).to_be_in_viewport()
+    expect(navigation.get_by_role("button", name="引用せずに確認")).to_be_in_viewport()
+    expect(matches.first.get_by_role("heading", level=3)).to_be_in_viewport()
+    expect(matches.filter(has_text=OPEN).get_by_role("button", name="この相談に返信する")).to_be_visible()
     closed = matches.filter(has_text=CLOSED)
     expect(closed).to_contain_text(RESULT)
     expect(title).not_to_have_value("")
@@ -75,23 +95,90 @@ def start_draft(page):
     return closed
 
 
+def check_skip(page):
+    page.locator(".consultation-navigation:visible").get_by_role("button", name="引用せずに確認").click()
+    expect(page.get_by_role("heading", name="投稿内容を確認")).to_be_visible()
+    expect(page.locator(".composer-card")).to_contain_text(ORIGINAL)
+    expect(page.locator("article[data-match-id]:visible")).to_have_count(0)
+    expect(page.get_by_role("button", name="この内容で投稿する")).to_be_visible()
+    page.get_by_role("button", name="戻って修正").click()
+    expect(page.locator("#consultation_body")).to_have_value(ORIGINAL)
+
+
+def check_reader(page, closed):
+    body = page.locator("#consultation_body")
+    page.locator(".consultation-navigation:visible").get_by_role("button", name="下書きに戻る").click()
+    expect(body).to_be_in_viewport()
+    expect(body).not_to_be_focused()
+    body.fill(EDITED)
+    photo = page.locator("#consultation-photo")
+    photo.set_input_files("spec/fixtures/files/portrait_equipment.png")
+    expect(page.get_by_alt_text("選んだ写真のサムネイル")).to_be_visible()
+    editor_url = page.url
+    read = closed.get_by_role("button", name="記録を読む")
+    dialog = page.get_by_role("dialog")
+    read.click()
+    expect(dialog).to_contain_text(CLOSED)
+    expect(dialog).to_contain_text(RESULT)
+    expect(dialog).to_contain_text("スプリングの点検票は受付です。")
+    expect(dialog.get_by_role("button", name="この記録で解決")).to_be_visible()
+    assert len(page.context.pages) == 1
+    assert dialog.evaluate("el => el.scrollWidth <= el.clientWidth")
+    check_width(page)
+    dialog.get_by_role("button", name="似た相談に戻る").click()
+    expect(dialog).to_be_hidden()
+    expect(read).to_be_focused()
+    expect(read).to_be_in_viewport()
+
+    read.click()
+    expect(dialog).to_contain_text(RESULT)
+    page.go_back()
+    expect(dialog).to_be_hidden()
+    expect(read).to_be_in_viewport()
+    # An unavailable source must leave the draft, including the local file, intact.
+    page.route("**/reader*", lambda route: route.fulfill(status=404), times=1)
+    read.click()
+    expect(dialog.get_by_role("alert")).to_be_visible()
+    dialog.get_by_role("button", name="似た相談に戻る").click()
+    expect(dialog).to_be_hidden()
+    expect(page).to_have_url(editor_url)
+    expect(body).to_have_value(EDITED)
+    expect(photo).to_have_value(re.compile("portrait_equipment[.]png$"))
+
+
+def check_reply(page):
+    opening = page.locator("article[data-match-id]:visible").filter(has_text=OPEN)
+    opening.get_by_role("button", name="この相談に返信する").click()
+    dialog = page.get_by_role("dialog")
+    expect(dialog).to_contain_text(OPEN)
+    dialog.get_by_role("textbox", name="返信の本文").fill(REPLY)
+    dialog.get_by_role("button", name="返信する", exact=True).click()
+    expect(dialog).to_contain_text("返信を投稿しました。")
+    dialog.get_by_role("button", name="似た相談に戻る").click()
+    expect(dialog).to_be_hidden()
+    opening.get_by_role("button", name="記録を読む").click()
+    expect(dialog).to_contain_text(REPLY)
+    dialog.get_by_role("button", name="下書きに戻る").click()
+    expect(dialog).to_be_hidden()
+    expect(page.locator("#consultation_body")).to_be_in_viewport()
+    expect(page.locator("#consultation-photo")).to_have_value(re.compile("portrait_equipment[.]png$"))
+    assert len(page.context.pages) == 1
+
+
 def check_undo(page):
     closed = start_draft(page)
+    check_skip(page)
+    check_reader(page, closed)
+    check_reply(page)
     body = page.locator("#consultation_body")
-    body.fill(EDITED)
-    with page.context.expect_page() as opened:
-        page.get_by_role("link", name="この相談に返信する").click()
-    discussion = opened.value
-    expect(discussion).to_have_url(re.compile(r"#reply_body$"))
-    expect(discussion.locator("#reply_body")).to_be_editable()
-    discussion.close()
     expect(body).to_have_value(EDITED)
     # A source can be withdrawn in another tab. We must not lose the unsent text.
     page.route("**/consultation_resolutions", lambda route: route.fulfill(status=404), times=1)
-    closed.get_by_role("button", name="この記録で解決した").click()
+    closed.get_by_role("button", name="この記録で解決").click()
     expect(page.get_by_text("解決を保存できませんでした。", exact=False)).to_be_visible()
     expect(body).to_have_value(EDITED)
-    closed.get_by_role("button", name="この記録で解決した").click()
+    closed.get_by_role("button", name="記録を読む").click()
+    page.get_by_role("dialog").get_by_role("button", name="この記録で解決").click()
     expect(page.get_by_role("heading", name="投稿せずに解決しました")).to_be_visible()
     original = page.locator("details").filter(has=page.locator("summary", has_text="入力した原文を見る"))
     original.locator("summary").click()
@@ -108,7 +195,7 @@ def check_undo(page):
 
 
 def check_quotation(page):
-    closed = start_draft(page)
+    closed = start_draft(page, direct=True)
     body = page.locator("#consultation_body")
     body.fill(EDITED)
     original = page.locator("details:visible").filter(has=page.locator("summary", has_text="入力した原文を見る"))
@@ -120,7 +207,7 @@ def check_quotation(page):
     page.get_by_role("button", name="手直しした文章に戻す").click()
     expect(body).to_have_value(EDITED)
 
-    closed.get_by_role("button", name="この記録を引用する").click()
+    closed.get_by_role("button", name="この記録を引用").click()
     extra = page.get_by_label("今回の違い・補足")
     extra.fill(EXTRA)
     page.go_back()
@@ -129,7 +216,11 @@ def check_quotation(page):
     expect(extra).to_be_visible()
     expect(extra).to_have_value(EXTRA)
     page.get_by_role("button", name="引用を外す").click()
-    closed.get_by_role("button", name="この記録を引用する").click()
+    closed.get_by_role("button", name="記録を読む").click()
+    dialog = page.get_by_role("dialog")
+    expect(dialog).to_contain_text(RESULT)
+    dialog.get_by_role("button", name="この記録を引用").click()
+    expect(dialog).to_be_hidden()
     expect(extra).to_have_value(EXTRA)
     confirm = page.get_by_role("button", name="投稿内容を確認")
     confirm.click()

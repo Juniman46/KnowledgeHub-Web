@@ -6,5 +6,5 @@
       <small>投稿時に追記の日時が入ります。</small>
     </div>
   <% end %>
-  <%= render "consultations/citation", record: record, question: @form.body %>
+  <%= render "consultations/citation", record: record, question: @form.body, reader: request.format.json? %>
 <% end %>
