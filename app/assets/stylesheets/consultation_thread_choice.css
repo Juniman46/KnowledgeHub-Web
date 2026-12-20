@@ -1,0 +1,24 @@
+/* One native checkbox controls the preview and the actual submit, even without JS. */
+.consultation-thread-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0 .6rem;
+  border-top: 1px solid var(--line);
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
+.consultation-thread-choice input[type="checkbox"] { width: 1.3rem; height: 1.3rem; margin: .62rem 0 0; cursor: pointer; }
+.consultation-thread-choice label { color: var(--pine); font-weight: 700; padding: .5rem 0; min-height: 2.75rem; cursor: pointer; }
+.consultation-thread-choice .composer-hint { grid-column: 2; margin-top: 0; }
+.consultation-thread-choice [aria-live] { grid-column: 1 / -1; margin-top: .8rem; }
+.consultation-thread-choice input[type="checkbox"]:checked ~ div .thread-separate,
+.consultation-thread-choice input[type="checkbox"]:not(:checked) ~ div .thread-together { display: none; }
+.consultation-list-preview { background: #eef4e7; border: 1px solid var(--line); border-radius: .85rem; padding: .8rem; color: var(--pine); }
+.consultation-list-preview div { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .35rem; }
+.consultation-list-preview small { font-size: .84rem; color: #415f4c; }
+.consultation-list-preview section { margin-top: .55rem; padding: .7rem; border: 1px solid var(--line); border-radius: .65rem; background: white; color: var(--ink); font-size: .96rem; }
+.consultation-list-preview span { border-radius: 1rem; padding: .12rem .55rem; margin-bottom: .25rem; background: #fff1cd; color: #704900; font-weight: 650; font-size: .82rem; }
+.consultation-list-preview .completed { background: #e1f2d4; color: var(--pine); }
+.composer-card .consultation-list-preview p { border-top: 1px solid var(--line); margin: .5rem 0 0; padding-top: .4rem; font-size: .88rem; color: var(--pine); }
+.consultation-list-preview > small { display: block; margin-top: .5rem; }

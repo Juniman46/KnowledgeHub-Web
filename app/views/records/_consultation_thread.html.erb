@@ -1,0 +1,31 @@
+<% completed_count = history.count(&:completed?) %>
+<% label = history.first == record ? "これまでの相談" : "ほかの相談" %>
+<div class="consultation-thread">
+  <div class="consultation-thread-count">
+    <strong>同じ件の相談 <%= history.size %>件</strong>
+    <span>相談中 <%= history.size - completed_count %>件・完結 <%= completed_count %>件</span>
+  </div>
+  <details>
+    <summary>
+      <span class="record-addenda-show"><%= label %>を見る（<%= history.size - 1 %>件）</span>
+      <span class="record-addenda-hide"><%= label %>を閉じる</span>
+    </summary>
+    <ol role="list">
+      <% history.each do |other| %>
+        <% next if other == record %>
+        <li id="<%= dom_id(other) %>" tabindex="-1">
+          <div class="record-card-meta">
+            <span class="record-status <%= "record-status-completed" if other.completed? %>"><%= record_status_label(other) %></span>
+            <%= record_time other.created_at %>
+          </div>
+          <%= link_to team_record_path(@team, other, record_list_options) do %>
+            <span><%= record_list_text(other.title, record_search_keyword) %></span><%= studio_icon(:chevron_right) %>
+          <% end %>
+          <% if other.completed? %>
+            <%= render "consultation_resolutions/count", count: @threads.solved_count(other) %>
+          <% end %>
+        </li>
+      <% end %>
+    </ol>
+  </details>
+</div>

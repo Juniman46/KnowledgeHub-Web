@@ -25,9 +25,11 @@ class ConsultationsController < RecordPostsController
   end
 
   def create
+    return head :unprocessable_content unless valid_thread_choice?
+
+    @form.group_with_source = params[:group_with_source] == "1"
     record = @form.save!(@membership, photo: params.dig(:consultation, :photo))
-    notice = "相談を投稿できました！" if @team.trial?
-    redirect_to team_record_path(@team, record, record_list_options), status: :see_other, notice: notice
+    redirect_after_post(record)
   rescue ConsultationForm::SubmissionConflict
     @form.submission_key = issue_key
     @form.errors.add(:base, "別の内容で投稿済みです。新たに相談する場合は、内容と写真をもう一度確認してください。")
@@ -38,10 +40,26 @@ class ConsultationsController < RecordPostsController
 
   private
 
+  def valid_thread_choice?
+    choice = params[:group_with_source]
+    choice.nil? || (@form.quoted_record_id.present? && %w[0 1].include?(choice))
+  end
+
+  def redirect_after_post(record)
+    if record.quoted_record_id?
+      notice = record.consultation_thread_id? ? "過去の相談と1枚にまとめて投稿しました。" : "引用元を残し、別の相談として投稿しました。"
+      # A filter from the source may hide the new consultation.
+      redirect_to team_records_path(@team), status: :see_other, notice: notice
+    else
+      notice = "相談を投稿できました！" if @team.trial?
+      redirect_to team_record_path(@team, record, record_list_options), status: :see_other, notice: notice
+    end
+  end
+
   def edit_draft
-    @form.quoted_record_id = params[:quote] if params[:quote].is_a?(String)
-    if params[:edit] == "remove"
-      @form.quoted_record_id = nil
+    quote = params[:edit] == "remove" ? "" : params[:quote]
+    if quote.is_a?(String) && quote != @form.quoted_record_id.to_s
+      @form.quoted_record_id = quote.presence
       @form.consultation_supplement = nil
     end
     render :new

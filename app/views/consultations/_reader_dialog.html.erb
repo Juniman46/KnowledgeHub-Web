@@ -25,12 +25,12 @@
     </form>
   </div>
   <footer hidden data-consultation-reader-target="actions">
-    <button type="button" class="studio-action studio-action--outline" data-consultation-reader-target="reply"
+    <button type="button" class="studio-action" data-action="consultation-review#closeReader" data-next="quote">この記録を引用して相談する</button>
+    <button type="button" class="composer-link" data-consultation-reader-target="reply"
             data-action="consultation-reader#writeReply">この相談に返信する</button>
     <div data-consultation-reader-target="resolve">
-      <p class="composer-hint">投稿せず、下書きは自分だけに残します。写真は保存されません。チームには件数だけが伝わります。</p>
       <button type="button" class="studio-action studio-action--outline" data-action="consultation-review#closeReader" data-next="resolve">この記録で解決した</button>
+      <%= render "consultations/match_resolution_hint" %>
     </div>
-    <button type="button" class="studio-action" data-action="consultation-review#closeReader" data-next="quote">この記録を引用して相談する</button>
   </footer>
 </dialog>

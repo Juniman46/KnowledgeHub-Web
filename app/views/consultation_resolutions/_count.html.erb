@@ -1,4 +1,7 @@
-<% count = ConsultationResolution.where(record: record).count %>
-<% if count.positive? %>
-  <p class="resolution-count">この記録で解決した相談 <strong><%= count %>件</strong></p>
+<% total = local_assigns.fetch(:count) { ConsultationResolution.where(record: record).count } %>
+<% if total.positive? %>
+  <p class="resolution-count">
+    この記録で解決した相談 <strong><%= total %>件</strong>
+    <% if local_assigns[:including_current] %>（今回の1件を含む）<% end %>
+  </p>
 <% end %>

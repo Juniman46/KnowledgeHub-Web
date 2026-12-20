@@ -20,6 +20,7 @@ export default class extends Controller {
     }
     if (this.versions.proposed && this.versions.original) this.displayVersions()
     this.sources = new Map()
+    this.threadChoices = new Map()
     const quoted = this.field("quoted_record_id").value
     if (quoted) this.sources.set(quoted, this.sourceTarget.innerHTML)
     this.pageId = Math.random().toString(36).slice(2)
@@ -164,6 +165,10 @@ export default class extends Controller {
   }
 
   remember(event) {
+    if (event.target.name === "group_with_source") {
+      this.threadChoices.set(this.field("quoted_record_id").value, event.target.checked)
+      return
+    }
     if (![this.field("body"), this.field("title")].includes(event.target)) return
     if (!this.captionTarget.hidden) this.captionTarget.textContent = this.draftCaption
     if (!this.versions.proposed) return
@@ -232,7 +237,7 @@ export default class extends Controller {
     this.captionTarget.hidden = this.returnTarget.hidden = !active
     this.captionTarget.textContent = this.draftCaption
     this.resultsTarget.classList.toggle("has-matches", active)
-    this.confirmButton.value = candidate ? "引用せずに確認する" : "投稿内容を確認"
+    this.confirmButton.value = candidate ? "引用せずに投稿へ進む" : "投稿内容を確認"
   }
 
   async resolve({ currentTarget }) {
@@ -271,6 +276,8 @@ export default class extends Controller {
   }
 
   preview() {
+    const group = this.element.querySelector("#group_with_source")
+    if (group) group.checked = this.threadChoices.get(this.field("quoted_record_id").value) ?? true
     // Avoid showing the same choices twice after the user explicitly skipped them.
     const alternatives = this.alternativesTarget
     const panel = alternatives.querySelector('[data-consultation-photo-target="matches"]')

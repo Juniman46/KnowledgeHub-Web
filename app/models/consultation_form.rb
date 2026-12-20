@@ -6,7 +6,7 @@ class ConsultationForm < RecordPostForm
   class SubmissionConflict < StandardError; end
 
   attr_reader :photo_digest
-  attr_accessor :quoted_record_id, :consultation_supplement
+  attr_accessor :quoted_record_id, :consultation_supplement, :group_with_source
 
   before_validation :supply_title
   validates :submission_key, presence: true
@@ -52,8 +52,14 @@ class ConsultationForm < RecordPostForm
   end
 
   def valid_citation
-    return if quoted_record_id.blank? && consultation_supplement.blank?
-    return if quoted_record
+    @publication_thread_id = nil
+    return if quoted_record_id.blank? && consultation_supplement.blank? && !group_with_source
+
+    # Derive the thread only from the signed source, re-checked under lock on publish.
+    if (source = quoted_record)
+      @publication_thread_id = source.consultation_thread_key if group_with_source
+      return
+    end
 
     errors.add(:base, "引用元が見つかりません。引用を外すか、もう一度選んでください。")
   end
@@ -78,13 +84,14 @@ class ConsultationForm < RecordPostForm
   end
 
   def same_citation?(record)
-    record.quoted_record_id.to_s == quoted_record_id.to_s &&
+    record.quoted_record_id.to_s == quoted_record_id.to_s && record.consultation_thread_id == @publication_thread_id &&
       record.consultation_supplement == consultation_supplement.presence
   end
 
   def publish!(membership, photo)
     record = create_record_with_original!(membership, origin: "consultation", status: "open",
                                                       quoted_record_id: quoted_record_id.presence,
+                                                      consultation_thread_id: @publication_thread_id,
                                                       consultation_supplement: consultation_supplement.presence)
     Photo.store!(record, photo) if photo.present?
     record

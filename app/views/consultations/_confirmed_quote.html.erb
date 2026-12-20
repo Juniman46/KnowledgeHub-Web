@@ -7,4 +7,5 @@
     </div>
   <% end %>
   <%= render "consultations/citation", record: record, question: @form.body, reader: request.format.json? %>
+  <%= render "consultations/thread_choice", source: record %>
 <% end %>

@@ -16,6 +16,36 @@ RSpec.describe "投稿せずに解決した相談", type: :request do
 
   before { login(member) }
 
+  it "相談中は完結後に解決を選べると伝え、候補でも記録の中でも引用を返信より先に案内する" do
+    source.update!(status: "open")
+    card = suggested_card
+    expect(card.text).to include("この相談はまだ完結していません", "相談が完結すると使えます")
+    expect(card.css("button").map { |button| button.text.strip })
+      .to eq(%w[記録を読む この記録を引用して相談する この相談に返信する])
+
+    get reader_team_record_path(team, source), as: :json
+    expect(response.parsed_body.fetch("html")).to include("この相談はまだ完結していません")
+    get ask_team_records_path(team)
+    actions = html.css("dialog#consultation-reader footer button").map { |button| button.text.strip }
+    expect(actions.first(2)).to eq(%w[この記録を引用して相談する この相談に返信する])
+  end
+
+  it "完結した候補には解決済みの件数と解決後の扱いを伝え、他の人の下書きは出さない" do
+    resolve
+    delete session_path
+    login(colleague)
+    card = suggested_card
+    expect(card.css("button").map { |button| button.text.strip })
+      .to eq(%w[記録を読む この記録を引用して相談する この記録で解決した])
+    expect(card.text).to include("解決件数に1件加えます", "自分だけ", "写真は保存されません")
+    expect(card.at_css(".resolution-count").text).to include("1件")
+    expect(card.text).not_to include(input[:original_body], "まだ完結していません")
+    get reader_team_record_path(team, source), as: :json
+    reader = Nokogiri::HTML.fragment(response.parsed_body.fetch("html"))
+    expect(reader.at_css(".resolution-count").text).to include("1件")
+    expect(reader.text).not_to include(input[:original_body], "まだ完結していません")
+  end
+
   it "同じ入力を二度送っても解決は一件で、チームに投稿せず、原文を本人だけの履歴に残す" do
     source
     expect { 2.times { resolve } }.to change(ConsultationResolution, :count).by(1)
@@ -24,9 +54,11 @@ RSpec.describe "投稿せずに解決した相談", type: :request do
     follow_redirect!
     expect(response.headers["Cache-Control"]).to include("no-store")
     expect(response.body).to include("投稿せずに解決しました", "助かった", "写真は保存していません")
-    original = html.at_css("details:not([open])")
+    edited, original = html.css("details:not([open])")
+    expect(edited.text).to include(input[:body])
     expect(original.text).to include(input[:original_body], input[:consultation_supplement])
-    expect(html.at_css(".resolution-count").text).to include("1件")
+    expect(html.at_css(".resolution-count").text).to include("1件", "今回の1件を含む")
+    expect(response.body).to include("チームに伝わるのは件数だけ", "あなただけの下書き")
 
     get team_records_path(team)
     expect(html.at_css(".resolution-history-link")["href"]).to eq(history)
@@ -179,6 +211,11 @@ RSpec.describe "投稿せずに解決した相談", type: :request do
     end
     expect(logs).to include("ConsultationResolution Create")
     expect(logs.include?(marker)).to be(false)
+  end
+
+  def suggested_card
+    post suggest_team_records_path(team), params: { consultation: { category_id: category.id, body: "異音" } }, as: :json
+    Nokogiri::HTML.fragment(response.parsed_body.fetch("matches")).at_css("article[data-match-id='#{source.id}']")
   end
 
   def resolve(fields = input, record = source)

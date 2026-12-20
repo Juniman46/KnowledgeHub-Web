@@ -1,3 +1,4 @@
+<%= render "consultations/match_status", record: record %>
 <% labels = { "original" => "相談の原文", "outcome" => "対応結果", "reply" => "仲間の返信",
               "progress" => "対応メモ", "addendum" => "追記" } %>
 <% labels.each do |kind, heading| %>
@@ -8,12 +9,7 @@
       <div class="reader-entry">
         <%= render "records/entry_body", entry: entry, body: entry.displayed_version&.body, show_corrections: false %>
         <% if kind == "original" %>
-          <% if record.consultation_supplement.present? %>
-            <div class="reader-supplement">
-              <strong>今回の違い・補足</strong>
-              <p class="consultation-body"><%= record.consultation_supplement %></p>
-            </div>
-          <% end %>
+          <%= render "consultations/supplement", record: record, original: entry %>
           <% if record.photo %>
             <%= image_tag team_record_photo_path(@team, record, record.photo), alt: "相談に添えた写真", class: "reader-photo" %>
           <% elsif (illustration = TrialSamples.illustration(record)) %>

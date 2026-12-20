@@ -66,6 +66,16 @@ class Record < ApplicationRecord
     Record.citation_source(team_id, quoted_record_id)
   end
 
+  # An ungrouped citation can be the start of its own thread.
+  def consultation_thread_key
+    consultation_thread_id || id
+  end
+
+  def consultation_thread_members
+    visible = Record.where(team_id: team_id, origin: "consultation", status: %w[open completed])
+    visible.where(id: consultation_thread_key).or(visible.where(consultation_thread_id: consultation_thread_key))
+  end
+
   def consultation?
     origin == "consultation"
   end

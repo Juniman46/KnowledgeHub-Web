@@ -6,10 +6,12 @@ class ConsultationSuggestion
   end
 
   def self.local_title(body)
-    text = body.to_s.strip.split(/[、。！？!?\r\n]/, 2).first.to_s.squish
+    text = body.to_s.strip.split(/[、。！!\r\n]|(?<=[？?])/, 2).first.to_s.squish
     short = text.sub(/(?:なんやけど|なんですが)\z/, "").presence || text
     start = short.each_grapheme_cluster.take(15).join.presence || "相談"
-    short.length > start.length ? "#{start}…" : start
+    return start if short.length <= start.length
+
+    "#{start}…#{short[/[？?]\z/]}"
   end
 
   def self.call(membership:, title:, body:, allow_ai: true)

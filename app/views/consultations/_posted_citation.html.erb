@@ -1,11 +1,4 @@
-<% if record.consultation_supplement.present? %>
-  <% posted = original.published_at.in_time_zone("Tokyo") %>
-  <div class="consultation-supplement">
-    <strong>今回の違い・補足</strong>
-    <time datetime="<%= posted.iso8601 %>">追記 <%= posted.strftime("%Y/%m/%d %H:%M") %></time>
-    <p class="consultation-body"><%= record.consultation_supplement %></p>
-  </div>
-<% end %>
+<%= render "consultations/supplement", record: record, original: original %>
 <% if (source = record.quoted_record) %>
   <%= render "consultations/citation", record: source, question: original.displayed_version&.body %>
 <% else %>

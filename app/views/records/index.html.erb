@@ -124,7 +124,7 @@
     <% end %>
 
     <% if @records.present? %>
-      <ul class="records-list" role="list">
+      <ul class="records-list" role="list" data-controller="record-threads">
         <% @records.each do |record| %>
           <% if @trial_search_hit && record == @trial_search_record %>
             <%= render "trial_found_record", record: record %>

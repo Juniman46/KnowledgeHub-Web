@@ -16,6 +16,8 @@ ORIGINAL = "3番のスプリングからカタンと音がする"
 EDITED = ORIGINAL + "。朝の点検で気づいたんやけど、みんなはどう？"
 EXTRA = "今回は戻すときだけです。"
 REPLY = "今日の朝も同じ音がしました。"
+GROUP = "この相談の続きとしてまとめる"
+SKIP = "引用せずに投稿へ進む"
 
 
 def seed_team():
@@ -84,7 +86,7 @@ def start_draft(page, *, direct=False):
     # No clicks or locator scrolling until the results and both exits are on screen.
     navigation = page.locator(".consultation-navigation:visible")
     expect(navigation.get_by_role("button", name="下書きに戻る")).to_be_in_viewport()
-    expect(navigation.get_by_role("button", name="引用せずに確認")).to_be_in_viewport()
+    expect(navigation.get_by_role("button", name=SKIP)).to_be_in_viewport()
     expect(matches.first.get_by_role("heading", level=3)).to_be_in_viewport()
     expect(matches.filter(has_text=OPEN).get_by_role("button", name="この相談に返信する")).to_be_visible()
     closed = matches.filter(has_text=CLOSED)
@@ -96,10 +98,11 @@ def start_draft(page, *, direct=False):
 
 
 def check_skip(page):
-    page.locator(".consultation-navigation:visible").get_by_role("button", name="引用せずに確認").click()
+    page.locator(".consultation-navigation:visible").get_by_role("button", name=SKIP).click()
     expect(page.get_by_role("heading", name="投稿内容を確認")).to_be_visible()
     expect(page.locator(".composer-card")).to_contain_text(ORIGINAL)
     expect(page.locator("article[data-match-id]:visible")).to_have_count(0)
+    expect(page.get_by_role("checkbox", name=GROUP)).to_have_count(0)
     expect(page.get_by_role("button", name="この内容で投稿する")).to_be_visible()
     page.get_by_role("button", name="戻って修正").click()
     expect(page.locator("#consultation_body")).to_have_value(ORIGINAL)
@@ -222,14 +225,34 @@ def check_quotation(page):
     dialog.get_by_role("button", name="この記録を引用").click()
     expect(dialog).to_be_hidden()
     expect(extra).to_have_value(EXTRA)
+    title = page.locator("#consultation_title").input_value()
+    group = page.get_by_role("checkbox", name=GROUP)
+    expect(group).to_have_count(0)
     confirm = page.get_by_role("button", name="投稿内容を確認")
     confirm.click()
     expect(page.locator(".composer-card .consultation-supplement")).to_contain_text(EXTRA)
+    expect(group).to_be_checked()
+    expect(page.locator(".consultation-list-preview:visible")).to_contain_text("1枚にまとめる")
     page.get_by_role("button", name="戻って修正").click()
     expect(extra).to_have_value(EXTRA)
     expect(body).to_have_value(EDITED)
     confirm.click()
     page.get_by_role("button", name="この内容で投稿する").click()
+    cards = page.locator(".record-card")
+    expect(cards).to_have_count(2)
+    expect(group).to_have_count(0)
+    expect(page.locator(".consultation-list-preview:visible")).to_have_count(0)
+    latest = cards.filter(has=page.get_by_role("link", name=title, exact=True))
+    history = latest.locator(".consultation-thread")
+    expect(history.locator("summary")).to_contain_text("これまでの相談を見る（1件）")
+    history.locator("summary").click()
+    check_width(page)
+    history.get_by_role("link", name=CLOSED).click()
+    expect(page.get_by_role("heading", name=CLOSED, exact=True)).to_be_visible()
+    expect(page.locator(".record-outcome")).to_contain_text(RESULT)
+    page.get_by_role("link", name="チームの記録に戻る", exact=True).click()
+    expect(history.get_by_role("link", name=CLOSED)).to_be_in_viewport()
+    latest.get_by_role("link", name=title, exact=True).click()
     expect(page.locator(".record-original > .consultation-body")).to_have_text(EDITED)
     supplement = page.locator(".consultation-supplement")
     expect(supplement).to_contain_text(EXTRA)
@@ -243,7 +266,61 @@ def check_quotation(page):
     check_width(page)
 
 
-def check_preflight(browser):
+def check_separate_quote(page):
+    closed = start_draft(page)
+    opening = page.locator("article[data-match-id]:visible").filter(has_text=OPEN)
+    quote = opening.get_by_role("button", name="この記録を引用")
+    supplement = page.get_by_label("今回の違い・補足")
+    group = page.get_by_role("checkbox", name=GROUP)
+    preview = page.locator(".consultation-list-preview:visible")
+    confirm = page.get_by_role("button", name="投稿内容を確認")
+    edit = page.get_by_role("button", name="戻って修正")
+    remove = page.get_by_role("button", name="引用を外す")
+    title = page.locator("#consultation_title").input_value()
+    photo = page.locator("#consultation-photo")
+    photo.set_input_files("spec/fixtures/files/portrait_equipment.png")
+    quote.click()
+    supplement.fill(EXTRA)
+    expect(group).to_have_count(0)
+    confirm.click()
+    expect(group).to_be_checked()
+    group.uncheck()
+    expect(preview).to_contain_text("今回だけ別に")
+    expect(preview).to_contain_text(OPEN)
+    check_width(page)
+    edit.click()
+    remove.click()
+
+    # Only the source-specific supplement and grouping preference should change.
+    closed.get_by_role("button", name="この記録を引用").click()
+    expect(supplement).to_have_value("")
+    supplement.fill("交換後の点検について")
+    confirm.click()
+    expect(group).to_be_checked()
+    expect(preview).to_contain_text("1枚にまとめる")
+    edit.click()
+    remove.click()
+    quote.click()
+    expect(supplement).to_have_value(EXTRA)
+    expect(photo).to_have_value(re.compile("portrait_equipment[.]png$"))
+    expect(page.locator("#consultation_body")).to_have_value(ORIGINAL)
+    expect(page.locator("#consultation_title")).to_have_value(title)
+    confirm.click()
+    expect(group).to_be_visible()
+    expect(group).not_to_be_checked()
+    expect(preview).to_contain_text("今回だけ別に")
+    expect(page.locator(".composer-card")).not_to_contain_text("交換後の点検について")
+    page.get_by_role("button", name="この内容で投稿する").click()
+    cards = page.locator(".record-card")
+    expect(cards).to_have_count(3)
+    expect(page.locator(".consultation-thread")).to_have_count(0)
+    expect(cards.get_by_role("heading", name=OPEN, exact=True)).to_be_visible()
+    separate = cards.filter(has=page.get_by_role("link", name=title, exact=True))
+    separate.locator(".record-citation-link").click()
+    expect(page.get_by_role("heading", name=OPEN, exact=True)).to_be_visible()
+
+
+def run_with_team(browser, *checks):
     email, password = seed_team()
     page = browser.new_page(viewport={"width": 390, "height": 844})
     try:
@@ -252,10 +329,16 @@ def check_preflight(browser):
         page.get_by_label("パスワード", exact=True).fill(password)
         page.get_by_role("button", name="ログイン").click()
         page.get_by_role("link", name=TEAM).click()
-        check_undo(page)
-        check_quotation(page)
+        for check in checks:
+            check(page)
     finally:
         page.close()
+
+
+def check_preflight(browser):
+    run_with_team(browser, check_undo, check_quotation)
+    # Use the same two candidate records, without matching our previous test post.
+    run_with_team(browser, check_separate_quote)
 
 
 if __name__ == "__main__":

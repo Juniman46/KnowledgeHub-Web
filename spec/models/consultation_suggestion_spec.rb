@@ -28,6 +28,11 @@ RSpec.describe ConsultationSuggestion do
     expect(described_class.local_title("#{title}次")).to eq("#{title}…")
   end
 
+  it "本文冒頭から表題を補う場合も質問を断定に変えない" do
+    expect(described_class.local_title("交換した？ 前回の担当は誰？")).to eq("交換した？")
+    expect(described_class.local_title("3番のリフォーマーのスプリングを交換した？")).to end_with("…？")
+  end
+
   context "外部送信を許可したチーム" do
     before do
       allow(Rails.env).to receive(:production?).and_return(true)
@@ -60,6 +65,49 @@ RSpec.describe ConsultationSuggestion do
 
       result = described_class.call(membership: membership, title: "", body: source)
       expect(result).to eq(draft.merge(ai: true, notice: nil))
+    end
+
+    context "交換の記憶が曖昧な相談" do
+      let(:body) { "前にスプリングを交換したはずなんやけど、異音がします。点検を頼めますか？" }
+
+      it "推測を保った掲載案と中立的な表題を採用できる" do
+        draft = { title: "スプリングの異音", body: body.sub("なんやけど、", "ですが、\n") }
+        expect(http).to receive(:request).once.and_return(response(draft))
+        expect(suggest).to eq(draft.merge(ai: true, notice: nil))
+      end
+
+      it "本文が正確でも表題だけが断定に変われば原文に戻す" do
+        expect(http).to receive(:request).once.and_return(response(title: "スプリングを交換した", body: body))
+        expect(suggest).to include(body: body, ai: false)
+      end
+
+      it "記憶を断定したり別の事実に推測を移したりしたら、手入力の表題と本文を保持する" do
+        texts = [ "前にスプリングを交換しました。異音がします。点検を頼めますか？",
+                  "前にスプリングを交換した。異音がするはずです。点検を頼めますか？" ]
+        texts.each do |text|
+          expect(http).to receive(:request).once.and_return(response(title: "スプリングの異音", body: text))
+          expect(suggest("私の表題")).to include(title: "私の表題", body: body, ai: false)
+        end
+      end
+    end
+
+    {
+      "スプリングを交換したと聞いた。" => "スプリングを交換した。",
+      "スプリングの交換は推測です。" => "スプリングの交換です。",
+      "スプリングを交換しましたか。" => "スプリングを交換しました。",
+      "スプリングを交換したかどうか不明です。" => "スプリングを交換した。"
+    }.each do |source, assertion|
+      it "「#{source}」を断定した掲載案を破棄する" do
+        expect(http).to receive(:request).once.and_return(response(title: "スプリング", body: assertion))
+        result = described_class.call(membership: membership, title: "", body: source)
+        expect(result).to include(body: source, ai: false)
+      end
+    end
+
+    it "作業の否定を落とした表題だけを提案されても採用しない" do
+      source = "スプリングは交換済みではありません。"
+      expect(http).to receive(:request).once.and_return(response(title: "スプリングは交換済み", body: source))
+      expect(described_class.call(membership: membership, title: "", body: source)).to include(ai: false, body: source)
     end
 
     it "手入力した表題は送信も置き換えもしない" do

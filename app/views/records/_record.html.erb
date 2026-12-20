@@ -9,6 +9,9 @@
 <li class="record-card <%= "guided-trial-found-card" if found %>" id="<%= dom_id(record) %>" tabindex="-1">
   <div class="record-card-meta">
     <%= render "records/record_tags", record: record %>
+    <% if record.consultation? && @threads.source(record) %>
+      <span class="record-citation-label">引用あり</span>
+    <% end %>
     <span class="record-updated">
       <%= just_posted ? "投稿" : "更新" %> <%= record_time(just_posted ? posted_at : record.updated_at) %>
     </span>
@@ -41,6 +44,9 @@
       </div>
     <% end %>
   </div>
+  <% if record.consultation? && record.consultation_supplement.present? && record.original_entry %>
+    <%= render "consultations/supplement", record: record, original: record.original_entry %>
+  <% end %>
   <%= render "records/trial_ring_example", outcome: ring_outcome if ring_outcome %>
   <div class="record-footer">
     <% if record.completed? %>
@@ -87,5 +93,16 @@
         </div>
       <% end %>
     </details>
+  <% end %>
+  <% if record.consultation? %>
+    <% if record.completed? %>
+      <%= render "consultation_resolutions/count", count: @threads.solved_count(record) %>
+    <% end %>
+    <% if (history = @threads.history(record)).any? %>
+      <%= render "records/consultation_thread", record: record, history: history %>
+    <% end %>
+    <% if (source = @threads.source(record)) && !history.include?(source) %>
+      <%= link_to "引用元の記録を読む", team_record_path(@team, source, record_list_options), class: "record-citation-link" %>
+    <% end %>
   <% end %>
 </li>

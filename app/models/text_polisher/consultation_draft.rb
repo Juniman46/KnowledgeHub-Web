@@ -10,12 +10,22 @@ class TextPolisher
         properties: { title: { type: "string", maxLength: TITLE_LIMIT }, body: { type: "string" } }
       }
     }.freeze
-    UNCERTAINTY = /[？?]|かも|と思|みたい|っぽ|らしい|たぶん|多分|おそらく|可能性|ような/
+    QUALIFIER = /
+      [？?]|(?:ですか|ますか|でしたか|ましたか|でしょうか|っけ)(?=[。\s]|\z)|
+      はず|筈|かも|と思|みたい|っぽ|らしい|たぶん|多分|おそらく|恐らく|可能性|ような|
+      推測|推定|未確認|不明|うろ覚え|かどうか|と記憶|気が[すし]|と聞|とのこと|(?<=[ただ])そう
+    /x
+    CLAIM = /した|された|です|済|完了|判明|確定|故障|破損|原因|交換後|修理後/
+    TITLE_CAVEAT = Regexp.union(QUALIFIER, /ない|ません|なかった|未|予定|つもり|したい/)
     TERM = /\p{Han}+|[\p{Katakana}ー]+|\p{Latin}+|\p{N}+|[ぁ-ん]+/
     NUMBER = /[+−-]?\p{N}+(?:[.,:]\p{N}+)*/
-    FACT = Regexp.union(NUMBER, UNCERTAINTY)
+    # Keep qualifiers in context. Counting them alone would let a draft move
+    # "はず" from an uncertain repair to a different, observed symptom.
+    FACT = Regexp.union(NUMBER, QUALIFIER)
+    QUALIFIED_FACT = Regexp.union(FACT, /\p{Han}{2,}|[\p{Katakana}ー]+/)
     JOINERS = %w[の で に は と が から について].freeze
-    private_constant :TITLE_LIMIT, :FORMAT, :UNCERTAINTY, :TERM, :NUMBER, :FACT, :JOINERS
+    private_constant :TITLE_LIMIT, :FORMAT, :QUALIFIER, :CLAIM, :TITLE_CAVEAT,
+                     :TERM, :NUMBER, :FACT, :QUALIFIED_FACT, :JOINERS
 
     def initialize(membership)
       @membership = membership
@@ -50,10 +60,21 @@ class TextPolisher
 
     def grounded_title?(source, title)
       return false if title.blank? || title.length > TITLE_LIMIT || title.match?(/[\p{Cc}\p{Cf}<>@]/)
-      return false unless (title.scan(NUMBER) - source.scan(NUMBER)).empty?
+      return false unless supported_claim?(source, title)
 
       words = title.scan(TERM) - JOINERS
       words.any? && words.all? { |word| title_term?(source, word) }
+    end
+
+    # A neutral topic can use words from several sentences. A claim must be
+    # supported by one sentence without omitting a hedge or question.
+    def supported_claim?(source, title)
+      return false unless (title.scan(NUMBER) - source.scan(NUMBER)).empty?
+      return true unless CLAIM.match?(title)
+
+      source.split(/(?<=[。！？!?])/).any? do |sentence|
+        sentence.include?(title) && sentence.scan(TITLE_CAVEAT) == title.scan(TITLE_CAVEAT)
+      end
     end
 
     def title_term?(source, word)
@@ -66,7 +87,9 @@ class TextPolisher
 
     def faithful_body?(source, body)
       return false if body.blank? || body.length > (source.length * 2) + 20
-      return false unless source.scan(FACT) == body.scan(FACT)
+
+      pattern = QUALIFIER.match?(source) ? QUALIFIED_FACT : FACT
+      return false unless source.scan(pattern) == body.scan(pattern)
 
       original = source.delete("\r\n")
       edited = body.strip.delete("\n")

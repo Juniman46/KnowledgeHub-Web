@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -223,6 +223,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_090000) do
     t.string "submission_key"
     t.bigint "quoted_record_id"
     t.text "consultation_supplement"
+    t.bigint "consultation_thread_id"
+    t.index ["consultation_thread_id"], name: "index_records_on_consultation_thread_id"
     t.index ["opened_by_membership_id"], name: "index_records_on_opened_by_membership_id"
     t.index ["quoted_record_id"], name: "index_records_on_quoted_record_id"
     t.index ["submission_key"], name: "index_records_on_submission_key", unique: true
@@ -301,6 +303,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_090000) do
   add_foreign_key "record_entries", "memberships", column: "author_membership_id"
   add_foreign_key "record_entries", "records"
   add_foreign_key "records", "memberships", column: "opened_by_membership_id"
+  add_foreign_key "records", "records", column: "consultation_thread_id", on_delete: :nullify
   add_foreign_key "records", "records", column: "quoted_record_id", on_delete: :nullify
   add_foreign_key "records", "teams"
   add_foreign_key "team_invitations", "memberships", column: "issuer_id"

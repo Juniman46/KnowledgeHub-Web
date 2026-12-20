@@ -41,7 +41,7 @@ html:has(.consultation-reader[open]) { overflow: hidden; }
 .reader-entry p { margin: .35rem 0 0; }
 .reader-entry .record-entry-meta { font-size: .9rem; color: var(--muted); }
 .reader-photo { margin-top: .5rem; max-height: 50vh; border-radius: .55rem; }
-.reader-supplement { margin-top: .8rem; }
+.reader-entry .consultation-supplement { margin-top: .8rem; }
 .consultation-reader footer {
   display: grid;
   gap: .5rem;
@@ -49,7 +49,7 @@ html:has(.consultation-reader[open]) { overflow: hidden; }
   padding: .6rem var(--reader-gap) max(.8rem, env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
 }
-.consultation-reader footer .composer-hint { font-size: .82rem; margin: 0 0 .45rem; }
+.consultation-reader footer .composer-hint { font-size: .82rem; margin: .45rem 0 0; }
 .consultation-reader .studio-action { font-size: 1rem; min-height: 2.8rem; padding: .55rem .35rem; }
 @media (min-height: 38rem) {
   .consultation-reader footer { position: sticky; bottom: 0; }
