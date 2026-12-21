@@ -109,6 +109,7 @@ def visible_between_keyboard(page, locator):
     page.wait_for_function(
         """selector => {
           const input = document.querySelector(selector);
+          if (!input) return false;
           const bounds = input.getBoundingClientRect();
           return bounds.top >= visualViewport.offsetTop + 2
             && bounds.bottom <= visualViewport.offsetTop + visualViewport.height - 2;
@@ -256,12 +257,22 @@ def check_comment_composition(page, field, selector, action_selector, *, paired=
 
 def check_comment_correction(page, final_line, draft):
     item = page.get_by_role("listitem").filter(has=page.get_by_text(final_line, exact=False))
-    item.get_by_role("link", name="このコメントを訂正する", exact=True).click()
+    item_id = item.get_attribute("id")
+    item = page.locator(f"#{item_id}")
+    edit = item.get_by_role("link", name="このコメントを訂正する", exact=True)
+    edit.click()
+    page.get_by_label("訂正後の本文", exact=True).fill("保存しない下書き")
+    page.get_by_role("link", name="保存せずに戻る", exact=True).click()
+    expect(item.locator(".consultation-body")).to_be_visible()
+    assert item.locator(".consultation-body").text_content() == draft
+    expect(page.locator("[data-record-comment-notice]")).to_have_count(0)
+    visible_between_keyboard(page, f"#{item_id} .record-entry-meta")
+    edit.click()
     correction = page.get_by_label("訂正後の本文", exact=True)
     expect(correction).to_have_value(draft)
     check_comment_composition(page, correction, "#correction_body", "form:has(#correction_body) input[type=submit]",
                               paired=False)
-    corrected = f"訂正したコメント {uuid4().hex[:8]}"
+    corrected = draft + "\nレモンは別添えでお願いします！"
     correction.fill(corrected)
     url = correction.evaluate("field => field.form.action")
     sent = []
@@ -269,9 +280,63 @@ def check_comment_correction(page, final_line, draft):
             and request.url == url else None)
     submit = page.get_by_role("button", name="訂正を保存する", exact=True)
     scroll_to_action(page, submit, keyboard_closes=True, align=False)
-    expect(page.get_by_role("status")).to_have_text("訂正を保存しました。")
-    expect(page.get_by_text(corrected, exact=True)).to_have_count(1)
+    expect(item.get_by_role("status")).to_have_text("訂正を保存しました。")
+    expect(page.locator("[data-record-comment-notice]")).to_have_count(1)
+    assert item.locator(".consultation-body").text_content() == corrected
+    visible_between_keyboard(page, f"#{item_id} .record-entry-meta")
+    item.get_by_role("link", name="訂正履歴を見る", exact=True).click()
+    expect(page.get_by_role("heading", name="訂正履歴", exact=True)).to_be_visible()
+    assert page.locator("section .consultation-body").all_text_contents() == [draft, corrected]
+    page.get_by_role("link", name="記録に戻る", exact=True).click()
+    visible_between_keyboard(page, f"#{item_id} .record-entry-meta")
+    expect(page.locator("[data-record-comment-notice]")).to_have_count(0)
+    page.wait_for_function("location.hash === ''")
+    page.reload()
+    page.go_back()
+    page.go_forward()
+    expect(item.locator(".consultation-body")).to_be_visible()
+    expect(page.locator("[data-record-comment-notice]")).to_have_count(0)
     assert len(sent) == 1, "One tap must save a comment correction only once"
+
+
+def check_comment_list_position(page, title):
+    card = page.locator(".record-card").filter(has=page.get_by_role("link", name=title, exact=True))
+    details = card.locator("details.record-addenda")
+    summary = details.locator("summary")
+    expect(card.get_by_role("heading", name=title, exact=True)).to_be_in_viewport()
+    for attempt in range(2):
+        if attempt:
+            page.reload()
+        # A long shared record can put the closed disclosure below its card heading.
+        # Scroll to the control before measuring, as someone reading that card would.
+        bounds = summary.bounding_box()
+        if bounds["y"] < 0 or bounds["y"] + bounds["height"] > page.viewport_size["height"]:
+            page.evaluate("amount => window.scrollBy({ top: amount, behavior: 'instant' })",
+                          bounds["y"] - page.viewport_size["height"] / 2)
+        expect(summary).to_be_in_viewport(ratio=0.95)
+        before = page.evaluate("window.scrollY")
+        summary.tap()
+        expect(details).to_have_attribute("open", "")
+        frame(page)
+        first = details.locator(".record-addendum-body").first
+        assert first.evaluate("""(body, before) => {
+          const summary = body.closest('details').querySelector('summary').getBoundingClientRect();
+          const first = body.getBoundingClientRect();
+          const top = visualViewport.offsetTop;
+          const bottom = top + visualViewport.height;
+          const moved = window.scrollY - before;
+          const end = Math.min(first.bottom, first.top + 32);
+          const couldReadBefore = summary.top + moved >= top && end + moved <= bottom;
+          return summary.top >= top && end <= bottom && (!couldReadBefore || Math.abs(moved) <= 1);
+        }""", before), "Expanding a list card moved the reading position unnecessarily"
+        before_close = page.evaluate("window.scrollY")
+        summary.tap()
+        expect(details).not_to_have_attribute("open", "")
+        frame(page)
+        assert page.evaluate("""before => {
+          const max = document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight;
+          return Math.abs(window.scrollY - Math.min(max, before)) <= 1;
+        }""", before_close), "Closing list comments changed the reading position"
 
 
 def check_addendum(page, title, comment=False):
@@ -366,6 +431,8 @@ def check_addendum(page, title, comment=False):
         page.evaluate("setKeyboardViewport()")
     page.get_by_role("link", name="チームの記録に戻る", exact=False).click()
     expect(page.get_by_role("searchbox", name="キーワード", exact=True)).to_be_visible()
+    if comment and page.viewport_size["width"] == 390:
+        check_comment_list_position(page, title)
 
 
 def check_search(page, simulated):

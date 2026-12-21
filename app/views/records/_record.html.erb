@@ -76,12 +76,13 @@
   <% if record.addenda.any? %>
     <% addenda_title = "#{record_addendum_label(record)}#{record.addenda.size}件" %>
     <details class="record-addenda">
-      <summary>
+      <%= tag.summary data: { action: ("click->record-comments#reveal" if record.direct_share?) } do %>
         <span class="record-addenda-show"><%= addenda_title %>を見る</span>
         <span class="record-addenda-hide"><%= addenda_title %>を閉じる</span>
-      </summary>
+      <% end %>
       <% displayed_addenda(record, record.addenda).each do |addendum| %>
-        <div class="record-addendum">
+        <%= tag.div class: ["record-addendum", ("record-comment-anchor" if record.direct_share?)],
+                    id: (dom_id(addendum, :comment) if record.direct_share?), tabindex: (-1 if record.direct_share?) do %>
           <p class="record-updated">
             <%= record_time addendum.published_at %>
             <%= addendum.author_signature %>
@@ -90,7 +91,7 @@
           <% if record.completed? %>
             <%= render "records/helpful_reaction", record: record, entry: addendum, from_list: true %>
           <% end %>
-        </div>
+        <% end %>
       <% end %>
     </details>
   <% end %>

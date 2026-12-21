@@ -593,3 +593,17 @@
   .record-supplements summary { font-size: .8125rem; gap: .2rem .35rem; }
   .supplements-speakers { font-size: .75rem; }
 }
+.record-comment-anchor { scroll-margin-block-start: 16px; }
+.record-comment-notice { color: #285c45; }
+.record-comment-anchor[data-comment-arrived] {
+  animation: record-comment-arrival 1.4s ease-out;
+}
+
+@keyframes record-comment-arrival {
+  from { background-color: #e6f1e7; }
+  to { background-color: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record-comment-anchor[data-comment-arrived] { animation: none; }
+}

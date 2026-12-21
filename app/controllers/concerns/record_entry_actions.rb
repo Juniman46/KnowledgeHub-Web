@@ -29,7 +29,17 @@ module RecordEntryActions
       load_detail
       render :show, status: :unprocessable_content
     else
-      redirect_to team_record_path(@team, @record, record_list_options), status: :see_other, notice: yield
+      redirect_after_entry(result, yield)
+    end
+  end
+
+  def redirect_after_entry(entry, notice)
+    if entry.shared_comment?
+      flash[:comment_notice] = [ entry.id, notice ]
+      options = record_list_options.merge(anchor: view_context.dom_id(entry, :comment))
+      redirect_to team_record_path(@team, @record, options), status: :see_other
+    else
+      redirect_to team_record_path(@team, @record, record_list_options), status: :see_other, notice: notice
     end
   end
 

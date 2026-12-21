@@ -156,19 +156,22 @@ RSpec.describe "記録操作時のログ保護", type: :request do
     Nokogiri::HTML(response.body).at_css("input[name='confirmation']")["value"]
   end
 
-  def follow_record_redirect(record)
+  def follow_record_redirect(record, **options)
     expect(response).to have_http_status(:see_other)
-    expect(response).to redirect_to(team_record_path(team, record))
+    expect(response).to redirect_to(team_record_path(team, record, options))
     follow_redirect!
     expect(response).to have_http_status(:ok)
   end
 
   def submit_addendum(record, kind)
     body = "#{synthetic_input}#{kind}"
+    key = SecureRandom.uuid
     post team_record_addenda_path(team, record),
-         params: { addendum: { body: body, submission_key: SecureRandom.uuid } }
-    expect(record.addenda.last.latest_version.body == body).to be(true)
-    follow_record_redirect(record)
+         params: { addendum: { body: body, submission_key: key } }
+    entry = record.addenda.find_by!(submission_key: key)
+    expect(entry.latest_version.body == body).to be(true)
+    options = record.direct_share? ? { anchor: "comment_record_entry_#{entry.id}" } : {}
+    follow_record_redirect(record, **options)
     expect_safe_logs!("record_id")
   end
 

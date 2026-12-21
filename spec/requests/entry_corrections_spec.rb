@@ -46,6 +46,29 @@ RSpec.describe "投稿の訂正と履歴", type: :request do
     expect(html.at_css("section h2").text).to eq("投稿時の本文")
   end
 
+  it "共有コメントの訂正と履歴から、絞り込みを保持して同じコメントへ戻る" do
+    record.update!(origin: "direct_share")
+    publish("outcome", "練習会のお知らせ")
+    comment = publish("addendum", "一行目\n二行目")
+    anchor = "comment_record_entry_#{comment.id}"
+    back = team_record_path(team, record, options.merge(anchor: anchor))
+
+    get edit_team_record_entry_correction_path(team, record, comment, options)
+    expect(html.at_css(".records-back")).to have_attributes(text: "保存せずに戻る")
+    expect(html.at_css(".records-back")["href"]).to eq(back)
+    correct(comment, "一行目\n二行目\n三行目")
+    expect(response).to have_http_status(:see_other)
+    expect(response).to redirect_to(back)
+    follow_redirect!
+    expect(html.at_css("##{anchor} [data-record-comment-notice]").text).to eq("訂正を保存しました。")
+    expect(html.at_css("##{anchor} .consultation-body").text).to eq("一行目\n二行目\n三行目")
+    get detail
+    expect(html.at_css("[data-record-comment-notice]")).to be_nil
+    get path(comment)
+    expect(html.at_css(".records-back")["href"]).to eq(back)
+    expect(html.at_css("[data-record-comment-notice]")).to be_nil
+  end
+
   it "完結前の未公開版を公開せず、本人が確定した版・署名と訂正後の版を読み分けられる" do
     record.update!(status: "open")
     entry = publish("outcome", "共有前の下書き")
