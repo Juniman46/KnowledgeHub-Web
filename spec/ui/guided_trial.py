@@ -40,12 +40,19 @@ def check_result_search_navigation(page, keyword):
     expected_context = parse_qs(urlsplit(page.url).query)
     assert "find_record" in expected_context and "q" not in expected_context
 
+    page.evaluate("""() => {
+      document.documentElement.dataset.waitingForTrialSearch = "true";
+      document.addEventListener("turbo:load", () => {
+        delete document.documentElement.dataset.waitingForTrialSearch;
+      }, { once: true });
+    }""")
     with page.expect_response(
         lambda response: response.request.method == "POST" and urlsplit(response.url).path.endswith("/search_result")
     ) as result:
         page.get_by_role("button", name="検索", exact=True).click()
     assert result.value.status == 303
     assert parse_qs(urlsplit(result.value.headers["location"]).query) == expected_context
+    page.wait_for_function("!document.documentElement.hasAttribute('data-waiting-for-trial-search')")
 
     page.get_by_role("link", name="表題順", exact=True).click()
     expect(page.get_by_role("link", name="表題順", exact=True)).to_have_attribute("aria-current", "true")
