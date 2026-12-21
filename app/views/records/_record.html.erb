@@ -1,16 +1,26 @@
 <% detail_path = team_record_path(@team, record, record_list_options) %>
 <% posted_at = record.original_entry&.published_at unless record.completed? %>
 <% just_posted = posted_at && posted_at.beginning_of_minute == record.updated_at.beginning_of_minute %>
-<li class="record-card" id="<%= dom_id(record) %>" tabindex="-1">
+<% illustration = TrialSamples.illustration(record) if record.trial_sample_id %>
+<% ring_outcome = trial_ring_card_outcome(record) %>
+<% your_practice = own_completed_trial_practice?(record) %>
+<% found = @trial_search_hit && record == @trial_search_record %>
+<% title_keyword = record_search_keyword if found %>
+<li class="record-card <%= "guided-trial-found-card" if found %>" id="<%= dom_id(record) %>" tabindex="-1">
   <div class="record-card-meta">
     <%= render "records/record_tags", record: record %>
     <span class="record-updated">
       <%= just_posted ? "投稿" : "更新" %> <%= record_time(just_posted ? posted_at : record.updated_at) %>
     </span>
   </div>
-  <h2><%= link_to safe_join([record.title, studio_icon(:chevron_right)]), detail_path %></h2>
+  <h2><%= link_to safe_join([tag.span(record_display_title(record, keyword: title_keyword)), studio_icon(:chevron_right)]),
+                  detail_path, aria: { label: (record.title if record.trial_sample_id == "plant") } %></h2>
   <div class="record-overview">
-    <% if (photo = record.photo) %>
+    <% if illustration %>
+      <%= link_to detail_path, class: "record-photo-link", aria: { label: "写真から「#{record.title}」を開く" } do %>
+        <%= image_tag illustration.fetch(:file), alt: illustration.fetch(:alt), class: "record-photo record-photo-thumbnail", loading: "lazy" %>
+      <% end %>
+    <% elsif (photo = record.photo) %>
       <%= link_to detail_path, class: "record-photo-link", aria: { label: "写真から「#{record.title}」を開く" } do %>
         <%= image_tag thumbnail_team_record_photo_path(@team, record, photo), alt: "相談写真のサムネイル",
                       class: "record-photo record-photo-thumbnail", loading: "lazy" %>
@@ -20,13 +30,18 @@
       <div>
         <% if record.completed? %>
           <span class="record-result-label"><%= record_body_label(record) %></span>
-          <%= render "records/list_result", result: @list_summaries[record.outcome_entry], body: summary %>
+          <% if ring_outcome %>
+            <%= render "records/list_result", result: nil, body: TrialSamples.ring_example.values_at(:visible_condition, :short_result).join %>
+          <% else %>
+            <%= render "records/list_result", result: @list_summaries[record.outcome_entry], body: summary %>
+          <% end %>
         <% else %>
           <p class="record-summary record-summary-clamped"><%= summary %></p>
         <% end %>
       </div>
     <% end %>
   </div>
+  <%= render "records/trial_ring_example", outcome: ring_outcome if ring_outcome %>
   <div class="record-footer">
     <% if record.completed? %>
       <div>
@@ -36,13 +51,17 @@
             · <%= outcome.author_signature %>
           </p>
         <% end %>
-        <%= render "records/helpful_total", record: record %>
+        <%= render "records/helpful_total", record: record unless your_practice %>
       </div>
-      <% if outcome %>
+      <% if outcome && !your_practice %>
         <%= render "records/helpful_reaction", record: record, entry: outcome, from_list: true %>
       <% end %>
     <% else %>
-      <p class="record-pending">結果の記録待ち</p>
+      <% if @team.trial? %>
+        <p class="record-entry-meta"><%= record.trial_sample_id == "elephant" ? "あなた" : record.original_entry&.author_signature %></p>
+      <% else %>
+        <p class="record-pending">結果の記録待ち</p>
+      <% end %>
       <% if posted_at && !just_posted %>
         <p class="record-posted">投稿 <%= record_time posted_at %></p>
       <% end %>

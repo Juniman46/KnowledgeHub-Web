@@ -1,13 +1,23 @@
 <% count, reacted = @helpful.for_entry(entry) %>
 <% from_list = local_assigns[:from_list] %>
 <% reaction = record_reaction_label(record) %>
+<% context = if entry.kind == "addendum"
+               "この#{record_addendum_label(record)}"
+             elsif record.direct_share?
+               "この投稿"
+             else
+               "対応結果"
+             end %>
 <% label = reacted ? "#{reaction}を取り消す" : reaction %>
 <% options = from_list ? record_list_options.merge(from: "list") : record_list_options %>
+<% options = { from: "trial_epilogue" } if local_assigns[:epilogue] %>
 <div class="record-helpful" id="<%= dom_id(entry, :helpful) %>">
   <%= button_to from_list && reacted ? "取り消す" : label,
                 team_record_entry_helpful_reaction_path(@team, record, entry, options),
                 id: dom_id(entry, :helpful_button),
                 method: reacted ? :delete : :post, class: ("record-reacted" if reacted),
                 aria: { label: label, describedby: dom_id(entry, :helpful_count) } %>
-  <span class="record-helpful-count" id="<%= dom_id(entry, :helpful_count) %>"><%= count %>件</span>
+  <span class="record-helpful-count" id="<%= dom_id(entry, :helpful_count) %>">
+    <%= context %>への<%= reaction %> <span class="record-helpful-number"><%= count %>件</span>
+  </span>
 </div>

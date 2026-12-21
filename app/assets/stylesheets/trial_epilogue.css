@@ -1,0 +1,95 @@
+.trial-epilogue-link { flex-wrap: wrap; gap: .4rem .85rem; }
+.trial-epilogue-link small {
+  display: block;
+  margin-top: .2rem;
+  font-size: .86rem;
+  font-weight: 500;
+}
+.trial-epilogue-thumb { position: relative; flex: none; }
+.trial-epilogue-thumb img { display: block; border-radius: .55rem; object-fit: cover; }
+.trial-epilogue-thumb span { position: absolute; bottom: -.4rem; right: -.55rem; }
+
+.trial-epilogue {
+  position: relative;
+  padding-block-start: 1.55rem;
+  font-family: "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+}
+.trial-epilogue .trial-narration-skip { inset-block-start: -1.35rem; }
+.trial-epilogue h1 {
+  margin: 0 0 .85rem;
+  text-align: center;
+  color: var(--pine);
+  font-size: clamp(1.1rem, 5vw, 1.4rem);
+  line-height: 1.55;
+}
+.trial-epilogue h1 > span { display: inline-block; max-width: 100%; }
+.trial-epilogue-post, .trial-epilogue-close {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: white;
+}
+.trial-epilogue p { margin: 0; white-space: pre-wrap; }
+.trial-epilogue-post h2 { font-size: 1.12rem; margin-block: .35rem .55rem; line-height: 1.5; }
+.trial-epilogue-post time { color: var(--muted); font-size: .85rem; margin-inline-start: auto; white-space: normal; }
+.trial-epilogue-body { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; }
+.trial-epilogue-body img { width: min(36%, 7.5rem); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: .6rem; }
+.trial-epilogue-body p { flex: 1 1 9rem; min-width: 0; }
+.trial-epilogue-comment { border-top: 1px solid var(--line); padding-top: .4rem; margin-top: .5rem; }
+.trial-epilogue-comment header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem; }
+.trial-epilogue-comment header .record-helpful { margin: 0; }
+.trial-epilogue-comment strong { color: var(--pine); }
+.trial-epilogue .record-helpful { margin-top: .45rem; }
+.trial-epilogue .record-helpful button { padding-inline: .8rem; border-radius: 2rem; }
+.trial-epilogue .record-helpful button.record-reacted { background: var(--green); color: white; }
+.trial-epilogue .trial-epilogue-invite {
+  margin-block: 1.2rem .65rem;
+  text-align: center;
+  font-weight: 700;
+  color: var(--pine);
+}
+.trial-epilogue-close {
+  margin-top: 1rem;
+  background: #eef5e7;
+  color: var(--pine);
+  text-align: center;
+}
+.trial-epilogue-close p { font-size: 1.15rem; line-height: 1.65; margin-bottom: 1rem; }
+.trial-epilogue-exits { display: grid; gap: .4rem; text-align: center; margin-top: .8rem; }
+.trial-epilogue-exits > a:not(.studio-action) { padding: .65rem 0; min-height: 44px; }
+.trial-epilogue-exits > .studio-action { background: transparent; color: var(--pine); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .guided-trial-ending[data-trial-narration-state="playing"] [data-trial-line="leaf"] {
+    animation: trial-leaf-arrival .90s 9.85s ease-out both;
+  }
+  [data-trial-line="teaser"] { --trial-line-delay: 10.45s; }
+  .trial-epilogue [data-trial-line="scene-end"] { --trial-line-delay: .57s; }
+  .trial-epilogue [data-trial-marker="scene"] { --trial-marker-delay: .94s; }
+  .trial-epilogue[data-trial-narration-state="waiting"] .trial-epilogue-comment { visibility: hidden; }
+  .trial-epilogue[data-trial-narration-state="playing"] .trial-epilogue-comment[data-trial-line] {
+    animation-name: trial-epilogue-comment;
+  }
+  .trial-epilogue [data-trial-line="reply"] { --trial-line-delay: 1.50s; }
+  .trial-epilogue [data-trial-marker="plant"] { --trial-marker-delay: 2.8s; }
+  .trial-epilogue [data-trial-line="invitation"] { --trial-line-delay: 3.9s; }
+  .trial-epilogue[data-scene="party"] [data-trial-line="reply"] { --trial-line-delay: 1.9s; }
+  .trial-epilogue [data-trial-line="response"] { --trial-line-delay: 4.04s; }
+  .trial-epilogue [data-trial-marker="party"] { --trial-marker-delay: 4.90s; }
+  .trial-epilogue [data-trial-line="book"] { --trial-line-delay: 5.81s; }
+  .trial-epilogue [data-trial-line="now"] { --trial-line-delay: 6.36s; }
+  .trial-epilogue [data-trial-line="question"] { --trial-line-delay: 7.05s; }
+  .trial-epilogue .record-helpful button.record-reacted { animation: trial-like .32s ease-out; }
+}
+@keyframes trial-epilogue-comment {
+  from { visibility: hidden; opacity: 0; transform: translateY(5px); }
+  to { visibility: visible; opacity: 1; transform: none; }
+}
+@keyframes trial-leaf-arrival {
+  from { opacity: 0; transform: translate(12px, 6px) rotate(7deg); }
+  65% { opacity: 1; transform: rotate(-3deg); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes trial-like {
+  45% { transform: scale(1.06); }
+}

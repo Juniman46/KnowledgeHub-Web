@@ -4,6 +4,7 @@ class DirectSharesController < RecordPostsController
   FORM_CLASS = DirectShareForm
 
   around_action { |_controller, action| I18n.with_locale(:ja, &action) }
+  before_action :require_polishable_team, only: %i[polish resolve]
   before_action :load_form, only: %i[confirm polish resolve]
   before_action :load_proposal, only: %i[confirm polish resolve]
   helper_method :proposal_current?, :proposal_token

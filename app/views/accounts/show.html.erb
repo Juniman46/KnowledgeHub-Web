@@ -1,12 +1,20 @@
 <% pending = @received_invitations.any? %>
-<% waiting = @teams.empty? && !pending %>
-<% heading = pending ? "招待が届きました" : (@teams.empty? ? "チームへの参加待ち" : "アカウント") %>
+<% waiting = @teams.empty? && !pending && !@choosing_team %>
+<% heading = if pending
+               "招待が届きました"
+             elsif @choosing_team
+               "ナレハブへようこそ！"
+             elsif waiting
+               "チームへの参加待ち"
+             else
+               "アカウント"
+             end %>
 <% content_for :title, "#{heading}｜ナレハブ" %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 <%# Turbo visits reuse the previous document, including its referrer policy. %>
 <% content_for :head, tag.meta(name: "referrer", content: response.headers["Referrer-Policy"]) %>
 
-<main class="signup-page invitation-page personal-invites"
+<main class="signup-page invitation-page personal-invites <%= "first-team" if @choosing_team %>"
       data-controller="invitation-refresh invitation-recipient"
       data-invitation-refresh-url-value="<%= @qr_code ? state_account_path(qr: 1) : state_account_path %>"
       data-invitation-refresh-state-value="<%= @invitation_state %>"
@@ -48,8 +56,11 @@
     <%= render "shared/trial_studio", origin: :account %>
   <% end %>
 
-  <% if waiting %>
+  <% if @choosing_team %>
+    <%= render "team_choices" %>
+  <% elsif waiting %>
     <%= render "invitation_code" %>
+    <p><%= link_to "選択画面に戻る", account_path %></p>
   <% else %>
     <details class="invite-more" <%= "open" if @qr_code || params[:code] == "1" %>>
       <summary>別のチームに参加する</summary>
@@ -58,11 +69,14 @@
     </details>
   <% end %>
 
-  <% if @teams.empty? %>
+  <% if @teams.empty? && !@choosing_team %>
     <details class="invite-more">
       <summary>招待リンクを受け取った方へ</summary>
       <p>代表者から届いた招待リンクを、このブラウザで開いてください。招待用IDを送る必要はありません。</p>
     </details>
+  <% end %>
+  <% if !@choosing_team && @user.trial_team %>
+    <%= button_to "体験チームを再開する", personal_trial_path, params: { user_id: @user.id }, class: "studio-action studio-action--outline" %>
   <% end %>
   <%= button_to "ログアウト", session_path, method: :delete, class: "invite-quiet" %>
 </main>

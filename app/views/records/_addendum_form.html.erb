@@ -3,7 +3,9 @@
   <%= form_with model: form, scope: :addendum, url: team_record_addenda_path(record.team_id, record, record_list_options) do |f| %>
     <%= f.hidden_field :submission_key, value: form.key_for_form %>
     <%= f.label :body, "#{record_addendum_label(record)}の本文" %>
-    <% if record.direct_share? %>
+    <% if @team.trial? %>
+      <p id="addendum-hint">保存した<%= record_addendum_label(record) %>は、体験チームであなただけに表示されます。</p>
+    <% elsif record.direct_share? %>
       <p id="addendum-hint">投稿すると、あなたの名前と日付がコメントと一緒にチームのメンバーに表示されます。</p>
     <% else %>
       <p id="addendum-hint">保存すると、元の対応結果の下にあなたの名前と日付を添えてチームに共有されます。</p>

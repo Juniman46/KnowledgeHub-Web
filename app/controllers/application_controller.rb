@@ -22,8 +22,15 @@ class ApplicationController < ActionController::Base
   def current_user
     return unless session[:login_session_id]
 
-    @current_user ||= User.joins(:login_sessions).where.not(email_verified_at: nil)
+    @current_user ||= User.human.joins(:login_sessions).where.not(email_verified_at: nil)
                           .find_by(login_sessions: { id: session[:login_session_id] })
+  end
+
+  def prioritize_pending_team_invitation
+    invitation_id = session[:pending_team_invitation_id]
+    return unless invitation_id && TeamInvitation.available.exists?(id: invitation_id)
+
+    redirect_to invitation_path, status: :see_other
   end
 
   def require_login

@@ -1,0 +1,224 @@
+"""Check the opt-in trial player with and without real media playback."""
+
+from urllib.parse import urljoin, urlsplit
+
+from playwright.sync_api import expect
+
+from personal_invitations import ORIGIN
+
+
+PLAYER = "dialog.trial-video-dialog"
+VIDEO = '[data-trial-video-target="video"]'
+PLANT = 'main.trial-epilogue[data-scene="plant"]'
+MEDIA_PATH = "/trial_epilogue_video"
+
+
+def is_video_request(request):
+    return urlsplit(request.url).path.endswith(MEDIA_PATH)
+
+
+def video_requests(page):
+    requests = []
+    page.on("request", lambda request: requests.append(request) if is_video_request(request) else None)
+    return requests
+
+
+def continuation(page):
+    return page.get_by_role("link", name="もう少し体験する", exact=True)
+
+
+def open_player(page, *, touch=False, via_keyboard=False):
+    link = continuation(page)
+    if via_keyboard:
+        link.press("Enter")
+    elif touch:
+        link.tap()
+    else:
+        link.click()
+    player = page.locator(PLAYER)
+    expect(player).to_be_visible()
+    assert player.evaluate("dialog => dialog.matches(':modal') && dialog.contains(document.activeElement)")
+    return player
+
+
+def check_video_skip(browser, url, authenticated):
+    with browser.new_context(storage_state=authenticated, reduced_motion="reduce") as context:
+        # Keep play pending so this overlap check does not depend on codecs or network timing.
+        context.add_init_script("HTMLMediaElement.prototype.play = () => new Promise(() => {})")
+        page = context.new_page()
+        pending = []
+        page.route(f"**{MEDIA_PATH}", lambda route: pending.append(route))
+        page.goto(url)
+        plant_url = urljoin(page.url, continuation(page).get_attribute("href"))
+        navigation_requests = []
+        page.on("request", lambda request: navigation_requests.append(request) if request.url == plant_url else None)
+        page.evaluate("""plantUrl => {
+            document.addEventListener("turbo:before-visit", event => {
+                if (String(event.detail.url) !== plantUrl) return;
+                const key = "test-trial-video-plant-visits";
+                const previous = Number(sessionStorage.getItem(key));
+                sessionStorage.setItem(key, String(previous + 1));
+            });
+        }""", plant_url)
+        player = open_player(page, via_keyboard=True)
+        expect(page).to_have_url(url)
+        expect(page.locator(PLANT)).to_have_count(0)
+        player.get_by_role("button", name="スキップ", exact=True).evaluate("""button => {
+            const video = button.closest("dialog").querySelector("video");
+            Object.defineProperty(video, "ended", { value: true });
+            button.click();
+            video.dispatchEvent(new Event("ended"));
+            button.click();
+        }""")
+        expect(page).to_have_url(plant_url)
+        expect(page.locator(PLANT)).to_be_visible()
+        assert len(navigation_requests) == 1
+        assert page.evaluate('sessionStorage.getItem("test-trial-video-plant-visits")') == "1"
+
+
+def check_video_failure(browser, url, authenticated):
+    for failure in ("network", "autoplay-policy"):
+        with browser.new_context(viewport={"width": 320, "height": 568}, is_mobile=True, has_touch=True,
+                                 storage_state=authenticated, service_workers="block") as context:
+            if failure == "autoplay-policy":
+                context.add_init_script("""
+                    window.testTrialVideoPlayAttempts = 0;
+                    HTMLMediaElement.prototype.play = () => {
+                        if (++window.testTrialVideoPlayAttempts === 1) {
+                            return Promise.reject(new DOMException("Blocked by browser policy", "NotAllowedError"));
+                        }
+                        return new Promise(() => {});
+                    };
+                """)
+            page = context.new_page()
+            if failure == "network":
+                page.route(f"**{MEDIA_PATH}", lambda route: route.abort())
+            else:
+                # Keep this separate from the network failure so the first error is play() rejection.
+                page.route(f"**{MEDIA_PATH}", lambda route: None)
+            page.goto(url)
+            plant_url = urljoin(page.url, continuation(page).get_attribute("href"))
+            player = open_player(page)
+            retry = player.get_by_role("button", name="動画を再生", exact=True)
+            expect(retry).to_be_visible()
+            expect(page).to_have_url(url)
+            if failure == "autoplay-policy":
+                retry.click()
+                assert page.evaluate("window.testTrialVideoPlayAttempts") == 2
+                expect(page).to_have_url(url)
+                player.get_by_role("button", name="スキップ", exact=True).click()
+            else:
+                player.get_by_role("link", name="投稿を見る", exact=True).click()
+            expect(page).to_have_url(plant_url)
+            expect(page.locator(PLANT)).to_be_visible()
+
+
+def check_player_layout(page, player):
+    video = player.locator(VIDEO)
+    assert video.evaluate("video => getComputedStyle(video).objectFit") in ("contain", "scale-down")
+    for width, height in ((320, 568), (390, 844), (430, 740), (844, 390), (1280, 800)):
+        page.set_viewport_size({"width": width, "height": height})
+        expect(player).to_be_in_viewport(ratio=0.95)
+        expect(video).to_be_in_viewport(ratio=0.95)
+        assert player.evaluate("dialog => dialog.scrollWidth <= dialog.clientWidth + 1"), (width, height)
+        for label in ("閉じる", "音を出す", "再開", "スキップ"):
+            button = player.get_by_role("button", name=label, exact=True)
+            expect(button).to_be_in_viewport(ratio=0.95)
+            box = button.bounding_box()
+            assert box["width"] >= 44 and box["height"] >= 44, (width, height, label, box)
+
+    page.set_viewport_size({"width": 320, "height": 568})
+    page.evaluate("document.documentElement.style.fontSize = '200%'")
+    assert player.evaluate("dialog => dialog.scrollWidth <= dialog.clientWidth + 1")
+    for label in ("閉じる", "音を出す", "再開", "スキップ"):
+        button = player.get_by_role("button", name=label, exact=True)
+        button.scroll_into_view_if_needed()
+        expect(button).to_be_in_viewport(ratio=0.95)
+    page.evaluate("document.documentElement.style.fontSize = ''")
+    page.set_viewport_size({"width": 390, "height": 844})
+
+
+def check_video_playback(browser, saved_url, results_url, authenticated):
+    with browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
+                             storage_state=authenticated, service_workers="block") as context:
+        page = context.new_page()
+        media_requests = video_requests(page)
+        page.goto(saved_url)
+        page.goto(results_url)
+        assert media_requests == []
+        with page.expect_response(lambda response: is_video_request(response.request)) as received:
+            player = open_player(page, touch=True)
+        response = received.value
+        assert response.url.startswith(f"{ORIGIN}/")
+        assert response.status == 206, response.status
+        assert response.headers["content-type"] == "video/mp4"
+        assert response.headers["content-range"].endswith("/6824324")
+        video = player.locator(VIDEO)
+        page.wait_for_function("""selector => {
+            const video = document.querySelector(selector);
+            return !video.paused && video.currentTime > 0.15;
+        }""", arg=VIDEO)
+        media = video.evaluate("""video => ({
+            inline: video.playsInline, muted: video.muted, width: video.videoWidth,
+            height: video.videoHeight, duration: video.duration
+        })""")
+        assert media["inline"] and media["muted"], media
+        assert (media["width"], media["height"]) == (1080, 1920), media
+        assert 29.9 <= media["duration"] <= 30.1, media
+        expect(page).to_have_url(results_url)
+        player.get_by_role("button", name="音を出す", exact=True).tap()
+        assert video.evaluate("video => !video.muted")
+        player.get_by_role("button", name="消音", exact=True).tap()
+        assert video.evaluate("video => video.muted")
+        player.get_by_role("button", name="一時停止", exact=True).tap()
+        assert video.evaluate("video => video.paused")
+        check_player_layout(page, player)
+        paused_at = video.evaluate("video => video.currentTime")
+        player.get_by_role("button", name="再開", exact=True).tap()
+        page.wait_for_function("""([selector, before]) => {
+            const video = document.querySelector(selector);
+            return !video.paused && video.currentTime > before + 0.1;
+        }""", arg=[VIDEO, paused_at])
+        page.keyboard.press("Escape")
+        expect(player).not_to_be_visible()
+        expect(continuation(page)).to_be_focused()
+        assert video.evaluate("video => video.paused && !video.getAttribute('src')")
+        video.evaluate('video => video.dispatchEvent(new Event("ended"))')
+        expect(page).to_have_url(results_url)
+
+        open_player(page, touch=True)
+        record_departure = """selector => {
+            const video = document.querySelector(selector);
+            addEventListener("pagehide", () => {
+                sessionStorage.setItem("test-trial-video-paused-on-leaving", String(video.paused));
+            }, { once: true });
+        }"""
+        page.wait_for_function("selector => !document.querySelector(selector).paused", arg=VIDEO)
+        page.evaluate(record_departure, VIDEO)
+        page.go_back()
+        expect(page).to_have_url(saved_url)
+        assert page.evaluate('sessionStorage.getItem("test-trial-video-paused-on-leaving")') == "true"
+        media_count = len(media_requests)
+        page.go_forward()
+        expect(page).to_have_url(results_url)
+        expect(player).not_to_be_visible()
+        assert len(media_requests) == media_count
+
+        plant_url = urljoin(page.url, continuation(page).get_attribute("href"))
+        open_player(page, touch=True)
+        page.wait_for_function("selector => document.querySelector(selector).currentTime > 0.15", arg=VIDEO)
+        # Seek close to the end, then let the actual media pipeline emit its native ended event.
+        video.evaluate("""video => {
+            video.addEventListener("ended", event => {
+                if (event.isTrusted) sessionStorage.setItem("test-trial-video-ended-natively", "yes");
+            }, { capture: true, once: true });
+            video.currentTime = video.duration - 0.4;
+        }""")
+        expect(page).to_have_url(plant_url)
+        assert page.evaluate('sessionStorage.getItem("test-trial-video-ended-natively")') == "yes"
+        plant = page.locator(PLANT)
+        expect(plant).to_be_visible()
+        photo = plant.get_by_role("img", name="スタジオの入り口に飾った、白い鉢のモンステラ")
+        photo.evaluate("img => img.decode()")
+        expect(plant.locator(".trial-epilogue-body p")).to_contain_text("今日も二人のお客様から")
+        expect(plant).to_contain_text("毎朝、葉っぱ拭いてる")

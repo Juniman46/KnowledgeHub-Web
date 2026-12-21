@@ -46,7 +46,16 @@ module ConsultationCompletion
     proposal&.capture!(entry)
     self.additional_categories = selection.categories
     update!(status: "completed")
+    mark_trial_completed(membership, entry.published_at)
     :completed
+  end
+
+  def mark_trial_completed(membership, published_at)
+    team = membership.team
+    return unless team.trial_owner_id == membership.user_id && !team.trial_completed_at?
+
+    Team.where(id: team_id, trial_owner_id: membership.user_id, trial_completed_at: nil)
+        .update_all(trial_completed_at: published_at)
   end
 
   def confirmed_outcome(membership, body)

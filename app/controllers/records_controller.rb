@@ -1,10 +1,16 @@
 class RecordsController < TeamAccessController
+  include TrialConsultationFlow
+  include TrialEpilogue
+
   before_action :require_welcome_seen
+  helper_method :record_search_keyword, :trial_search_version
 
   def index
     @category_id = record_list_options[:category_id]
     @records = order_records(list_records)
-    @team_has_records = @records.present? || (filtered_list? && @team.records.exists?)
+    @trial_search_hit = tutorial_result_in_list?(@records, trial_search_record) if trial_search_keyword
+    remember_trial_practice_discovery(trial_search_record) if @trial_search_hit
+    @team_has_records = team_has_records?
     @list_summaries = RecordListSummary.for_records(@records)
     @helpful = HelpfulReactionSummary.new(@records.map(&:id), @membership)
   end
@@ -14,6 +20,15 @@ class RecordsController < TeamAccessController
     return head :not_found unless @record
 
     load_detail
+    render :trial_epilogue if trial_epilogue?
+  end
+
+  def search_result
+    search_options = submitted_trial_search_options
+    return head :not_found unless search_options
+
+    options = record_list_options.except(:find_record, :q, :trial_result).merge(search_options)
+    redirect_to team_records_path(@team, options), status: :see_other
   end
 
   def create_reply
@@ -43,6 +58,7 @@ class RecordsController < TeamAccessController
 
   def load_detail
     load_replies if @record.consultation?
+    @reply_review = OutcomeReplyReview.issue(@record, @membership, @replies) if trial_unanswered_consultation?
     return unless @record.completed?
 
     @addenda = @record.addenda.preload(:latest_version, :author_membership).load
@@ -62,20 +78,45 @@ class RecordsController < TeamAccessController
     fields.is_a?(ActionController::Parameters) ? fields.permit(:body, :submission_key) : {}
   end
 
-  def filtered_list?
-    @category_id.present? || record_list_options[:q].present?
+  def team_has_records?
+    return true if @records.present?
+
+    filtered = @category_id.present? || record_search_keyword.present? || record_list_options[:kind].present?
+    filtered && @team.records.exists?
   end
 
   def list_records
-    records = @team.records.matching_keyword(record_list_options[:q]).includes(
+    records = @team.records.matching_keyword(record_search_keyword).includes(
       :primary_category, :additional_categories, :photo,
-      original_entry: :latest_version,
+      original_entry: %i[latest_version author_membership],
       outcome_entry: %i[latest_version author_membership],
       addenda: %i[latest_version author_membership]
     )
-    return records unless @category_id
+    records = records.where(id: RecordCategory.where(category_id: @category_id).select(:record_id)) if @category_id
+    filter_record_kind(records)
+  end
 
-    records.where(id: RecordCategory.where(category_id: @category_id).select(:record_id))
+  def filter_record_kind(records)
+    case record_list_options[:kind]
+    when "open" then records.where(origin: "consultation", status: "open")
+    when "completed" then records.where(origin: "consultation", status: "completed")
+    when "shared" then records.where(origin: "direct_share", status: "completed")
+    else records
+    end
+  end
+
+  def trial_search_keyword
+    return @trial_search_keyword if defined?(@trial_search_keyword)
+
+    @trial_search_keyword = trial_keyword_for(trial_search_record, trial_search_version&.body)
+  end
+
+  def trial_search_version
+    @trial_search_version ||= trial_written_outcome(trial_search_record)&.latest_version
+  end
+
+  def record_search_keyword
+    search_keyword || trial_search_keyword
   end
 
   def order_records(records)

@@ -1,4 +1,4 @@
-<span class="record-status <%= "record-status-completed" if record.completed? %>">
+<span class="record-status <%= "record-status-completed" if record.completed? %> <%= "guided-trial-shared" if @team.trial? && record.direct_share? %>">
   <%= record_status_label(record) %>
 </span>
 <% if record.primary_category&.visible_to?(record.team_id) %>
@@ -9,5 +9,5 @@
   <span class="record-category record-category-extra"><%= category.name %></span>
 <% end %>
 <% if record.studio_sample? %>
-  <span class="record-category-extra">サンプル</span>
+  <span class="record-category-extra"><%= own_completed_trial_practice?(record) ? "あなたの体験記録" : "サンプル" %></span>
 <% end %>

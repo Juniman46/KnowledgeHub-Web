@@ -157,6 +157,8 @@ def check_account_forms(page):
     page.get_by_label("メールアドレス", exact=True).fill(email)
     check_toggle(page, "パスワード", new_password, "current-password")
     page.get_by_role("button", name="ログイン", exact=True).click()
+    expect(page.get_by_role("heading", name="ナレハブへようこそ！")).to_be_visible()
+    page.get_by_role("link", name="既存のチームに参加する").click()
     expect(page.get_by_role("heading", name="チームへの参加待ち")).to_be_visible()
 
 

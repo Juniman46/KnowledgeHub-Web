@@ -1,3 +1,6 @@
+<% if trial_practice? || trial_unanswered_consultation? %>
+  <%= render "trial_completion" %>
+<% else %>
 <% reviewing = @proposal && !@conflict %>
 <% title = reviewing ? (@proposal.originals? ? "選んだ原文の確認" : "掲載案の確認") : "対応結果を記録する" %>
 <% content_for :title, "#{title}｜ナレハブ" %>
@@ -76,3 +79,4 @@
     <%= studio_icon(:arrow_left) %>相談に戻る
   <% end %>
 </main>
+<% end %>

@@ -5,8 +5,7 @@ class TextPolisher
     private_constant :DEFAULT_INPUT_CHARACTERS, :MAX_TEAM_ID
 
     def self.api_key_for(membership)
-      return unless ENV["TEXT_POLISHER_OPENAI_ENABLED"] == "1" && max_input_characters
-      return unless Rails.env.development? || production_allowed?(membership)
+      return unless transport_allowed?(membership)
 
       key = ENV["OPENAI_API_KEY"].to_s.strip
       key if key.match?(/\A[!-~]+\z/)
@@ -24,6 +23,11 @@ class TextPolisher
         allowed_team_ids.include?(membership.team_id) && DailyQuota.configured?
     end
 
+    def self.transport_allowed?(membership)
+      ENV["TEXT_POLISHER_OPENAI_ENABLED"] == "1" && max_input_characters && !membership&.team&.trial? &&
+        (Rails.env.development? || production_allowed?(membership))
+    end
+
     def self.allowed_team_ids
       ids = ENV["TEXT_POLISHER_ALLOWED_TEAM_IDS"].to_s.split(",", -1).map do |entry|
         value = entry.strip
@@ -33,6 +37,6 @@ class TextPolisher
 
       ids
     end
-    private_class_method :production_allowed?, :allowed_team_ids
+    private_class_method :transport_allowed?, :production_allowed?, :allowed_team_ids
   end
 end

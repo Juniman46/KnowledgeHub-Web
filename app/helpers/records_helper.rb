@@ -6,7 +6,54 @@ module RecordsHelper
   private_constant :OUTCOME_HEADINGS
 
   def record_time(timestamp, **)
-    tag.time timestamp.in_time_zone("Tokyo").strftime("%Y-%m-%d %H:%M"), datetime: timestamp.iso8601, **
+    local = timestamp.in_time_zone("Tokyo")
+    label = @team&.trial? ? trial_time_label(local) : local.strftime("%Y-%m-%d %H:%M")
+    tag.time label, datetime: timestamp.iso8601, **
+  end
+
+  def trial_time_label(local)
+    now = Time.current.in_time_zone("Tokyo")
+    return "たった今" if (now - local).between?(0, 59)
+
+    case (now.to_date - local.to_date).to_i
+    when 0 then local.strftime("今日 %H:%M")
+    when 1 then local.strftime("昨日 %H:%M")
+    else local.strftime("%-m/%-d %H:%M")
+    end
+  end
+
+  def record_display_title(record, keyword: nil)
+    return record_list_text(record.title, keyword) unless record.trial_sample_id == "plant"
+
+    phrases = %w[観葉植物 好評です🌿]
+    parts = record.title.split(/(観葉植物|好評です🌿)/).map do |text|
+      phrases.include?(text) ? tag.span(text, class: "guided-trial-plant-word") : text
+    end
+    safe_join(parts)
+  end
+
+  def trial_epilogue_comment(entry, scene)
+    body = entry.latest_version.body
+    return body if entry.author_membership_id == @membership.id
+
+    phrase = scene == "plant" ? "毎朝、葉っぱ拭いてる" : "ユイちゃんの分は先に確保しとくわ"
+    before, match, after = body.partition(phrase)
+    return body if match.empty?
+
+    safe_join([ before, tag.span(match, data: { trial_marker: scene }), after ])
+  end
+
+  def trial_ring_card_outcome(record)
+    return unless record.trial_sample_id == "rings"
+
+    record.outcome_entry if record.outcome_entry&.ai_summary?
+  end
+
+  def trial_practice_path(record, source: nil)
+    options = record_list_options.merge(trial_return: source&.id).compact
+    return team_record_path(@team, record, options) if record.completed?
+
+    new_team_record_outcome_path(@team, record, options)
   end
 
   def record_status_label(record)

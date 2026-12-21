@@ -298,7 +298,7 @@
   background: #e1ead2;
 }
 .record-card .record-helpful button:disabled { opacity: .6; }
-.record-card .record-helpful-count { font-variant-numeric: tabular-nums; }
+.record-helpful-number { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .record-card:not(:has(.record-addenda)) .record-footer .record-helpful-count { display: none; }
 .record-addendum .record-helpful { margin-top: 0.4rem; }
 .record-pending { color: #764a0b; }
@@ -495,9 +495,9 @@
 .completed-consultation .record-outcome-sources h2 { font-size: .9375rem; }
 
 .outcome-actions { display: grid; gap: .5rem; }
-.outcome-actions .record-helpful { margin: 0; flex-wrap: nowrap; gap: .3rem; }
-.outcome-actions .record-helpful form { min-width: 0; flex: 1; }
-.outcome-actions .record-helpful-count { flex: none; font-variant-numeric: tabular-nums; }
+.outcome-actions .record-helpful { display: grid; margin: 0; gap: .3rem; }
+.outcome-actions .record-helpful form { min-width: 0; }
+.outcome-actions .record-helpful-count { text-align: center; }
 .outcome-actions .record-helpful button { width: 100%; }
 .outcome-actions .record-helpful button.record-reacted { background: var(--green); color: #fff; }
 .outcome-actions .record-helpful button, .outcome-actions .record-addenda > summary {

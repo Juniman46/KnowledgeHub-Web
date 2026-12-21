@@ -5,7 +5,13 @@
   <div class="trial-hero">
     <div>
       <h1>ようこそ！</h1>
-      <p><strong><%= @team.name %></strong> に参加しました。</p>
+      <% if @membership.role == "representative" && flash[:created_team_id] == @team.id %>
+        <p><strong><%= @team.name %></strong>を作成しました。</p>
+        <p>あなたが代表者です。</p>
+        <%= link_to "仲間を招待する", team_invitations_path(@team), class: "studio-action" %>
+      <% else %>
+        <p><strong><%= @team.name %></strong> に参加しました。</p>
+      <% end %>
     </div>
     <%= image_tag "studio-reformer.jpg", alt: "" %>
   </div>

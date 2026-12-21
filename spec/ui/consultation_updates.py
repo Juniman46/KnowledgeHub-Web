@@ -56,9 +56,7 @@ def open_record(page, email, password):
 
 def enter_draft(field, text):
     field.fill(text)
-    field.press("Control+Home")
-    field.press("ArrowRight")
-    field.press("Shift+ArrowRight")
+    field.evaluate("element => element.setSelectionRange(1, 2)")
     assert field.evaluate("el => [el.selectionStart, el.selectionEnd]") == [1, 2]
 
 

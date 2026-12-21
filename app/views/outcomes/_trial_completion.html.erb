@@ -1,0 +1,53 @@
+<% heading = trial_practice? ? "練習用の相談" : "対応結果を記録する" %>
+<% content_for :title, "#{heading}｜ナレハブ" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<main class="records-page completion-page guided-trial-completion">
+  <% if trial_practice? %>
+    <%= render "records/trial_progress", step: :write %>
+  <% end %>
+  <h1 class="studio-heading"><%= studio_icon(:book_check) %><%= heading %></h1>
+  <% if trial_practice? %>
+    <p><%= trial_rings_source_id ? "あなたの相談に届いた返信を読んでみましょう。" : "昨日、あなたがレッスン中の悩みを仲間に相談したと想像してください。" %></p>
+    <section class="guided-trial-scene record-panel">
+      <h2><%= @record.title %></h2>
+      <% if (original = @record.original_entry) %>
+        <%= render "records/entry_body", entry: original, body: original.displayed_version&.body, show_corrections: false %>
+      <% end %>
+      <p><strong>かんたんに言うと</strong>　マシンを戻すときにお客様の腰が丸まる。どんな声かけがいい？</p>
+    </section>
+  <% else %>
+    <p class="completion-subject"><%= @record.title %></p>
+  <% end %>
+  <% if @conflict %>
+    <p id="outcome-error" role="alert"><%= flash[:alert] %></p>
+    <% if @body.present? %><p class="consultation-body"><%= @body %></p><% end %>
+  <% else %>
+    <% if @review_replies.any? %>
+      <section class="record-section">
+        <h2>仲間の返信</h2>
+        <ol class="record-replies" role="list">
+          <% @review_replies.each do |reply| %>
+            <li><%= render "records/entry_body", entry: reply, body: reply.latest_version&.body %></li>
+          <% end %>
+        </ol>
+      </section>
+    <% end %>
+    <% if trial_practice? %>
+      <section class="guided-trial-scene">
+        <h2>翌日のレッスンを終えて</h2>
+        <div class="trial-answer-scene">
+          <p>ミナさんに教えてもらった声かけを試すと、お客様からこんな一言が。</p>
+          <blockquote>あ、さっきと腰の感じが違います！</blockquote>
+          <p>この経験を、次の仲間のために残してみましょう。</p>
+        </div>
+        <%= render "trial_manual_form", collapsible: false %>
+      </section>
+    <% else %>
+      <%= render "trial_manual_form", collapsible: true %>
+    <% end %>
+  <% end %>
+  <% if trial_return_record %>
+    <%= link_to "投稿した相談に戻る", team_record_path(@team, trial_return_record, record_list_options), class: "records-back" %>
+  <% end %>
+  <%= link_to "相談に戻る", team_record_path(@team, @record, trial_outcome_options), class: "records-back" %>
+</main>
