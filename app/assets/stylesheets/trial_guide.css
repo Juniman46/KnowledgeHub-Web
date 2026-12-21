@@ -1,5 +1,6 @@
 .trial-guide-slot {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: clamp(12px, 3vw, 16px);
   min-inline-size: 0;
