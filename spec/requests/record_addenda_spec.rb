@@ -74,7 +74,9 @@ RSpec.describe "完結した記録への追記", type: :request do
     it "共有内容と区別してコメントを投稿でき、一覧ではコメントを開閉できる" do
       get team_record_path(team, record)
       form = addendum_form
-      expect(form.ancestors("details").first.at_css("summary").text.strip).to eq("コメントする")
+      summary = form.ancestors("details").first.at_css("summary")
+      expect(summary.at_css(".record-comment-open").text).to eq("コメントする")
+      expect(summary.at_css(".record-comment-close").text).to eq("コメント欄を閉じる")
       expect(form.at_css("label").text.strip).to eq("コメントの本文")
       expect(form.at_css("input[type='submit']")["value"]).to eq("コメントを投稿する")
       submit_form(form)

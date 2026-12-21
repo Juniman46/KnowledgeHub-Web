@@ -1,7 +1,7 @@
 <% form_body = capture do %>
   <% data = { turbo: false } %>
   <% if trial_practice? %>
-    <% data.merge!(controller: "trial-answer", trial_answer_key_value: "trial-answer/#{@membership.id}/#{@record.id}",
+    <% data.merge!(controller: "trial-answer", keyboard_paired: true, trial_answer_key_value: "trial-answer/#{@membership.id}/#{@record.id}",
                    trial_answer_example_value: TrialSamples.practice(:example_answer), trial_answer_restore_value: !flash[:alert]) %>
   <% end %>
   <%= form_with scope: :outcome, url: team_record_outcome_path(@team, @record, trial_outcome_options), data: data do |f| %>

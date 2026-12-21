@@ -71,6 +71,8 @@ Team.transaction do
                          body: (1..40).map { |line| "内容を確認するための記録です #{line}" }.join("\n")) if origin == :consultation
     RecordEntry.publish!(record: record, membership: member, kind: "outcome",
                          body: (1..30).map { |line| "入力確認を行いました #{line}" }.join("\n"))
+    RecordEntry.publish!(record: record, membership: colleague, kind: "addendum",
+                         body: "先に書かれた短いコメントです。") if origin == :direct_share
   end
 end
 """,
@@ -149,12 +151,7 @@ def scroll_to_action(page, action, keyboard_closes=False, align=True):
     page.mouse.up()
 
 
-def check_tall_editor(page, field, reference):
-    field.evaluate("""(field, reference) => {
-      field.style.height = "320px";
-      field.setSelectionRange(reference, reference);
-    }""", reference)
-    field.dispatch_event("input")
+def visible_caret(page):
     page.wait_for_function(
         r"""() => {
           const field = document.activeElement;
@@ -163,20 +160,132 @@ def check_tall_editor(page, field, reference):
           const lineHeight = parseFloat(style.lineHeight);
           const line = field.value.slice(0, field.selectionStart).split("\n").length - 1;
           const top = bounds.top + field.clientTop + parseFloat(style.paddingTop) + line * lineHeight - field.scrollTop;
-          return bounds.height > visualViewport.height && top >= visualViewport.offsetTop &&
+          return top >= visualViewport.offsetTop &&
             top + lineHeight <= visualViewport.offsetTop + visualViewport.height;
         }""",
         timeout=2500,
     )
+
+
+def check_tall_editor(page, field, reference):
+    field.evaluate("""(field, reference) => {
+      field.style.height = "320px";
+      field.setSelectionRange(reference, reference);
+    }""", reference)
+    field.dispatch_event("input")
+    assert field.evaluate("field => field.getBoundingClientRect().height > visualViewport.height")
+    visible_caret(page)
     assert field.evaluate("field => field.selectionStart") == reference
     field.evaluate("field => field.style.removeProperty('height')")
 
 
+def open_comment_editor(page, field, selector, action_selector):
+    summary = page.locator(".record-addenda > summary").filter(
+        has=page.locator(".record-comment-open"))
+    opener = summary.locator(".record-comment-open")
+    closer = summary.locator(".record-comment-close")
+    expect(field).to_be_hidden()
+    opener.tap()
+    expect(closer).to_be_visible()
+    visible_between_keyboard(page, selector)
+    visible_between_keyboard(page, action_selector)
+    expect(field).not_to_be_focused()
+    assert page.evaluate("document.body.style.getPropertyValue('--keyboard-bottom-space')") == ""
+
+    previous = page.locator("ol.record-replies > li").last
+    assert previous.evaluate("""(comment, actionSelector) => {
+      const top = comment.getBoundingClientRect().top;
+      const bottom = document.querySelector(actionSelector).getBoundingClientRect().bottom;
+      const viewport = window.visualViewport;
+      return bottom - top > viewport.height - 24 ||
+        (top >= viewport.offsetTop && bottom <= viewport.offsetTop + viewport.height);
+    }""", action_selector), "Opening the editor hid the preceding comment although it would fit"
+    scroll = page.evaluate("window.scrollY")
+    frame(page)
+    assert abs(page.evaluate("window.scrollY") - scroll) <= 1, "Opening the comment scrolled more than once"
+
+    draft = "開閉しても残る下書きです。"
+    field.fill(draft)
+    closer.tap()
+    expect(field).to_be_hidden()
+    opener.tap()
+    expect(closer).to_be_visible()
+    expect(field).to_have_value(draft)
+    expect(field).not_to_be_focused()
+    visible_between_keyboard(page, selector)
+    visible_between_keyboard(page, action_selector)
+
+
+def check_comment_composition(page, field, selector, action_selector, *, paired=True):
+    action_url = field.evaluate("field => field.form.action")
+    sent = []
+
+    def record_submission(request):
+        if request.method in ("POST", "PATCH") and request.url == action_url:
+            sent.append(request)
+
+    page.on("request", record_submission)
+    original = "前の行です。"
+    added = "日本語候補"
+    field.fill(original)
+    field.evaluate("field => field.setSelectionRange(field.value.length, field.value.length)")
+    page.evaluate("setKeyboardViewport(310, 30)")
+    visible_between_keyboard(page, selector)
+    visible_between_keyboard(page, action_selector)
+    field.dispatch_event("compositionstart", {"data": added})
+    field.evaluate("""(field, added) => {
+      field.setRangeText(added, field.selectionStart, field.selectionEnd, "end");
+      field.dispatchEvent(new InputEvent("input", {bubbles: true, isComposing: true}));
+    }""", added)
+    page.evaluate("setKeyboardViewport(225, 65)")
+    visible_between_keyboard(page, selector)
+    if paired:
+        visible_between_keyboard(page, action_selector)
+    field.dispatch_event("keydown", {"key": "Enter", "code": "Enter", "isComposing": True, "bubbles": True})
+    field.dispatch_event("compositionend", {"data": added})
+    expect(field).to_be_focused()
+    assert field.evaluate("field => field.selectionStart") == len(original + added)
+    page.evaluate("setKeyboardViewport(270, 40)")
+    field.press("Enter")
+    expect(field).to_have_value(original + added + "\n")
+    visible_between_keyboard(page, selector)
+    visible_between_keyboard(page, action_selector)
+    assert not sent, "IME confirmation or inserting a newline submitted the form"
+    page.remove_listener("request", record_submission)
+
+
+def check_comment_correction(page, final_line, draft):
+    item = page.get_by_role("listitem").filter(has=page.get_by_text(final_line, exact=False))
+    item.get_by_role("link", name="このコメントを訂正する", exact=True).click()
+    correction = page.get_by_label("訂正後の本文", exact=True)
+    expect(correction).to_have_value(draft)
+    check_comment_composition(page, correction, "#correction_body", "form:has(#correction_body) input[type=submit]",
+                              paired=False)
+    corrected = f"訂正したコメント {uuid4().hex[:8]}"
+    correction.fill(corrected)
+    url = correction.evaluate("field => field.form.action")
+    sent = []
+    page.on("request", lambda request: sent.append(request) if request.method in ("POST", "PATCH")
+            and request.url == url else None)
+    submit = page.get_by_role("button", name="訂正を保存する", exact=True)
+    scroll_to_action(page, submit, keyboard_closes=True, align=False)
+    expect(page.get_by_role("status")).to_have_text("訂正を保存しました。")
+    expect(page.get_by_text(corrected, exact=True)).to_have_count(1)
+    assert len(sent) == 1, "One tap must save a comment correction only once"
+
+
 def check_addendum(page, title, comment=False):
     page.get_by_role("link", name=title, exact=True).click()
-    page.get_by_text("コメントする" if comment else "自分の経験を追記する", exact=True).click()
     field = page.get_by_label("コメントの本文" if comment else "追記の本文", exact=True)
     selector = "textarea[name='addendum[body]']"
+    action_selector = "form:has(textarea[name='addendum[body]']) input[type=submit]"
+    if comment:
+        open_comment_editor(page, field, selector, action_selector)
+        check_comment_composition(page, field, selector, action_selector)
+        page.evaluate("setKeyboardViewport()")
+        frame(page)
+    else:
+        page.get_by_text("自分の経験を追記する", exact=True).click()
     field.scroll_into_view_if_needed()
     field.focus()
     original_height = page.evaluate("document.scrollingElement.scrollHeight")
@@ -196,8 +305,18 @@ def check_addendum(page, title, comment=False):
     draft = draft[:index] + "途中の修正 " + draft[index:]
     assert field.input_value() == draft, "Mid-text editing lost the draft"
     assert field.evaluate("field => field.selectionStart") == index + len("途中の修正 ")
-    if page.viewport_size["width"] == 390 and not comment:
+    if page.viewport_size["width"] == 390:
+        if comment:
+            page.evaluate("setKeyboardViewport(145, 65)")
         check_tall_editor(page, field, draft.index("確認用の文章 16"))
+        if comment:
+            assert page.evaluate("""actionSelector => {
+              const button = document.querySelector(actionSelector).getBoundingClientRect();
+              const viewport = window.visualViewport;
+              const maxScroll = document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight;
+              return button.bottom - (maxScroll - window.scrollY) <= viewport.offsetTop + viewport.height;
+            }""", action_selector), "The primary action could not be reached with the short keyboard viewport"
+            page.evaluate("setKeyboardViewport(240, 50)")
         field.dispatch_event("input")
 
     if page.viewport_size["width"] == 320 and not comment:
@@ -224,7 +343,10 @@ def check_addendum(page, title, comment=False):
     expect(field).to_have_value("　 ")
     field.focus()
     page.evaluate("setKeyboardViewport(185, 80)")
-    visible_between_keyboard(page, selector)
+    if comment:
+        visible_caret(page)
+    else:
+        visible_between_keyboard(page, selector)
     page.evaluate("setKeyboardViewport()")
     frame(page)
     assert page.evaluate("document.scrollingElement.scrollHeight") < original_height + 120
@@ -234,11 +356,14 @@ def check_addendum(page, title, comment=False):
     visible_between_keyboard(page, selector)
     saved = []
     page.on("request", lambda request: saved.append(request) if request.method == "POST" and request.url.endswith("/addenda") else None)
-    scroll_to_action(page, action)
+    scroll_to_action(page, action, keyboard_closes=comment)
     expect(page.get_by_role("status").filter(has_text="コメントを投稿しました" if comment else "経験を追記しました")).to_be_visible()
     assert len(saved) == 1
     expect(page.get_by_text(final_line, exact=False)).to_have_count(1)
     page.evaluate("setKeyboardViewport()")
+    if comment and page.viewport_size["width"] == 390:
+        check_comment_correction(page, final_line, draft)
+        page.evaluate("setKeyboardViewport()")
     page.get_by_role("link", name="チームの記録に戻る", exact=False).click()
     expect(page.get_by_role("searchbox", name="キーワード", exact=True)).to_be_visible()
 
@@ -542,7 +667,7 @@ if __name__ == "__main__":
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         try:
-            for width in (320, 390, 430, 1200):
+            for width in (320, 390, 440, 1200):
                 emulated = width < 500
                 page = browser.new_page(viewport={"width": width, "height": 768},
                                         is_mobile=emulated, has_touch=emulated)
