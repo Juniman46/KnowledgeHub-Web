@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
+import { positionTrialViewport, trialRegionVisible, trialViewport } from "controllers/trial_viewport"
 
 const MANUAL_KEYS = ["Tab", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]
-const VIEWPORT_MARGIN = 12
 const restoredPage = performance.getEntriesByType("navigation")[0]?.type === "back_forward" ? location.href : null
 let restoredUrl
 
@@ -15,6 +15,7 @@ export default class extends Controller {
     key: String,
     duration: { type: Number, default: 720 },
     preview: String,
+    previewEnd: String,
     previewDelay: { type: Number, default: 0 },
     nextDelay: { type: Number, default: 0 },
     nextDuration: Number,
@@ -34,6 +35,7 @@ export default class extends Controller {
 
     this.preview = this.hasPreviewValue ? document.querySelector(this.previewValue) : this.firstLine
     if (!this.preview) return
+    this.previewEnd = this.hasPreviewEndValue ? document.querySelector(this.previewEndValue) || this.preview : this.preview
 
     this.events = new AbortController()
     const { signal } = this.events
@@ -110,23 +112,9 @@ export default class extends Controller {
     }
   }
 
-  viewport() {
-    const view = window.visualViewport
-    const top = view?.offsetTop ?? 0
-    const height = view?.height ?? window.innerHeight
-    return { top: top + VIEWPORT_MARGIN, bottom: top + height - VIEWPORT_MARGIN, height }
-  }
-
-  fits(target, viewport = this.viewport(), tolerance = 2) {
-    const { top, bottom, height } = target.getBoundingClientRect()
-    const visibleHeight = Math.min(bottom, viewport.bottom) - Math.max(top, viewport.top)
-    const requiredHeight = Math.min(height, viewport.bottom - viewport.top)
-    return height > 0 && visibleHeight >= Math.max(requiredHeight - tolerance, requiredHeight * .8)
-  }
-
   inView(target) {
     const { top, bottom } = target.getBoundingClientRect()
-    const viewport = this.viewport()
+    const viewport = trialViewport(target)
     return top < viewport.bottom && bottom > viewport.top
   }
 
@@ -134,9 +122,10 @@ export default class extends Controller {
     if (this.started || !this.events || this.events.signal.aborted) return
 
     clearTimeout(this.timer)
-    if (this.fits(this.preview, this.viewport(), VIEWPORT_MARGIN + 2)) {
+    const viewport = trialViewport(this.preview)
+    if (!viewport.contracted && trialRegionVisible(this.preview, this.preview, viewport, 14)) {
       this.timer = setTimeout(() => this.begin(), 150)
-    } else if (this.inView(this.element) && this.preview.getBoundingClientRect().bottom <= this.viewport().top) {
+    } else if (this.inView(this.element) && this.preview.getBoundingClientRect().bottom <= viewport.top) {
       this.skip()
     }
   }
@@ -149,6 +138,7 @@ export default class extends Controller {
     }
 
     this.started = true
+    this.remember()
     this.observer?.disconnect()
     const reveal = () => {
       if (!this.hasArrivalTarget) {
@@ -158,47 +148,17 @@ export default class extends Controller {
       }
     }
     const previewReady = () => { this.timer = setTimeout(reveal, this.previewDelayValue) }
-    if (this.autoStartValue) this.moveTo(this.preview, previewReady, { smooth: false })
+    if (this.hasPreviewValue) this.moveTo(this.preview, previewReady, { last: this.previewEnd, smooth: false })
     else previewReady()
   }
 
-  moveTo(target, callback, { smooth = true, center = false } = {}) {
-    // A previous viewport adjustment must not reveal text in a later phase.
-    cancelAnimationFrame(this.frame)
-    const deadline = performance.now() + 1200
-    let moved = false
-    let lastScroll = window.scrollY
-    let lastHeight
-    let stableSince
-    const settle = now => {
-      const viewport = this.viewport()
-      const visual = window.visualViewport
-      const contracted = visual && viewport.height < document.documentElement.clientHeight / visual.scale - 24
-      if (!moved && (!contracted || now > deadline - 350)) {
-        moved = true
-        stableSince = now
-        if (!this.fits(target, viewport)) {
-          const { top, height } = target.getBoundingClientRect()
-          const available = viewport.bottom - viewport.top
-          const desired = viewport.top + (center ? Math.max(0, (available - height) / 2) : 0)
-          this.scrolling = true
-          window.scrollTo({ top: window.scrollY + top - desired, behavior: smooth ? "smooth" : "instant" })
-        }
-      }
-
-      if (Math.abs(window.scrollY - lastScroll) > .5 || Math.abs(viewport.height - lastHeight) > 1 || !stableSince) {
-        stableSince = now
-      }
-      lastScroll = window.scrollY
-      lastHeight = viewport.height
-      if ((moved && now - stableSince > 110) || now > deadline) {
-        this.scrolling = false
-        callback()
-      } else {
-        this.frame = requestAnimationFrame(settle)
-      }
-    }
-    this.frame = requestAnimationFrame(settle)
+  moveTo(target, callback, options) {
+    this.position?.abort()
+    this.position = new AbortController()
+    positionTrialViewport(target, { ...options, signal: this.position.signal }, visible => {
+      if (visible) callback()
+      else this.finish()
+    })
   }
 
   play(phase, duration) {
@@ -236,7 +196,7 @@ export default class extends Controller {
 
   handleAnimationStart = event => {
     if (!(this.hasArrivalTarget || this.hasNextTarget) || !event.target.matches("[data-trial-line]")) return
-    if (this.fits(event.target) || this.following || this.element.dataset.trialNarrationPhase === "hold") return
+    if (trialRegionVisible(event.target) || this.following || this.element.dataset.trialNarrationPhase === "hold") return
 
     // Give longer text on a narrow or enlarged display a chance to enter the
     // visible area before consuming its animation.
@@ -298,11 +258,10 @@ export default class extends Controller {
     cancelAnimationFrame(this.frame)
     this.observer?.disconnect()
     this.events?.abort()
-    if (this.scrolling) window.scrollTo({ top: window.scrollY, behavior: "instant" })
+    this.position?.abort()
     delete this.element.dataset.trialNarrationState
     delete this.element.dataset.trialNarrationPhase
     this.started = false
-    this.scrolling = false
     this.following = false
     if (this.hasSkipTarget) {
       if (document.activeElement === this.skipTarget && this.element.isConnected) this.element.focus({ preventScroll: true })

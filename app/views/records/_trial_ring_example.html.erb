@@ -20,7 +20,7 @@
     </summary>
     <%= render "records/trial_progress", step: :polish %>
     <h3 id="<%= conversation_id %>" class="guided-trial-conversation-heading" tabindex="-1" data-trial-ring-target="conversation">仲間3人の返信と相談者の対応メモ</h3>
-    <ol class="record-replies guided-trial-sources" role="list">
+    <ol class="record-replies guided-trial-sources" role="list" data-trial-ring-target="sources">
       <% outcome.outcome_sources.preload(source_version: :entry).each_with_index do |source, index| %>
         <% version = source.source_version %>
         <% memo = version.entry.kind == "progress" %>
@@ -42,7 +42,7 @@
       </summary>
       <section class="guided-trial-arranged">
         <h3 tabindex="-1" data-trial-ring-target="result">【結果】</h3>
-        <p class="consultation-body guided-trial-ring-result"><%= result %></p>
+        <p class="consultation-body guided-trial-ring-result" data-trial-ring-target="resultBody"><%= result %></p>
         <% if supplement.present? %>
           <details class="record-supplements">
             <summary><span class="supplements-show">補足を見る</span><span class="supplements-hide">補足を閉じる</span></summary>
@@ -50,7 +50,7 @@
           </details>
         <% end %>
         <p class="guided-trial-arrange-definition"><strong>これが、ナレハブの『整う』です。</strong></p>
-        <p class="guided-trial-evidence-key"><mark>印のある箇所</mark>は、整った記録に使われた言葉です。</p>
+        <p class="guided-trial-evidence-key"><mark>黄色い部分</mark>は、AIが記録をまとめるときに参考にしたところです。</p>
         <div class="guided-trial-compare-actions">
           <%= link_to "元のやりとりと見比べる", "##{conversation_id}", data: { action: "trial-ring#showConversation" } %>
           <button type="button" class="guided-trial-ring-skip" data-action="trial-ring#skip">演出をスキップする</button>

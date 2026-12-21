@@ -14,7 +14,9 @@
       data-trial-video-original-source-value="<%= team_trial_epilogue_video_path(@team) %>"<% end %>>
   <div class="guided-trial-ending" tabindex="-1" data-controller="trial-narration"
        data-trial-narration-key-value="ending/finale/<%= @team.id %>" data-trial-narration-duration-value="1580"
-       data-trial-narration-preview-value="#trial-found-record" data-trial-narration-preview-delay-value="1250"
+       data-trial-narration-preview-value="#trial-found-record"
+       data-trial-narration-preview-end-value="#trial-found-record + .guided-trial-found-card h2"
+       data-trial-narration-preview-delay-value="1250"
        data-trial-narration-next-delay-value="1400" data-trial-narration-next-duration-value="9300">
     <div class="guided-trial-nao" data-trial-narration-target="arrival">
       <p class="guided-trial-nao-label" data-trial-line="nao-speaker"><%= render "records/trial_story_avatar" %> ナオ（体験ストーリー）</p>

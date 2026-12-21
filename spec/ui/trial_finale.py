@@ -245,6 +245,21 @@ def check_epilogue(browser, url, authenticated):
             page.reload()
             expect(count).to_have_text(total)
 
+        page.evaluate("""() => {
+          window.testPartyBeats = {};
+          const observer = new MutationObserver(changes => {
+            for (const { target } of changes) {
+              if (!target.matches('.trial-epilogue[data-scene="party"]')) continue;
+              const phase = target.dataset.trialNarrationPhase;
+              if (phase === "hold" || phase === "finale") {
+                window.testPartyBeats[phase] ??= performance.now();
+              }
+            }
+          });
+          observer.observe(document, {
+            subtree: true, attributes: true, attributeFilter: ["data-trial-narration-phase"],
+          });
+        }""")
         invitation.tap()
         play(party)
         expect(party).to_contain_text("ユイちゃんの分は先に確保しとくわ")
@@ -253,6 +268,8 @@ def check_epilogue(browser, url, authenticated):
         expect(party).to_have_attribute(PHASE, "hold", timeout=9000)
         expect(question).to_have_css("opacity", "0")
         expect(party).to_have_attribute(PHASE, "finale", timeout=9000)
+        beats = page.evaluate("window.testPartyBeats")
+        assert beats["finale"] - beats["hold"] >= 1490, beats
         assert visual_viewport_contains(question)
         expect(question).to_have_css("opacity", "1")
         expect(party).not_to_have_attribute(STATE, re.compile(".+"))
@@ -344,6 +361,34 @@ def check_read_only_storage(browser, url, authenticated):
         expect(page.get_by_role("link", name="もう少し体験する", exact=True)).to_be_enabled()
 
 
+def check_viewport_settling_and_revisit(browser, url, authenticated):
+    with browser.new_context(viewport=MOBILE, storage_state=authenticated,
+                             reduced_motion="no-preference") as context:
+        context.add_init_script("""
+          window.testContractedViewport = true;
+          const height = Object.getOwnPropertyDescriptor(VisualViewport.prototype, "height").get;
+          Object.defineProperty(visualViewport, "height", {
+            get() { return height.call(this) - (window.testContractedViewport ? 270 : 0); }
+          });
+        """)
+        page = context.new_page()
+        page.clock.install()
+        page.goto(url)
+        ending = page.locator(ENDING)
+        page.locator("#trial-found-record").scroll_into_view_if_needed()
+        page.clock.run_for(700)
+        expect(ending).to_have_attribute(STATE, "waiting")
+        expect(ending.locator('[data-trial-line="opening"]')).to_have_css("visibility", "hidden")
+        page.evaluate("""() => {
+          window.testContractedViewport = false;
+          visualViewport.dispatchEvent(new Event("resize"));
+        }""")
+        expect(ending).to_have_attribute(PHASE, "lead", timeout=8000)
+        page.reload()
+        expect_ending_without_motion(page)
+        expect(page.get_by_role("link", name="もう少し体験する", exact=True)).to_be_enabled()
+
+
 def check_zoom(browser, url, authenticated):
     with browser.new_context(viewport={"width": 320, "height": 568}, storage_state=authenticated,
                              reduced_motion="reduce") as context:
@@ -377,6 +422,7 @@ if __name__ == "__main__":
         check_other_motion_preferences(browser, results_url, authenticated)
         check_viewport_cancellation(browser, results_url, authenticated)
         check_read_only_storage(browser, results_url, authenticated)
+        check_viewport_settling_and_revisit(browser, results_url, authenticated)
         check_zoom(browser, results_url, authenticated)
         check_video_skip(browser, results_url, authenticated)
         check_video_failure(browser, results_url, authenticated)

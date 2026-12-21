@@ -1,7 +1,11 @@
 import { Controller } from "@hotwired/stimulus"
+import { positionTrialViewport, trialViewport } from "controllers/trial_viewport"
+
+const RESULT_BEAT = 260
+const MARK_FALLBACK = 600
 
 export default class extends Controller {
-  static targets = ["preview", "conversation", "arrangement", "result"]
+  static targets = ["preview", "conversation", "sources", "arrangement", "result", "resultBody"]
   static values = { key: String, terminologyUrl: String }
 
   connect() {
@@ -10,12 +14,16 @@ export default class extends Controller {
     this.motion = matchMedia("(prefers-reduced-motion: reduce)")
     this.motion.addEventListener?.("change", this.stop)
     document.addEventListener("turbo:before-cache", this.stop)
+    document.addEventListener("turbo:before-render", this.stop)
+    window.addEventListener("pagehide", this.stop)
   }
 
   disconnect() {
     this.stop()
     this.motion.removeEventListener?.("change", this.stop)
     document.removeEventListener("turbo:before-cache", this.stop)
+    document.removeEventListener("turbo:before-render", this.stop)
+    window.removeEventListener("pagehide", this.stop)
   }
 
   previewChanged(event) {
@@ -24,7 +32,10 @@ export default class extends Controller {
     this.previewOpen = this.previewTarget.open
     if (this.previewOpen) {
       this.dispatch("opened")
-      if (this.remember("conversation")) this.positionAfterLayout(() => this.showConversationIfNeeded())
+      if (this.remember("conversation")) {
+        const signal = this.listenForPositionInterruption()
+        this.positionConversation(signal)
+      }
     } else {
       this.stop()
     }
@@ -42,19 +53,16 @@ export default class extends Controller {
     this.stop()
     for (const step of document.querySelectorAll("[data-trial-progress-polish]")) step.textContent = "② 整う"
     this.acknowledgeTerminology()
-    const first = this.remember()
-    if (!first || this.motion.matches) {
-      this.positionAfterLayout(() => this.showResultIfNeeded())
+    if (!this.remember()) return
+    const signal = this.listenForPositionInterruption()
+    if (this.motion.matches) {
+      this.positionResult(signal, this.stop)
       return
     }
 
     this.element.classList.add("is-revealing")
-    this.listenForPositionInterruption()
-    this.timer = setTimeout(() => {
-      const follow = this.followPosition
-      this.stop()
-      if (follow) this.showResultIfNeeded()
-    }, 1000)
+    const sources = Array.from(this.sourcesTarget.children).filter(source => source.querySelector("mark"))
+    this.revealSource(sources, 0, signal)
   }
 
   async acknowledgeTerminology() {
@@ -76,22 +84,46 @@ export default class extends Controller {
     }
   }
 
-  positionAfterLayout(position) {
-    this.listenForPositionInterruption()
-    this.frame = requestAnimationFrame(() => {
-      this.interaction.abort()
-      if (this.followPosition) position()
+  revealSource(sources, index, signal) {
+    if (signal.aborted) return
+    const source = sources[index]
+    if (!source) {
+      this.timer = setTimeout(() => this.positionResult(signal, this.stop), RESULT_BEAT)
+      return
+    }
+
+    const mark = source.querySelector("mark")
+    const viewport = trialViewport(source)
+    const target = source.getBoundingClientRect().height > viewport.bottom - viewport.top ? mark : source
+    positionTrialViewport(target, { signal }, visible => {
+      if (!visible) {
+        this.stop()
+        return
+      }
+      source.dataset.trialRingMark = "revealing"
+      const done = () => {
+        mark.removeEventListener("animationend", done)
+        clearTimeout(this.timer)
+        if (signal.aborted) return
+        source.dataset.trialRingMark = "shown"
+        this.revealSource(sources, index + 1, signal)
+      }
+      mark.addEventListener("animationend", done, { once: true, signal })
+      this.timer = setTimeout(done, MARK_FALLBACK)
     })
   }
 
   listenForPositionInterruption() {
     this.interaction?.abort()
     this.interaction = new AbortController()
-    this.followPosition = true
     const { signal } = this.interaction
-    for (const eventName of ["wheel", "touchmove", "pointerdown", "keydown"]) {
-      window.addEventListener(eventName, this.cancelFollow, { passive: true, signal })
+    for (const eventName of ["wheel", "touchstart", "touchmove", "pointerdown", "keydown"]) {
+      window.addEventListener(eventName, this.interrupt, { passive: true, signal })
     }
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) this.stop()
+    }, { signal })
+    return signal
   }
 
   showConversation(event) {
@@ -100,7 +132,7 @@ export default class extends Controller {
     event.preventDefault()
     this.stop()
     this.conversationTarget.focus({ preventScroll: true })
-    this.showIfNeeded(this.conversationTarget, this.conversationTarget, true)
+    this.positionConversation(this.listenForPositionInterruption(), true)
   }
 
   skipText(event) {
@@ -114,42 +146,32 @@ export default class extends Controller {
 
     event?.preventDefault()
     this.stop()
-    if (event?.type === "click" && event.detail === 0) this.resultTarget.focus()
+    if (event?.type === "click") this.resultTarget.focus({ preventScroll: true })
   }
 
-  cancelFollow = () => {
-    this.followPosition = false
+  interrupt = event => {
+    if (event.target?.closest?.(".guided-trial-ring-skip")) return
+    this.stop()
   }
 
   stop = () => {
-    cancelAnimationFrame(this.frame)
     clearTimeout(this.timer)
     this.interaction?.abort()
-    this.followPosition = false
     this.element.classList.remove("is-revealing")
+    this.element.querySelectorAll("[data-trial-ring-mark]").forEach(source => {
+      delete source.dataset.trialRingMark
+    })
   }
 
-  showConversationIfNeeded() {
-    if (!this.element.isConnected || !this.previewTarget.open) return
-
-    const summary = this.arrangementTarget.querySelector(":scope > summary")
-    this.showIfNeeded(this.conversationTarget, summary)
+  positionConversation(signal, align = false) {
+    const last = this.sourcesTarget.firstElementChild || this.conversationTarget
+    positionTrialViewport(this.conversationTarget, { last, signal, align, smooth: false }, this.stop)
   }
 
-  showResultIfNeeded() {
-    if (!this.element.isConnected || !this.previewTarget.open || !this.arrangementTarget.open) return
-
-    this.showIfNeeded(this.resultTarget, this.resultTarget.nextElementSibling)
-  }
-
-  showIfNeeded(first, last, align = false) {
-    const { offsetTop = 0, height = window.innerHeight } = window.visualViewport || {}
-    const top = offsetTop + (Number.parseFloat(getComputedStyle(first).scrollMarginTop) || 12)
-    const bottom = offsetTop + height - 12
-    const firstTop = first.getBoundingClientRect().top
-    if (align || firstTop < top || last.getBoundingClientRect().bottom > bottom) {
-      window.scrollBy({ top: Math.round(firstTop - top), behavior: "instant" })
-    }
+  positionResult(signal, done) {
+    positionTrialViewport(this.resultTarget, {
+      last: this.resultBodyTarget, signal, smooth: !this.motion.matches
+    }, done)
   }
 
   remember(section) {

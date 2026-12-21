@@ -24,7 +24,7 @@ RSpec.describe "体験で会話を読み、相談者として経験を残す", t
       arrangement = comparison.at_css(".guided-trial-arrangement")
       expect(arrangement["open"]).to be_nil
       expect(arrangement.at_css("h3").text).to eq("【結果】")
-      expect(arrangement.text).to include("整った記録に使われた言葉です")
+      expect(arrangement.text).to include("黄色い部分は、AIが記録をまとめるときに参考にしたところです。")
       expect(arrangement.at_css(".guided-trial-compare-actions a").text).to eq("元のやりとりと見比べる")
       expect(arrangement.at_css(".record-supplements")["open"]).to be_nil
     end
