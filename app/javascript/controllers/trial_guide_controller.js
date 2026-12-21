@@ -32,7 +32,7 @@ export default class extends Controller {
     this.updateToggle()
     this.toggle.hidden = false
 
-    for (const event of ["input", "change", "focusin", "focusout", "toggle"]) {
+    for (const event of ["focusin", "focusout", "toggle"]) {
       this.element.addEventListener(event, this.schedule, { capture: true, signal })
     }
     this.element.addEventListener("compositionstart", this.startComposition, { signal })
@@ -57,7 +57,10 @@ export default class extends Controller {
     this.observer = new MutationObserver(this.schedule)
     this.observer.observe(this.element, {
       subtree: true, childList: true, attributes: true,
-      attributeFilter: ["open", "hidden", "disabled", "aria-disabled", "data-trial-narration-state", "data-trial-ring-positioning"]
+      attributeFilter: [
+        "open", "hidden", "disabled", "aria-disabled", "data-trial-answer-state",
+        "data-trial-narration-state", "data-trial-ring-positioning"
+      ]
     })
     if (window.ResizeObserver) {
       this.resizeObserver = new ResizeObserver(this.schedule)
@@ -171,10 +174,9 @@ export default class extends Controller {
         closed.parentElement.closest("details:not([open])"))) return false
     if (control.matches("details[open] > summary")) return false
 
-    if (name === "practice-save" || name === "practice-example") {
-      const field = control.closest("form")?.querySelector("[data-trial-answer-target=input]")
-      if (!field || Boolean(field.value.trim()) !== (name === "practice-save")) return false
-    }
+    const answerState = control.closest("form")?.dataset.trialAnswerState
+    if (name === "practice-example") return answerState === "empty"
+    if (name === "practice-save") return answerState === "ready" || answerState === "example-applied"
     return true
   }
 
@@ -250,6 +252,9 @@ export default class extends Controller {
   }
 
   canMove(step, bubble, control, viewport) {
+    // Applying the example already positions the editor and its submit button.
+    if (step.name === "practice-save" && step.control.form?.dataset.trialAnswerState === "example-applied") return false
+
     // Guide a nearby action into view; never jump past a paragraph that still needs reading.
     return !this.motion.matches && !viewport.contracted && !document.activeElement?.matches(editorSelector) &&
       !this.manual.has(step.name) && bubble.height > 0 && control.height > 0 &&

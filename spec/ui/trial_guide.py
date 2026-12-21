@@ -168,14 +168,23 @@ def check_full_walkthrough(browser):
         start_trial(page)
         open_practice(page, guided=True)
         draft = page.get_by_label("対応結果", exact=True)
+        form = page.locator('form[data-controller~="trial-answer"]')
         example = page.get_by_role("button", name="入力例を使う", exact=True)
         save = page.get_by_role("button", name="結果を記録して完結する", exact=True)
         writes = []
         page.on("request", lambda request: writes.append(request)
                 if request.method == "POST" and re.search(r"/outcome(?:\?|$)", request.url) else None)
         check_guide(page, "practice-example", example)
+        page.evaluate("""() => {
+          window.exampleInputEvents = 0;
+          document.querySelector('[data-trial-answer-target="input"]').addEventListener("input", () => {
+            window.exampleInputEvents++;
+          });
+        }""")
         example.tap()
         expect(draft).to_have_value(ANSWER)
+        expect(form).to_have_attribute("data-trial-answer-state", "example-applied")
+        assert page.evaluate("window.exampleInputEvents") == 0
         expect(draft).not_to_be_focused()
         assert not writes, "Applying the example unexpectedly saved the draft"
         check_guide(page, "practice-save", save)
@@ -227,6 +236,7 @@ def check_manual_input(browser):
         page = context.new_page()
         start_trial(page)
         open_practice(page, guided=False)
+        form = page.locator('form[data-controller~="trial-answer"]')
         draft = page.get_by_label("対応結果", exact=True)
         example = page.get_by_role("button", name="入力例を使う", exact=True)
         check_guide(page, "practice-example", example)
@@ -240,9 +250,11 @@ def check_manual_input(browser):
         draft.dispatch_event("keydown", {"key": "Enter", "bubbles": True, "isComposing": True})
         frame(page)
         expect(draft).to_be_focused()
+        expect(form).to_have_attribute("data-trial-answer-state", "empty")
         expect(page.locator(ACTIVE)).to_have_count(0)
         draft.dispatch_event("compositionend", {"data": "姿勢を確認しました。"})
         expect(draft).to_have_value("姿勢を確認しました。")
+        expect(form).to_have_attribute("data-trial-answer-state", "ready")
         expect(example).to_be_disabled()
         expect(page.locator(ACTIVE)).to_have_count(0)
         draft.blur()
@@ -250,6 +262,65 @@ def check_manual_input(browser):
         save = page.get_by_role("button", name="結果を記録して完結する", exact=True)
         check_guide(page, "practice-save", save)
         expect(draft).to_have_value("姿勢を確認しました。")
+
+
+def check_restored_draft(browser):
+    with browser_context(browser) as context:
+        context.add_init_script("""(() => {
+          window.draftInputEvents = 0;
+          document.addEventListener("input", event => {
+            if (event.target.matches('[data-trial-answer-target="input"]')) window.draftInputEvents++;
+          }, true);
+        })();""")
+        page = context.new_page()
+        start_trial(page)
+        open_practice(page, guided=False)
+        form = page.locator('form[data-controller~="trial-answer"]')
+        draft = page.get_by_label("対応結果", exact=True)
+        text = "最初の姿勢を確認しました。\n次は支えを調整します。"
+        form.evaluate("(form, text) => sessionStorage.setItem(form.dataset.trialAnswerKeyValue, text)", text)
+        page.reload()
+        expect(draft).to_have_value(text)
+        expect(form).to_have_attribute("data-trial-answer-state", "ready")
+        assert page.evaluate("window.draftInputEvents") == 0
+        save = page.get_by_role("button", name="結果を記録して完結する", exact=True)
+        check_guide(page, "practice-save", save)
+
+
+def check_single_example_scroll(browser):
+    with browser_context(browser, height=540) as context:
+        page = context.new_page()
+        start_trial(page)
+        open_practice(page, guided=False)
+        page.emulate_media(reduced_motion="no-preference")
+        draft = page.get_by_label("対応結果", exact=True)
+        draft.evaluate("""field => {
+          const viewport = window.visualViewport;
+          const form = field.form;
+          const example = form.querySelector('[data-trial-answer-target="button"]');
+          const save = form.querySelector('[data-trial-answer-target="submit"]');
+          const belowEditor = save.getBoundingClientRect().bottom - field.getBoundingClientRect().bottom;
+          // Leave the submit just below the viewport when revealResult aligns the editor.
+          field.style.height = viewport.height - 24 - belowEditor + 44 + "px";
+          window.scrollBy({top: example.getBoundingClientRect().top - viewport.offsetTop - 48, behavior: "instant"});
+          window.answerScrollCalls = [];
+          for (const method of ["scrollBy", "scrollTo"]) {
+            const scroll = window[method].bind(window);
+            window[method] = (...args) => {
+              window.answerScrollCalls.push(method);
+              scroll(...args);
+            };
+          }
+        }""")
+        page.get_by_role("button", name="入力例を使う", exact=True).tap()
+        expect(draft).to_have_value(ANSWER)
+        clipped = page.get_by_role("button", name="結果を記録して完結する", exact=True).evaluate("""save => {
+          const viewport = window.visualViewport;
+          return save.getBoundingClientRect().bottom - viewport.offsetTop - viewport.height;
+        }""")
+        assert 0 < clipped < 70, clipped
+        expect_no_delayed_guide(page)
+        assert page.evaluate("window.answerScrollCalls") == ["scrollBy"]
 
 
 def check_nearby_motion(browser, trial_url, authenticated):
@@ -425,6 +496,8 @@ if __name__ == "__main__":
         if args.check in ("all", "walkthrough"):
             check_full_walkthrough(browser)
             check_manual_input(browser)
+            check_restored_draft(browser)
+            check_single_example_scroll(browser)
         if args.check in ("all", "layout"):
             check_layout_and_preferences(browser)
             check_ordinary_team(browser)
