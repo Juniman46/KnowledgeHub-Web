@@ -2,7 +2,7 @@
 
 import re
 from pathlib import Path
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import parse_qs, urljoin, urlsplit
 
 from playwright.sync_api import expect
 
@@ -13,7 +13,8 @@ PLAYER = "dialog.trial-video-dialog"
 VIDEO = '[data-trial-video-target="video"]'
 PLANT = 'main.trial-epilogue[data-scene="plant"]'
 MEDIA_PATH = "/trial_epilogue_video"
-VIDEO_FILE = Path(__file__).resolve().parents[2] / "app/media/narehub-epilogue.mp4"
+MEDIA_RESOURCE = re.compile(rf"{MEDIA_PATH}(?:\?.*)?$")
+VIDEO_FILE = Path(__file__).resolve().parents[2] / "app/media/narehub-epilogue-720p.mp4"
 
 
 def is_video_request(request):
@@ -50,7 +51,7 @@ def check_video_skip(browser, url, authenticated):
         context.add_init_script("HTMLMediaElement.prototype.play = () => new Promise(() => {})")
         page = context.new_page()
         pending = []
-        page.route(f"**{MEDIA_PATH}", lambda route: pending.append(route))
+        page.route(MEDIA_RESOURCE, lambda route: pending.append(route))
         page.goto(url)
         plant_url = urljoin(page.url, continuation(page).get_attribute("href"))
         navigation_requests = []
@@ -97,11 +98,11 @@ def check_video_failure(browser, url, authenticated):
                 """)
             page = context.new_page()
             if failure == "network":
-                page.route(f"**{MEDIA_PATH}", lambda route: route.abort())
+                page.route(MEDIA_RESOURCE, lambda route: route.abort())
             else:
                 # Keep this separate from the network failure so the first error is play() rejection.
                 page.clock.install()
-                page.route(f"**{MEDIA_PATH}", lambda route: None)
+                page.route(MEDIA_RESOURCE, lambda route: None)
             page.goto(url)
             plant_url = urljoin(page.url, continuation(page).get_attribute("href"))
             player = open_player(page)
@@ -126,6 +127,7 @@ def check_video_failure(browser, url, authenticated):
             page.unroute_all(behavior="ignoreErrors")
 
     check_waiting_lifecycle(browser, url, authenticated)
+    check_frame_failures(browser, url, authenticated)
 
 
 def check_waiting_lifecycle(browser, url, authenticated):
@@ -138,10 +140,11 @@ def check_waiting_lifecycle(browser, url, authenticated):
         """)
         page = context.new_page()
         page.clock.install()
-        page.route(f"**{MEDIA_PATH}", lambda route: None)
+        page.route(MEDIA_RESOURCE, lambda route: None)
         page.goto(url)
         player = open_player(page)
         status = player.get_by_role("status")
+        expect(player.locator(VIDEO)).to_have_css("opacity", "1")
         wait_button = player.get_by_role("button", name="待機を中止", exact=True)
         expect(status).to_have_text("動画を読み込んでいます…")
         page.clock.run_for(4_500)
@@ -167,15 +170,197 @@ def check_waiting_lifecycle(browser, url, authenticated):
         page.unroute_all(behavior="ignoreErrors")
 
 
+def simulate_video_frames(context):
+    """Keep the media clock independent of delivered frames without using a system decoder."""
+    context.add_init_script("""
+        const videoPrototype = HTMLVideoElement.prototype;
+        const duration = 45;
+        const callbacks = new Map();
+        const media = { time: 0, paused: true, ended: false, deliveredFrames: 0 };
+        const controls = { deliverFrames: true, endedEvents: 0 };
+        let video;
+        let nextCallback = 0;
+        window.testTrialVideoFrames = controls;
+
+        Object.defineProperties(videoPrototype, {
+            currentTime: { configurable: true, get: () => media.time, set: value => { media.time = value; } },
+            duration: { configurable: true, get: () => duration },
+            paused: { configurable: true, get: () => media.paused },
+            ended: { configurable: true, get: () => media.ended },
+            readyState: { configurable: true, get: () => HTMLMediaElement.HAVE_ENOUGH_DATA },
+            videoWidth: { configurable: true, get: () => 720 },
+            videoHeight: { configurable: true, get: () => 1280 }
+        });
+        videoPrototype.load = () => {
+            media.time = 0;
+            media.paused = true;
+            media.ended = false;
+        };
+        videoPrototype.play = function () {
+            video = this;
+            media.paused = false;
+            media.ended = false;
+            queueMicrotask(() => {
+                this.dispatchEvent(new Event("loadeddata"));
+                this.dispatchEvent(new Event("playing"));
+            });
+            return Promise.resolve();
+        };
+        videoPrototype.pause = function () {
+            if (media.paused) return;
+            media.paused = true;
+            queueMicrotask(() => this.dispatchEvent(new Event("pause")));
+        };
+        videoPrototype.requestVideoFrameCallback = callback => {
+            callbacks.set(++nextCallback, callback);
+            return nextCallback;
+        };
+        videoPrototype.cancelVideoFrameCallback = id => callbacks.delete(id);
+        videoPrototype.getVideoPlaybackQuality = () => ({
+            totalVideoFrames: media.deliveredFrames, droppedVideoFrames: 0
+        });
+
+        controls.start = () => setInterval(() => {
+            if (!video || media.paused) return;
+            media.time = Math.min(duration, media.time + 0.1);
+            if (controls.deliverFrames) {
+                const metadata = {
+                    mediaTime: media.time, presentedFrames: ++media.deliveredFrames,
+                    width: 720, height: 1280
+                };
+                for (const [id, callback] of Array.from(callbacks)) {
+                    if (callbacks.delete(id)) callback(performance.now(), metadata);
+                }
+            }
+            video.dispatchEvent(new Event("timeupdate"));
+            if (media.time >= duration) {
+                media.ended = true;
+                media.paused = true;
+                controls.endedEvents += 1;
+                video.dispatchEvent(new Event("pause"));
+                video.dispatchEvent(new Event("ended"));
+            }
+        }, 100);
+    """)
+
+
+def check_frame_failures(browser, url, authenticated):
+    settings = {
+        "viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True,
+        "storage_state": authenticated, "reduced_motion": "reduce", "service_workers": "block"
+    }
+    for failure in ("continuous", "resume_with_sound", "near_end", "manual", "sound_check"):
+        with browser.new_context(**settings) as context:
+            simulate_video_frames(context)
+            page = context.new_page()
+            page.clock.install(time="2026-01-01T00:00:00Z")
+            page.clock.pause_at("2026-01-01T00:00:01Z")
+            page.route(MEDIA_RESOURCE, lambda route: None)
+            page.goto(url)
+            page.evaluate("window.testTrialVideoFrames.start()")
+            plant_url = urljoin(page.url, continuation(page).get_attribute("href"))
+            player = open_player(page, touch=True)
+            video = player.locator(VIDEO)
+            retry = player.get_by_role("button", name="消音で再試行", exact=True)
+            skip = player.get_by_role("button", name="スキップ", exact=True)
+            close = player.get_by_role("button", name="閉じる", exact=True)
+            page.clock.run_for(500)
+            expect(player.get_by_role("button", name="一時停止", exact=True)).to_be_visible()
+            assert video.evaluate("video => video.muted && !video.paused")
+
+            if failure == "sound_check":
+                confirmation = page.locator("dialog.trial-video-confirmation")
+                player.get_by_role("button", name="音を出す", exact=True).tap()
+                confirmation.get_by_role("button", name="閉じる", exact=True).tap()
+                expect(player).to_be_hidden()
+                expect(continuation(page)).to_be_focused()
+                expect(page).to_have_url(url)
+
+                open_player(page, touch=True)
+                player.get_by_role("button", name="音を出す", exact=True).tap()
+                assert video.evaluate("video => video.muted && video.paused")
+                page.clock.resume()
+                confirmation.get_by_role("button", name="スキップ", exact=True).tap()
+                expect(page).to_have_url(plant_url)
+                expect(page.locator(PLANT)).to_be_visible()
+                page.unroute_all(behavior="ignoreErrors")
+                continue
+
+            if failure == "resume_with_sound":
+                player.get_by_role("button", name="一時停止", exact=True).tap()
+                player.get_by_role("button", name="音を出す", exact=True).tap()
+                page.get_by_role("button", name="確認して音を出す", exact=True).tap()
+                assert video.evaluate("video => !video.muted && video.paused")
+                # A user pause must not age the frame watchdog.
+                page.clock.run_for(3_000)
+                expect(retry).to_be_hidden()
+            elif failure == "near_end":
+                video.evaluate("video => { video.currentTime = 43 }")
+                page.clock.run_for(200)
+
+            if failure == "manual":
+                # The browser may still report decoded frames when Safari's display is blank.
+                player.get_by_role("button", name="映像が表示されない", exact=True).tap()
+            else:
+                page.evaluate("window.testTrialVideoFrames.deliverFrames = false")
+                if failure == "resume_with_sound":
+                    player.get_by_role("button", name="再開", exact=True).tap()
+                before = video.evaluate("video => video.currentTime")
+                page.clock.run_for(600)
+                after = video.evaluate("video => ({ time: video.currentTime, paused: video.paused })")
+                assert not after["paused"] and after["time"] > before, (failure, before, after)
+                if failure == "resume_with_sound":
+                    assert video.evaluate("video => !video.muted")
+                page.clock.run_for(3_200)
+
+            expect(retry).to_be_enabled()
+            expect(player.get_by_role("status")).to_contain_text("映像の更新")
+            assert video.evaluate("video => video.muted && video.paused")
+            expect(page).to_have_url(url)
+            expect(page.locator(PLANT)).to_have_count(0)
+            expect(skip).to_be_enabled()
+            expect(close).to_be_enabled()
+
+            if failure == "continuous":
+                close.tap()
+                expect(player).to_be_hidden()
+                expect(continuation(page)).to_be_focused()
+            elif failure == "resume_with_sound":
+                page.evaluate("window.testTrialVideoFrames.deliverFrames = true")
+                retry.tap()
+                page.clock.run_for(700)
+                expect(player.get_by_role("button", name="一時停止", exact=True)).to_be_visible()
+                assert video.evaluate("video => video.muted && !video.paused")
+                expect(page).to_have_url(url)
+                close.tap()
+                expect(player).to_be_hidden()
+            elif failure == "near_end":
+                assert page.evaluate("window.testTrialVideoFrames.endedEvents") == 1
+                page.clock.resume()
+                skip.tap()
+                expect(page).to_have_url(plant_url)
+                expect(page.locator(PLANT)).to_be_visible()
+            else:
+                player.get_by_role("button", name="元の画質で再生", exact=True).tap()
+                page.clock.run_for(700)
+                expect(player.get_by_role("button", name="一時停止", exact=True)).to_be_visible()
+                assert video.evaluate("video => video.muted && !video.paused")
+                assert urlsplit(video.get_attribute("src")).query == ""
+                close.tap()
+                expect(player).to_be_hidden()
+            page.unroute_all(behavior="ignoreErrors")
+
+
 def check_player_layout(page, player):
     video = player.locator(VIDEO)
     assert video.evaluate("video => getComputedStyle(video).objectFit") in ("contain", "scale-down")
+    controls = ("閉じる", "音を出す", "再開", "映像が表示されない", "スキップ")
     for width, height in ((320, 568), (390, 844), (430, 740), (844, 390), (1280, 800)):
         page.set_viewport_size({"width": width, "height": height})
         expect(player).to_be_in_viewport(ratio=0.95)
         expect(video).to_be_in_viewport(ratio=0.95)
         assert player.evaluate("dialog => dialog.scrollWidth <= dialog.clientWidth + 1"), (width, height)
-        for label in ("閉じる", "音を出す", "再開", "スキップ"):
+        for label in controls:
             button = player.get_by_role("button", name=label, exact=True)
             expect(button).to_be_in_viewport(ratio=0.95)
             box = button.bounding_box()
@@ -184,7 +369,7 @@ def check_player_layout(page, player):
     page.set_viewport_size({"width": 320, "height": 568})
     page.evaluate("document.documentElement.style.fontSize = '200%'")
     assert player.evaluate("dialog => dialog.scrollWidth <= dialog.clientWidth + 1")
-    for label in ("閉じる", "音を出す", "再開", "スキップ"):
+    for label in controls:
         button = player.get_by_role("button", name=label, exact=True)
         button.scroll_into_view_if_needed()
         expect(button).to_be_in_viewport(ratio=0.95)
@@ -253,7 +438,7 @@ def check_sound_confirmation(page, player, video):
     assert video.evaluate("video => video.muted && video.paused")
 
 
-def check_video_playback(browser, saved_url, results_url, authenticated):
+def check_video_playback(browser, saved_url, results_url, authenticated, *, full_duration=False):
     with browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
                              storage_state=authenticated, reduced_motion="reduce",
                              service_workers="block") as context:
@@ -266,6 +451,7 @@ def check_video_playback(browser, saved_url, results_url, authenticated):
             player = open_player(page, touch=True)
         response = received.value
         assert response.url.startswith(f"{ORIGIN}/")
+        assert parse_qs(urlsplit(response.url).query).get("rendition") == ["compact"]
         if browser.browser_type.name == "webkit" and response.status == 0:
             # WebKit's media pipeline can report an opaque response to Playwright.
             # Probe HTTP Range separately with the same authenticated cookie jar.
@@ -283,19 +469,26 @@ def check_video_playback(browser, saved_url, results_url, authenticated):
             height: video.videoHeight, duration: video.duration
         })""")
         assert media["inline"] and media["muted"], media
-        assert (media["width"], media["height"]) == (1080, 1920), media
+        assert (media["width"], media["height"]) == (720, 1280), media
         assert 44.9 <= media["duration"] <= 45.1, media
         expect(page).to_have_url(results_url)
         # Check the mute property without playing any audible output.
         video.evaluate("video => video.volume = 0")
         check_sound_confirmation(page, player, video)
         check_player_layout(page, player)
-        paused_at = video.evaluate("video => video.currentTime")
-        player.get_by_role("button", name="再開", exact=True).tap()
-        page.wait_for_function("""([selector, before]) => {
-            const video = document.querySelector(selector);
-            return !video.paused && video.currentTime > before + 0.1;
-        }""", arg=[VIDEO, paused_at])
+        for position in (4, 17, 33):
+            video.evaluate("(video, position) => { video.currentTime = position }", position)
+            page.wait_for_function("""([selector, position]) => {
+                const video = document.querySelector(selector);
+                return !video.seeking && Math.abs(video.currentTime - position) < 0.2;
+            }""", arg=[VIDEO, position])
+            player.get_by_role("button", name="再開", exact=True).tap()
+            page.wait_for_function("""([selector, position]) => {
+                const video = document.querySelector(selector);
+                return !video.paused && video.currentTime > position + 0.1;
+            }""", arg=[VIDEO, position])
+            player.get_by_role("button", name="一時停止", exact=True).tap()
+            expect(video).to_have_js_property("paused", True)
         page.keyboard.press("Escape")
         expect(player).not_to_be_visible()
         expect(continuation(page)).to_be_focused()
@@ -324,14 +517,14 @@ def check_video_playback(browser, saved_url, results_url, authenticated):
         plant_url = urljoin(page.url, continuation(page).get_attribute("href"))
         open_player(page, touch=True)
         page.wait_for_function("selector => document.querySelector(selector).currentTime > 0.15", arg=VIDEO)
-        # Seek close to the end, then let the actual media pipeline emit its native ended event.
-        video.evaluate("""video => {
+        video.evaluate("""(video, fullDuration) => {
             video.addEventListener("ended", event => {
                 if (event.isTrusted) sessionStorage.setItem("test-trial-video-ended-natively", "yes");
             }, { capture: true, once: true });
-            video.currentTime = video.duration - 0.4;
-        }""")
-        expect(page).to_have_url(plant_url)
+            if (!fullDuration) video.currentTime = video.duration - 0.4;
+        }""", full_duration)
+        assert video.evaluate("video => video.muted")
+        expect(page).to_have_url(plant_url, timeout=55_000 if full_duration else 5_000)
         assert page.evaluate('sessionStorage.getItem("test-trial-video-ended-natively")') == "yes"
         plant = page.locator(PLANT)
         expect(plant).to_be_visible()

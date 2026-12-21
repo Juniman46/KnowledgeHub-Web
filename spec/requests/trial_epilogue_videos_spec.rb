@@ -7,9 +7,62 @@ RSpec.describe "本人専用の体験の結びの動画", type: :request do
   let(:video_path) { team_trial_epilogue_video_path(trial) }
   let(:video_file) { Rails.root.join("app/media/narehub-epilogue.mp4") }
   let(:video_size) { video_file.size }
+  let(:compact_path) { team_trial_epilogue_video_path(trial, rendition: "compact") }
+  let(:compact_file) { Rails.root.join("app/media/narehub-epilogue-720p.mp4") }
 
   before do
     %w[設備・備品 お客様対応].each { |name| Category.find_or_create_by!(team_id: nil, name: name) }
+  end
+
+  it "軽量版も進捗確認済みの本人にだけ配信する" do
+    get compact_path, headers: { "Range" => "bytes=0-1" }
+    expect(response).to redirect_to(new_session_path)
+
+    sign_in(owner)
+    complete_practice
+    get compact_path, headers: { "Range" => "bytes=0-1" }
+    expect(response).to have_http_status(:not_found)
+
+    discover_practice
+    head compact_path
+    expect(response).to have_http_status(:ok)
+    expect(response.headers["Content-Length"]).to eq(compact_file.size.to_s)
+    expect(response.body).to be_empty
+
+    get team_trial_epilogue_video_path(trial, rendition: "unknown")
+    expect(response).to have_http_status(:not_found)
+    get "/assets/narehub-epilogue-720p.mp4"
+    expect(response).to have_http_status(:not_found)
+
+    delete session_path
+    sign_in(create(:user, email_verified_at: Time.current))
+    get compact_path, headers: { "Range" => "bytes=0-1" }
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it "軽量版の先頭と末尾からのバイト範囲に応答する" do
+    sign_in(owner)
+    complete_practice
+    discover_practice
+    size = compact_file.size
+
+    get compact_path, headers: { "Range" => "bytes=0-1" }
+    expect(response).to have_http_status(:partial_content)
+    expect(response.media_type).to eq("video/mp4")
+    expect(response.headers["Accept-Ranges"]).to eq("bytes")
+    expect(response.headers["Content-Range"]).to eq("bytes 0-1/#{size}")
+    expect(response.headers["Cache-Control"]).to include("no-store")
+    expect(response.headers["Cross-Origin-Resource-Policy"]).to eq("same-origin")
+    expect(response.body.b).to eq(File.binread(compact_file, 2))
+
+    get compact_path, headers: { "Range" => "bytes=-64" }
+    expect(response).to have_http_status(:partial_content)
+    expect(response.headers["Content-Range"]).to eq("bytes #{size - 64}-#{size - 1}/#{size}")
+    expect(response.body.b).to eq(File.binread(compact_file, 64, size - 64))
+
+    get compact_path, headers: { "Range" => "bytes=#{size}-" }
+    expect(response).to have_http_status(:range_not_satisfiable)
+    expect(response.headers["Content-Range"]).to eq("bytes */#{size}")
   end
 
   it "本人が完結と再検索を終えるまで原本を配信しない" do
