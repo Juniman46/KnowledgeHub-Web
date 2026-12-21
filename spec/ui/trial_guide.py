@@ -48,11 +48,16 @@ def start_trial(page):
     return page.url
 
 
+def wait_for_ring_results(page):
+    expect(page.locator("#q")).to_have_value("リング")
+    expect(page.locator("[data-record-search-landing]").first).to_be_focused()
+
+
 def check_guide(page, key, action):
     page.wait_for_function("""key => !document.documentElement.hasAttribute("data-turbo-preview") &&
       Boolean(document.querySelector("[data-trial-guide-step='" + key + "']"))""", arg=key)
     if key == "ring-answer":
-        expect(page.locator("[data-record-search-landing]").first).to_be_focused()
+        wait_for_ring_results(page)
     frame(page)
     action.wait_for(state="visible")
     action.evaluate("""action => {
@@ -151,6 +156,8 @@ def open_practice(page, *, guided):
     for key, action in actions:
         if guided:
             check_guide(page, key, action)
+        elif key == "ring-answer":
+            wait_for_ring_results(page)
         action.click()
     expect(page.get_by_role("heading", name="練習用の相談", exact=True)).to_be_visible()
 
@@ -329,6 +336,7 @@ def check_layout_and_preferences(browser, *, narrow=False):
         page.reload()
         expect(toggle).to_have_attribute("aria-pressed", "false")
         ring_search(page).tap()
+        wait_for_ring_results(page)
         details = page.locator(".guided-trial-example > summary")
         expect(details).to_be_visible()
         expect_no_delayed_guide(page)
@@ -390,6 +398,7 @@ def check_denied_storage(browser):
         expect(page.locator(TOGGLE)).not_to_be_visible()
         expect_no_delayed_guide(page)
         ring_search(page).tap()
+        wait_for_ring_results(page)
         page.locator(".guided-trial-example > summary").tap()
         expect(page.locator(".guided-trial-arrangement > summary")).to_be_visible()
         expect(page.locator(ACTIVE)).to_have_count(0)
