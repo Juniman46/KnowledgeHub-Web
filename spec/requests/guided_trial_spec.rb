@@ -171,7 +171,8 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     get party_url
     follow_link("葉っぱの話へ戻る")
     expect(epilogue_counts).to eq(%w[5件 2件])
-    expect(page.at_css(".record-helpful button").text.strip).to eq("いいねを取り消す")
+    expect(page.at_css(".record-helpful button").text.strip).to eq("取り消す")
+    expect(page.at_css(".record-helpful button")["aria-label"]).to eq("いいねを取り消す")
     delete plant_like, headers: { "ACCEPT" => "text/vnd.turbo-stream.html" }
     expect(page.css("turbo-stream").map { |stream| stream["target"] }).to eq([ plant_post["id"] ])
     expect(page.at_css(".record-helpful-number").text).to eq("4件")

@@ -299,12 +299,13 @@
 }
 .record-card .record-helpful button:disabled { opacity: .6; }
 .record-helpful-number { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.record-card:not(:has(.record-addenda)) .record-footer .record-helpful-count { display: none; }
+.record-card:not(:has(.record-addenda)) .record-footer .record-helpful:not(.record-helpful--shared) .record-helpful-count { display: none; }
 .record-addendum .record-helpful { margin-top: 0.4rem; }
 .record-pending { color: #764a0b; }
 .record-card .record-posted { margin-inline-start: auto; }
 .record-card .record-addenda { border-top: 1px solid var(--line); margin-top: 0.6rem; }
 .record-addendum { margin: 0.5rem 0; }
+.record-correction-badge { margin-inline-start: .3em; color: var(--pine); text-decoration: underline; }
 .record-addenda summary { cursor: pointer; color: var(--pine); font-weight: 600; min-height: 2.75rem; padding-block: 0.65rem; }
 .record-addenda-hide, .record-addenda[open] .record-addenda-show { display: none; }
 .record-addenda[open] .record-addenda-hide { display: inline; }

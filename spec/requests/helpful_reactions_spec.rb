@@ -139,7 +139,7 @@ RSpec.describe "相談の「助かった」と共有の「いいね」", type: :
       follow_redirect!
       expect(html.at_css("[role='status']").text).to eq("「いいね」を付けました。")
       expect_control(entry, count: 1, selected: true, label: "いいね")
-      expect(reaction_box(entry).at_css("button").text.strip).to eq("いいねを取り消す")
+      expect(reaction_box(entry).at_css("button").text.strip).to eq("取り消す")
     end
     other = create_record(author)
     get team_records_path(team)
@@ -160,13 +160,54 @@ RSpec.describe "相談の「助かった」と共有の「いいね」", type: :
     path = reaction_path(first_note, from: "list")
     post path, headers: headers
     expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-    expect_control(outcome, count: 1, selected: false, label: "いいね")
+    expect(html.css("turbo-stream").map { |stream| stream["target"] }).to eq(
+      [ "helpful_record_entry_#{first_note.id}", "helpful_total_record_#{record.id}" ]
+    )
     expect_control(first_note, count: 1, selected: true, label: "いいね")
     expect(html.at_css(".record-helpful-total").text.strip).to eq("「いいね」合計 2件（コメント分を含む）")
     delete path, headers: headers
     expect(response.media_type).to eq("text/vnd.turbo-stream.html")
     expect_control(first_note, count: 0, selected: false, label: "いいね")
     expect(html.at_css(".record-helpful-total").text.strip).to eq("「いいね」合計 1件（コメント分を含む）")
+  end
+
+  it "共有の詳細では付け外しした対象だけを更新し、読み上げ用の名前と件数を保つ" do
+    record.update!(origin: "direct_share")
+    [ outcome, first_note, second_note ].each do |entry|
+      HelpfulReaction.create!(record_entry: entry, membership: author)
+    end
+    headers = { "ACCEPT" => "text/vnd.turbo-stream.html" }
+    path = reaction_path(first_note, filters)
+    target = "helpful_record_entry_#{first_note.id}"
+
+    post path, headers: headers
+    expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+    expect(html.css("turbo-stream").map { |stream| stream["target"] }).to eq([ target ])
+    expect(html.at_css("turbo-stream")["method"]).to eq("morph")
+    expect_control(first_note, count: 2, selected: true, label: "いいね")
+    expect(reaction_box(first_note).at_css("button").text.strip).to eq("取り消す")
+    expect(reaction_box(first_note).at_css(".record-helpful-count")["aria-live"]).to eq("polite")
+    expect(reaction_box(first_note).at_css("form")["action"]).to eq(path)
+
+    delete path, headers: headers
+    expect(html.css("turbo-stream").map { |stream| stream["target"] }).to eq([ target ])
+    expect_control(first_note, count: 1, selected: false, label: "いいね")
+    expect(HelpfulReaction.where(record_entry: [ outcome, second_note ]).count).to eq(2)
+  end
+
+  it "共有のコメントをHTMLで操作したとき、絞り込みと操作した位置を保つ" do
+    record.update!(origin: "direct_share")
+    record.record_categories.create!(category: category, is_primary: true)
+    post reaction_path(first_note, filters)
+    detail_options = filters.merge(anchor: "helpful_record_entry_#{first_note.id}")
+    expect(response).to redirect_to(team_record_path(team, record, detail_options))
+
+    delete reaction_path(first_note, filters.merge(from: "list"))
+    list_options = filters.merge(open_comment: first_note.id, anchor: "comment_record_entry_#{first_note.id}")
+    expect(response).to redirect_to(team_records_path(team, list_options))
+    follow_redirect!
+    expect(html.at_css("details[open] ##{list_options[:anchor]}")).to be_present
+    expect_control(first_note, count: 0, selected: false, label: "いいね")
   end
 
   it "体験の共有では本文とコメントを区別し、Turboの付け外しで内訳と合計を更新する" do

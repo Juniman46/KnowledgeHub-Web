@@ -37,12 +37,9 @@
 .trial-epilogue-body img { width: min(36%, 7.5rem); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: .6rem; }
 .trial-epilogue-body p { flex: 1 1 9rem; min-width: 0; }
 .trial-epilogue-comment { border-top: 1px solid var(--line); padding-top: .4rem; margin-top: .5rem; }
-.trial-epilogue-comment header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem; }
-.trial-epilogue-comment header .record-helpful { margin: 0; }
+.trial-epilogue-comment > p { margin-block-start: .2rem; }
 .trial-epilogue-comment strong { color: var(--pine); }
 .trial-epilogue .record-helpful { margin-top: .45rem; }
-.trial-epilogue .record-helpful button { padding-inline: .8rem; border-radius: 2rem; }
-.trial-epilogue .record-helpful button.record-reacted { background: var(--green); color: white; }
 .trial-epilogue .trial-epilogue-invite {
   margin-block: 1.2rem .65rem;
   text-align: center;

@@ -75,7 +75,8 @@
   </div>
   <% if record.addenda.any? %>
     <% addenda_title = "#{record_addendum_label(record)}#{record.addenda.size}件" %>
-    <details class="record-addenda">
+    <% open_comment = record.direct_share? && record.addenda.any? { |entry| entry.id.to_s == params[:open_comment] } %>
+    <%= tag.details class: "record-addenda", open: open_comment do %>
       <%= tag.summary data: { action: ("click->record-comments#reveal" if record.direct_share?) } do %>
         <span class="record-addenda-show"><%= addenda_title %>を見る</span>
         <span class="record-addenda-hide"><%= addenda_title %>を閉じる</span>
@@ -86,6 +87,10 @@
           <p class="record-updated">
             <%= record_time addendum.published_at %>
             <%= addendum.author_signature %>
+            <% if record.direct_share? && addendum.public_correction_target? && addendum.latest_version&.correction_author_name? %>
+              <%= link_to "訂正済み", team_record_entry_correction_path(@team, record, addendum, record_list_options.merge(from: "list")),
+                          class: "record-correction-badge", aria: { label: "訂正済みのコメントの訂正履歴を見る" } %>
+            <% end %>
           </p>
           <p class="record-addendum-body"><%= addendum.latest_version&.body %></p>
           <% if record.completed? %>
@@ -93,7 +98,7 @@
           <% end %>
         <% end %>
       <% end %>
-    </details>
+    <% end %>
   <% end %>
   <% if record.consultation? %>
     <% if record.completed? %>

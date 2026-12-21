@@ -1,33 +1,33 @@
-.trial-epilogue .trial-epilogue-comment > header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.trial-epilogue .record-helpful {
-  display: grid;
-  grid-template-columns: minmax(0, 10em) minmax(0, 1fr);
+.record-helpful.record-helpful--shared {
+  justify-content: start;
+  min-inline-size: 0;
   max-inline-size: 100%;
 }
 
-.trial-epilogue .record-helpful button {
+.record-helpful--shared form {
+  flex: none;
+  inline-size: 6.25rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.record-helpful.record-helpful--shared button {
   inline-size: 100%;
+  min-inline-size: 0;
   min-block-size: 44px;
-  display: grid;
-  place-items: center;
+  padding-inline: 0.4rem;
+  border-color: var(--green);
+  border-radius: 2rem;
+  white-space: nowrap;
 }
 
-.trial-epilogue .record-helpful button > span,
-.trial-epilogue .record-helpful button::before {
-  grid-area: 1 / 1;
+.record-helpful--shared .record-helpful-count {
+  flex: 0 1 10.5rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
-.trial-epilogue .record-helpful button::before {
-  content: attr(data-reaction-long-label);
-  visibility: hidden;
-}
-
-@media (min-width: 30rem) {
-  .trial-epilogue .trial-epilogue-comment > header {
-    grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
-  }
+.record-helpful--shared button.record-reacted {
+  background: #e1ead2;
+  color: var(--pine);
 }

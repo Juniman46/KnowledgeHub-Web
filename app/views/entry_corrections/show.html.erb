@@ -19,5 +19,10 @@
   <% end %>
   <% options = record_list_options %>
   <% options = options.merge(anchor: dom_id(@entry, :comment)) if @entry.shared_comment? %>
-  <%= link_to "記録に戻る", team_record_path(@team, @record, options), class: "records-back" %>
+  <% return_path = if @entry.shared_comment? && params[:from] == "list"
+                     team_records_path(@team, options.merge(open_comment: @entry.id))
+                   else
+                     team_record_path(@team, @record, options)
+                   end %>
+  <%= link_to "記録に戻る", return_path, class: "records-back" %>
 </main>

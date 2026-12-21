@@ -34,9 +34,9 @@
       <div class="trial-epilogue-comment" data-trial-line="<%= index.zero? ? "reply" : "response" %>">
         <header>
           <strong><%= entry.author_signature %></strong>
-          <%= render "helpful_reaction", record: @record, entry: entry, epilogue: true %>
         </header>
         <p><%= trial_epilogue_comment(entry, scene) %></p>
+        <%= render "helpful_reaction", record: @record, entry: entry, epilogue: true %>
       </div>
     <% end %>
   </article>
