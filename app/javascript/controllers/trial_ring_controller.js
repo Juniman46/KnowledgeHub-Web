@@ -116,6 +116,7 @@ export default class extends Controller {
   listenForPositionInterruption() {
     this.interaction?.abort()
     this.interaction = new AbortController()
+    this.element.setAttribute("data-trial-ring-positioning", "")
     const { signal } = this.interaction
     for (const eventName of ["wheel", "touchstart", "touchmove", "pointerdown", "keydown"]) {
       window.addEventListener(eventName, this.interrupt, { passive: true, signal })
@@ -150,13 +151,14 @@ export default class extends Controller {
   }
 
   interrupt = event => {
-    if (event.target?.closest?.(".guided-trial-ring-skip")) return
+    if (event.target?.closest?.(".guided-trial-ring-skip, [data-trial-guide-toggle]")) return
     this.stop()
   }
 
   stop = () => {
     clearTimeout(this.timer)
     this.interaction?.abort()
+    this.element.removeAttribute("data-trial-ring-positioning")
     this.element.classList.remove("is-revealing")
     this.element.querySelectorAll("[data-trial-ring-mark]").forEach(source => {
       delete source.dataset.trialRingMark

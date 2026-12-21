@@ -23,9 +23,12 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body data-controller="keyboard-viewport record-search-scroll record-comments">
+  <% trial_guide = @team&.trial? && @membership && @membership.user_id == @team.trial_owner_id %>
+  <body data-controller="keyboard-viewport record-search-scroll record-comments<%= " trial-guide" if trial_guide %>"
+        <% if trial_guide %>data-trial-guide-user-id="<%= @membership.user_id %>"
+        data-trial-guide-team-id="<%= @team.id %>"<% end %>>
     <div class="studio-shell <%= "studio-entrance" if controller_name == "home" %>">
-      <%= render "shared/studio_header" unless controller_name == "home" %>
+      <%= render "shared/studio_header", trial_guide: trial_guide unless controller_name == "home" %>
       <%= content_for?(:page_body) ? yield(:page_body) : yield %>
     </div>
   </body>

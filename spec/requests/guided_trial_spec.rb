@@ -130,10 +130,12 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
       team_records_path(trial, find_record: practice.id, trial_result: 1, anchor: "trial-ending")
     )
 
-    invitation = page.at_css(".trial-epilogue-invite + a")
+    invitation = page.at_css('[data-trial-guide-step="plant-party"] > a')
     expect(invitation.text).to include("忘年会のお知らせを見る")
+    expect(page.at_css("#trial-guide-plant-party")["aria-hidden"]).to eq("true")
     get invitation["href"]
     expect(page.at_css("main")["data-scene"]).to eq("party")
+    expect(page.at_css("[data-trial-guide-step]")).to be_nil
     expect(page.at_css(".trial-epilogue-body p").text).to eq(party.outcome_entry.latest_version.body)
     expect_epilogue_comments(party)
     expect(page.at_css('[data-trial-marker="party"]').text).to eq("ユイちゃんの分は先に確保しとくわ")
@@ -167,7 +169,7 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     follow_redirect!
     expect(page.at_css("main")["data-scene"]).to eq("plant")
     expect(epilogue_counts).to eq(%w[5件 2件])
-    party_url = page.at_css(".trial-epilogue-invite + a")["href"]
+    party_url = page.at_css('[data-trial-guide-step="plant-party"] > a')["href"]
     get party_url
     follow_link("葉っぱの話へ戻る")
     expect(epilogue_counts).to eq(%w[5件 2件])
@@ -179,7 +181,7 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     get plant_url
     expect(epilogue_counts).to eq(%w[4件 2件])
     expect(page.at_css(".record-helpful button").text.strip).to eq("いいね")
-    expect(page.at_css(".trial-epilogue-invite + a")["href"]).to eq(party_url)
+    expect(page.at_css('[data-trial-guide-step="plant-party"] > a')["href"]).to eq(party_url)
   end
 
   it "忘年会のコメントへのいいねは元の投稿や別のコメントに影響せず再読み込み後も残る" do

@@ -7,6 +7,12 @@
     <%= link_to brand, @team ? team_records_path(@team) : root_path, class: "studio-logo" %>
     <% if @team %>
       <span class="studio-team <%= "guided-trial-badge" if @team.trial? %>"><%= @team.trial? ? "体験中" : @team.name %></span>
+      <% if local_assigns[:trial_guide] %>
+        <span class="trial-guide-toggle-slot">
+          <button type="button" class="trial-guide-toggle" data-trial-guide-toggle
+                  aria-pressed="false" hidden>ガイド</button>
+        </span>
+      <% end %>
       <%= link_to studio_icon(:user), account_path, aria: { label: "アカウント" }, class: "studio-account" %>
     <% end %>
   <% end %>

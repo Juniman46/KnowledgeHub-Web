@@ -36,8 +36,10 @@
       <p class="guided-trial-nao-label"><%= render "records/trial_story_avatar" %> ナオ（体験ストーリー）</p>
       <p class="guided-trial-nao-quote">エレファントで腰が丸まるお客様、どう声かけよ？ ナレハブで探してみよ。</p>
     </div>
-    <div data-trial-line="handoff-search">
+    <div class="trial-guide-slot" data-trial-line="handoff-search" data-trial-guide-step="nao-search">
+      <%= render "shared/trial_guide_bubble", step: "nao-search", caption: "ナオさんの目線で" %>
       <%= button_to "ナオさんになって記録を探す", search_result_team_records_path(@team), class: "studio-action",
+                    data: { trial_guide_control: true },
                     params: { from_trial_result: "1", find_record: @record.id, outcome_version_id: outcome.latest_version.id },
                     form: { data: { record_search_path: team_records_path(@team) } } %>
     </div>

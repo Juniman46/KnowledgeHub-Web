@@ -42,9 +42,13 @@
   </article>
   <% if plant %>
     <p class="trial-epilogue-invite" data-trial-line="invitation">そんなナオさんから、お誘いが。</p>
-    <%= link_to team_record_path(@team, trial_epilogue_shares.fetch("party"), trial_epilogue: 1), class: "studio-action" do %>
-      <span aria-hidden="true">🍻</span>忘年会のお知らせを見る
-    <% end %>
+    <div class="trial-guide-slot" data-trial-guide-step="plant-party">
+      <%= render "shared/trial_guide_bubble", step: "plant-party", caption: "ナオさんからお誘いです" %>
+      <%= link_to team_record_path(@team, trial_epilogue_shares.fetch("party"), trial_epilogue: 1),
+                  class: "studio-action", data: { trial_guide_control: true } do %>
+        <span aria-hidden="true">🍻</span>忘年会のお知らせを見る
+      <% end %>
+    </div>
   <% else %>
     <div class="trial-epilogue-close" data-trial-narration-target="next" data-trial-narration-center>
       <div data-trial-line="book" data-trial-final-line><%= render "trial_story_crest" %></div>

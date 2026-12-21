@@ -13,7 +13,8 @@
     <p class="guided-trial-example-note">体験用の保存済み要約です。入力内容は外部AIに送信しません。</p>
   </div>
   <details class="guided-trial-example" data-trial-ring-target="preview" data-action="toggle->trial-ring#previewChanged">
-    <summary>
+    <summary class="trial-guide-summary" data-trial-guide-step="ring-answer" data-trial-guide-control>
+      <%= render "shared/trial_guide_bubble", step: "ring-answer", caption: "7個そろった理由は？", description_only: true %>
       <span><span aria-hidden="true">✨</span> この答え、どうやって整ったの？</span>
       <span class="guided-trial-expand">仲間のやりとりを見てみる</span>
       <span class="guided-trial-collapse">仲間のやりとりを閉じる</span>
@@ -36,7 +37,8 @@
       <% end %>
     </ol>
     <details class="guided-trial-arrangement" data-trial-ring-target="arrangement" data-action="toggle->trial-ring#arrangementChanged">
-      <summary>
+      <summary class="trial-guide-summary" data-trial-guide-step="ring-polish" data-trial-guide-control>
+        <%= render "shared/trial_guide_bubble", step: "ring-polish", caption: "ひとつの答えに！", description_only: true %>
         <span class="guided-trial-arrange-start studio-action"><span aria-hidden="true">✨</span> AIでやりとりを整えてみる</span>
         <span class="guided-trial-arrange-state">✓ 整った記録を表示中<span class="guided-trial-arrange-close">要約を閉じる</span></span>
       </summary>
@@ -62,7 +64,11 @@
             <%= link_to "あなたの体験記録を見る", team_record_path(@team, practice, practice_options), class: "studio-action" %>
           <% else %>
             <p>今度は、あなたが相談する番です。レッスン中、お客様の姿勢について仲間に相談したあなたに、2人からアドバイスが届きました。</p>
-            <%= link_to "仲間からの返信を見る", new_team_record_outcome_path(@team, practice, practice_options), class: "studio-action" %>
+            <div class="trial-guide-slot" data-trial-guide-step="ring-replies">
+              <%= render "shared/trial_guide_bubble", step: "ring-replies", caption: "今度はあなたの番！" %>
+              <%= link_to "仲間からの返信を見る", new_team_record_outcome_path(@team, practice, practice_options),
+                          class: "studio-action", data: { trial_guide_control: true } %>
+            </div>
           <% end %>
         <% end %>
       </section>

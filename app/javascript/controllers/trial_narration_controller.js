@@ -228,6 +228,7 @@ export default class extends Controller {
   }
 
   handleManual = event => {
+    if (event.target?.closest?.("[data-trial-guide-toggle]")) return
     if (!this.onSkipButton(event)) this.skip()
   }
 

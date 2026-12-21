@@ -44,11 +44,15 @@
       <% end %>
       <p class="guided-trial-story-lines guided-trial-ending-knowledge"><span data-trial-line="experience" data-trial-final-line>日々のちょっとした相談や気づきが</span><span data-trial-line="accumulate" data-trial-final-line>積み重なって、</span><span data-trial-line="knowledge" data-trial-final-line>チームだけの知識になっていく。</span></p>
       <p class="guided-trial-ending-emphasis guided-trial-finale" data-trial-line="closing" data-trial-final-line><%= studio_icon(:sparkles) %><strong>それが、<span class="guided-trial-finale-brand">ナレハブ</span>です。</strong><%= studio_icon(:sparkles) %></p>
-      <div class="guided-trial-next-actions" data-trial-line="choices" data-trial-final-line>
+      <div class="guided-trial-next-actions" data-trial-line="choices" data-trial-final-line
+           <% if shares %>data-trial-guide-step="trial-video"<% end %>>
         <% if shares %>
+          <span class="trial-guide-video-slot">
+            <%= render "shared/trial_guide_bubble", step: "trial-video", caption: "もうひとつの物語へ" %>
+          </span>
           <%= link_to plant_path,
                       class: "studio-action studio-action--outline trial-epilogue-link",
-                      data: { action: "click->trial-video#open" },
+                      data: { action: "click->trial-video#open", trial_guide_control: true },
                       aria: { label: "もう少し体験する", describedby: "trial-epilogue-teaser" } do %>
             <span class="trial-epilogue-thumb" data-trial-line="leaf" data-trial-final-line aria-hidden="true">
               <%= image_tag TrialSamples.illustration(shares.fetch("plant")).fetch(:file), alt: "", width: 54, height: 54 %>

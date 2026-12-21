@@ -44,8 +44,11 @@
         <section class="guided-trial-challenge" aria-labelledby="guided-trial-challenge-title">
           <h2 id="guided-trial-challenge-title" data-trial-line="follow">もうすぐレッスン。<wbr>リングが7個必要です。</h2>
           <p>仲間の記録を探してみましょう。</p>
-          <%= link_to "「リング」で探してみる", team_records_path(@team, q: "リング"),
-                      class: "studio-action", data: { record_search_trigger: true } %>
+          <div class="trial-guide-slot" data-trial-guide-step="ring-search">
+            <%= render "shared/trial_guide_bubble", step: "ring-search", caption: "まずはここをタップ！", secondary: "仲間の記録を探してみよう。" %>
+            <%= link_to "「リング」で探してみる", team_records_path(@team, q: "リング"),
+                        class: "studio-action", data: { record_search_trigger: true, trial_guide_control: true } %>
+          </div>
         </section>
       <% end %>
     </div>
