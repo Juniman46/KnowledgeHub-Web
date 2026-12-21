@@ -341,7 +341,7 @@ docker compose exec -T -e RAILS_ENV=test web bundle exec rspec spec/requests/rec
 
 所属・権限のテストでは、同じチームのメンバーと別チームの利用者を用意し、閲覧・更新の許可と拒否の両方を確認します。相談の要約は[固定応答を使ったテスト](spec/requests/consultation_summary_spec.rb)で、採用した原文と表示の対応を確認します。
 
-レポートは `coverage/index.html` に出力されます。個別実行後に全体を計測するときは、ファイルを指定せずにRSpecを再実行してください。Macでは `open coverage/index.html`、PowerShellでは `Start-Process .\coverage\index.html` で開けます。CIでは `rspec-coverage` から取得できます。
+ローカルでRSpecを実行すると、詳細レポートが `coverage/index.html` に出力されます。個別実行後に全体を計測するときは、ファイルを指定せずにRSpecを再実行してください。Macでは `open coverage/index.html`、PowerShellでは `Start-Process .\coverage\index.html` で開けます。GitHub Actionsの実行概要には、RSpecの実行件数・失敗件数と、行・分岐カバレッジの全体割合を表示します。
 
 </details>
 
