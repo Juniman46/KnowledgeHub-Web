@@ -49,6 +49,43 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     expect(response.body).to include("横から見てほしかったら声かけて〜！")
   end
 
+  it "『整う』の説明を通ったことだけを本人の体験に保存する" do
+    get team_records_path(trial), params: { q: "リング" }
+    expect(page.at_css("[data-trial-progress-polish]").text).to eq("② まとめる")
+    expect(trial.reload.trial_terminology_explained_at).to be_nil
+
+    post team_trial_terminology_path(trial)
+    expect(response).to have_http_status(:no_content)
+    explained_at = trial.reload.trial_terminology_explained_at
+    expect(explained_at).to be_present
+    expect(trial.trial_completed_at).to be_nil
+    expect(practice).not_to be_completed
+    expect { post team_trial_terminology_path(trial) }.not_to(change { trial.reload.trial_terminology_explained_at })
+
+    delete session_path
+    post session_path, params: { email: user.email, password: user.password }
+    paths = [
+      team_records_path(trial), team_record_path(trial, practice), new_team_record_outcome_path(trial, practice)
+    ]
+    paths.each do |path|
+      get path
+      expect(page.at_css("[data-trial-progress-polish]").text).to eq("② 整う")
+    end
+  end
+
+  it "別のユーザーの体験チームや通常チームの進捗は変更できない" do
+    other_trial = PersonalTrial.start!(create(:user, email_verified_at: Time.current))
+    post team_trial_terminology_path(other_trial)
+    expect(response).to have_http_status(:not_found)
+    expect(other_trial.reload.trial_terminology_explained_at).to be_nil
+
+    normal_team = Team.create!(name: "通常チーム")
+    normal_team.memberships.create!(user: user, role: "member", joined_at: Time.current, welcome_seen_at: Time.current)
+    post team_trial_terminology_path(normal_team)
+    expect(response).to have_http_status(:not_found)
+    expect(normal_team.reload.trial_terminology_explained_at).to be_nil
+  end
+
   it "練習用の結果を一度保存し、実際の検索で見つける" do
     get new_team_record_outcome_path(trial, practice)
     submit = outcome_form
@@ -60,12 +97,12 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     answer = TrialSamples.practice(:example_answer)
     expect { post_outcome(submit, answer) }.to change(RecordEntry, :count).by(1)
     follow_redirect!
-    expect(response.body).to include("あなたの経験が、チームの知識になりました！", answer, practice.outcome_entry.published_at.iso8601)
+    expect_saved_practice(answer)
     expect(trial_stage).to eq("③ 残す")
     expect(response.body).to include("ナオさんになって記録を探す", "数日後")
     expect { post_outcome(submit, answer) }.not_to change(RecordEntry, :count)
     follow_redirect!
-    expect(response.body).not_to include("あなたの経験が、チームの知識になりました！")
+    expect(page.at_css(".guided-trial-saved-heading")).to be_nil
     submit_practice_search
     expect(page.at_css("#q")["value"]).to eq("エレファント")
     expect(page.at_css("#record_#{practice.id} h2 mark").text).to eq("エレファント")
@@ -81,7 +118,7 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
   it "JavaScriptなしでも結びから既存の観葉植物と忘年会の共有を順に読める" do
     discover_practice
     teaser = page.at_css("a.trial-epilogue-link")
-    expect(teaser.text).to include("ユイさんのうれしい話を見る（動画・30秒）")
+    expect(teaser.text).to include("「整う」とユイさんの物語（動画・45秒）")
     expect(teaser["href"]).to eq(team_record_path(trial, plant, trial_epilogue: 1))
     expect { get teaser["href"] }.not_to change(Record, :count)
     expect(page.at_css("main")["data-scene"]).to eq("plant")
@@ -93,10 +130,12 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
       team_records_path(trial, find_record: practice.id, trial_result: 1, anchor: "trial-ending")
     )
 
-    invitation = page.at_css(".trial-epilogue-invite + a")
+    invitation = page.at_css('[data-trial-guide-step="plant-party"] > a')
     expect(invitation.text).to include("忘年会のお知らせを見る")
+    expect(page.at_css("#trial-guide-plant-party")["aria-hidden"]).to eq("true")
     get invitation["href"]
     expect(page.at_css("main")["data-scene"]).to eq("party")
+    expect(page.at_css("[data-trial-guide-step]")).to be_nil
     expect(page.at_css(".trial-epilogue-body p").text).to eq(party.outcome_entry.latest_version.body)
     expect_epilogue_comments(party)
     expect(page.at_css('[data-trial-marker="party"]').text).to eq("ユイちゃんの分は先に確保しとくわ")
@@ -130,18 +169,19 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     follow_redirect!
     expect(page.at_css("main")["data-scene"]).to eq("plant")
     expect(epilogue_counts).to eq(%w[5件 2件])
-    party_url = page.at_css(".trial-epilogue-invite + a")["href"]
+    party_url = page.at_css('[data-trial-guide-step="plant-party"] > a')["href"]
     get party_url
     follow_link("葉っぱの話へ戻る")
     expect(epilogue_counts).to eq(%w[5件 2件])
-    expect(page.at_css(".record-helpful button").text.strip).to eq("いいねを取り消す")
+    expect(page.at_css(".record-helpful button").text.strip).to eq("取り消す")
+    expect(page.at_css(".record-helpful button")["aria-label"]).to eq("いいねを取り消す")
     delete plant_like, headers: { "ACCEPT" => "text/vnd.turbo-stream.html" }
     expect(page.css("turbo-stream").map { |stream| stream["target"] }).to eq([ plant_post["id"] ])
     expect(page.at_css(".record-helpful-number").text).to eq("4件")
     get plant_url
     expect(epilogue_counts).to eq(%w[4件 2件])
     expect(page.at_css(".record-helpful button").text.strip).to eq("いいね")
-    expect(page.at_css(".trial-epilogue-invite + a")["href"]).to eq(party_url)
+    expect(page.at_css('[data-trial-guide-step="plant-party"] > a')["href"]).to eq(party_url)
   end
 
   it "忘年会のコメントへのいいねは元の投稿や別のコメントに影響せず再読み込み後も残る" do
@@ -199,7 +239,7 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     expect(link("投稿した相談に戻る")["href"]).to eq(team_record_path(trial, authored))
     post_outcome(outcome_form, "横から見てもらったら、動きの違いに気づけました！")
     follow_redirect!
-    expect(response.body).to include("あなたの経験が、チームの知識になりました！")
+    expect(page.at_css(".guided-trial-saved-heading").text).to eq("✨ あなたの経験が、チームの知識になりました！")
     follow_link("投稿した相談に戻る")
     expect(authored.reload.status).to eq("open")
     expect(authored.replies).to be_empty
@@ -342,7 +382,7 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
     expect(page.at_css("#trial-found-record")).to be_nil
     get team_record_path(trial, practice)
     expect(trial_stage).to eq("✓ 完了")
-    expect(response.body).not_to include("あなたの経験が、チームの知識になりました！")
+    expect(page.at_css(".guided-trial-saved-heading")).to be_nil
   end
 
   it "本人の練習用の対応結果にはリアクションを保存しない" do
@@ -446,6 +486,11 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
 
   def epilogue_counts
     page.css(".trial-epilogue .record-helpful-number").map(&:text)
+  end
+
+  def expect_saved_practice(answer)
+    expect(page.at_css(".guided-trial-saved-heading").text).to eq("✨ あなたの経験が、チームの知識になりました！")
+    expect(response.body).to include(answer, practice.outcome_entry.published_at.iso8601)
   end
 
   def trial_stage

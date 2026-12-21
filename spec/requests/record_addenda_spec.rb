@@ -74,16 +74,24 @@ RSpec.describe "完結した記録への追記", type: :request do
     it "共有内容と区別してコメントを投稿でき、一覧ではコメントを開閉できる" do
       get team_record_path(team, record)
       form = addendum_form
-      expect(form.ancestors("details").first.at_css("summary").text.strip).to eq("コメントする")
+      summary = form.ancestors("details").first.at_css("summary")
+      expect(summary.at_css(".record-comment-open").text).to eq("コメントする")
+      expect(summary.at_css(".record-comment-close").text).to eq("コメント欄を閉じる")
       expect(form.at_css("label").text.strip).to eq("コメントの本文")
       expect(form.at_css("input[type='submit']")["value"]).to eq("コメントを投稿する")
       submit_form(form)
-      expect(response).to redirect_to(team_record_path(team, record))
+      entry = record.record_entries.where(kind: "addendum").sole
+      id = "comment_record_entry_#{entry.id}"
+      expect(response).to have_http_status(:see_other)
+      expect(response).to redirect_to(team_record_path(team, record, anchor: id))
       follow_redirect!
-      expect(html.at_css("[role='status']").text).to eq("コメントを投稿しました。")
+      expect(html.at_css("##{id} [role='status']").text).to eq("コメントを投稿しました。")
+      expect(html.css("[data-record-comment-notice]").size).to eq(1)
       expect(section("共有内容").text).to include(outcome_body)
       expect(section("仲間のコメント").text).to include(addendum_body, "このコメントを訂正する")
       expect(section("仲間の返信")).to be_nil
+      get team_record_path(team, record)
+      expect(html.at_css("[data-record-comment-notice]")).to be_nil
       get team_records_path(team)
       expect(html.at_css(".record-addenda summary").text).to include("コメント1件を見る", "コメント1件を閉じる")
     end

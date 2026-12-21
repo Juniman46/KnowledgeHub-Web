@@ -22,11 +22,21 @@ class EntryCorrectionsController < TeamAccessController
     when :conflict
       render_problem("別の画面で訂正されています。最新の本文と入力内容を見比べてください。", :conflict)
     else
-      redirect_to team_record_path(@team, @record, record_list_options), status: :see_other, notice: "訂正を保存しました。"
+      redirect_after_correction
     end
   end
 
   private
+
+  def redirect_after_correction
+    if @entry.shared_comment?
+      flash[:comment_notice] = [ @entry.id, "訂正を保存しました。" ]
+      options = record_list_options.merge(anchor: view_context.dom_id(@entry, :comment))
+      redirect_to team_record_path(@team, @record, options), status: :see_other
+    else
+      redirect_to team_record_path(@team, @record, record_list_options), status: :see_other, notice: "訂正を保存しました。"
+    end
+  end
 
   def correction_fields
     fields = params[:correction]

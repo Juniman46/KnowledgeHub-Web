@@ -4,6 +4,7 @@
 <div class="guided-trial-summary"
      data-controller="trial-ring trial-narration"
      data-trial-ring-key-value="<%= @team.id %>"
+     <% unless trial_terminology_explained? %>data-trial-ring-terminology-url-value="<%= team_trial_terminology_path(@team) %>"<% end %>
      data-trial-narration-key-value="ring-intro/<%= @team.id %>" data-trial-narration-duration-value="1100"
      data-action="click->trial-ring#skipText keydown.esc->trial-ring#skip trial-ring:opened->trial-narration#skip">
   <div class="guided-trial-ring-intro">
@@ -12,14 +13,15 @@
     <p class="guided-trial-example-note">体験用の保存済み要約です。入力内容は外部AIに送信しません。</p>
   </div>
   <details class="guided-trial-example" data-trial-ring-target="preview" data-action="toggle->trial-ring#previewChanged">
-    <summary>
+    <summary class="trial-guide-summary" data-trial-guide-step="ring-answer" data-trial-guide-control>
+      <%= render "shared/trial_guide_bubble", step: "ring-answer", caption: "7個そろった理由は？", description_only: true %>
       <span><span aria-hidden="true">✨</span> この答え、どうやって整ったの？</span>
       <span class="guided-trial-expand">仲間のやりとりを見てみる</span>
       <span class="guided-trial-collapse">仲間のやりとりを閉じる</span>
     </summary>
-    <%= render "records/trial_progress", step: :polish, terminology_explained: true %>
-    <h3 id="<%= conversation_id %>" tabindex="-1" data-trial-ring-target="conversation">仲間3人の返信と相談者の対応メモ</h3>
-    <ol class="record-replies guided-trial-sources" role="list">
+    <%= render "records/trial_progress", step: :polish %>
+    <h3 id="<%= conversation_id %>" class="guided-trial-conversation-heading" tabindex="-1" data-trial-ring-target="conversation">仲間3人の返信と相談者の対応メモ</h3>
+    <ol class="record-replies guided-trial-sources" role="list" data-trial-ring-target="sources">
       <% outcome.outcome_sources.preload(source_version: :entry).each_with_index do |source, index| %>
         <% version = source.source_version %>
         <% memo = version.entry.kind == "progress" %>
@@ -35,13 +37,14 @@
       <% end %>
     </ol>
     <details class="guided-trial-arrangement" data-trial-ring-target="arrangement" data-action="toggle->trial-ring#arrangementChanged">
-      <summary>
+      <summary class="trial-guide-summary" data-trial-guide-step="ring-polish" data-trial-guide-control>
+        <%= render "shared/trial_guide_bubble", step: "ring-polish", caption: "ひとつの答えに！", description_only: true %>
         <span class="guided-trial-arrange-start studio-action"><span aria-hidden="true">✨</span> AIでやりとりを整えてみる</span>
         <span class="guided-trial-arrange-state">✓ 整った記録を表示中<span class="guided-trial-arrange-close">要約を閉じる</span></span>
       </summary>
       <section class="guided-trial-arranged">
         <h3 tabindex="-1" data-trial-ring-target="result">【結果】</h3>
-        <p class="consultation-body guided-trial-ring-result"><%= result %></p>
+        <p class="consultation-body guided-trial-ring-result" data-trial-ring-target="resultBody"><%= result %></p>
         <% if supplement.present? %>
           <details class="record-supplements">
             <summary><span class="supplements-show">補足を見る</span><span class="supplements-hide">補足を閉じる</span></summary>
@@ -49,7 +52,7 @@
           </details>
         <% end %>
         <p class="guided-trial-arrange-definition"><strong>これが、ナレハブの『整う』です。</strong></p>
-        <p class="guided-trial-evidence-key"><mark>印のある箇所</mark>は、整った記録に使われた言葉です。</p>
+        <p class="guided-trial-evidence-key"><mark>黄色い部分</mark>は、AIが記録をまとめるときに参考にしたところです。</p>
         <div class="guided-trial-compare-actions">
           <%= link_to "元のやりとりと見比べる", "##{conversation_id}", data: { action: "trial-ring#showConversation" } %>
           <button type="button" class="guided-trial-ring-skip" data-action="trial-ring#skip">演出をスキップする</button>
@@ -61,7 +64,11 @@
             <%= link_to "あなたの体験記録を見る", team_record_path(@team, practice, practice_options), class: "studio-action" %>
           <% else %>
             <p>今度は、あなたが相談する番です。レッスン中、お客様の姿勢について仲間に相談したあなたに、2人からアドバイスが届きました。</p>
-            <%= link_to "仲間からの返信を見る", new_team_record_outcome_path(@team, practice, practice_options), class: "studio-action" %>
+            <div class="trial-guide-slot" data-trial-guide-step="ring-replies">
+              <%= render "shared/trial_guide_bubble", step: "ring-replies", caption: "今度はあなたの番！" %>
+              <%= link_to "仲間からの返信を見る", new_team_record_outcome_path(@team, practice, practice_options),
+                          class: "studio-action", data: { trial_guide_control: true } %>
+            </div>
           <% end %>
         <% end %>
       </section>

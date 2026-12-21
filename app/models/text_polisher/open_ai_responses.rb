@@ -57,34 +57,40 @@ class TextPolisher
     end
 
     def call(texts:)
-      response = request(SectionPlan.sources(texts))
+      output = response_data(ConsultationPrompt.payload(@consultation, SectionPlan.sources(texts), FORMAT))
+      raise Error unless output in { items: Array => items, **nil }
+
+      SectionPlan.new(items, summary: @consultation.present?)
+    end
+
+    def draft(body:)
+      @consultation.proposal(body, response_data(@consultation.payload(body)))
+    end
+
+    private
+
+    def response_data(payload)
+      response = request(payload)
       raise QuotaExceeded if response.code == "429"
       raise ConnectionFailed unless response.is_a?(Net::HTTPSuccess)
 
-      read_plan(output_text(response.body))
+      JSON.parse(output_text(response.body), symbolize_names: true)
     rescue OpenSSL::SSL::SSLError, Net::ProtocolError, Net::HTTPBadResponse, Net::HTTPHeaderSyntaxError
       raise ConnectionFailed, cause: nil
     rescue JSON::ParserError
       raise Error, cause: nil
     end
 
-    private
-
-    def request(sources)
+    def request(payload)
       post = Net::HTTP::Post.new(ENDPOINT)
       post["Authorization"] = "Bearer #{@api_key}"
       post["Content-Type"] = "application/json"
-      post.body = request_body(sources)
+      post.body = JSON.generate(
+        **payload, model: MODEL, store: false, reasoning: { effort: "none" }, max_output_tokens: MAX_OUTPUT_TOKENS
+      )
       http = http_client
       @before_send&.call
       ::Timeout.timeout(REQUEST_TIMEOUT) { http.request(post) }
-    end
-
-    def request_body(sources)
-      payload = ConsultationPrompt.payload(@consultation, sources, FORMAT)
-      JSON.generate(
-        **payload, model: MODEL, store: false, reasoning: { effort: "none" }, max_output_tokens: MAX_OUTPUT_TOKENS
-      )
     end
 
     def http_client
@@ -107,13 +113,6 @@ class TextPolisher
       end
 
       raise Error
-    end
-
-    def read_plan(text)
-      output = JSON.parse(text, symbolize_names: true)
-      raise Error unless output in { items: Array => items, **nil }
-
-      SectionPlan.new(items, summary: @consultation.present?)
     end
   end
 end

@@ -1,8 +1,9 @@
 <nav class="guided-trial-progress" aria-label="体験の進み具合">
   <ol role="list">
-    <% polish_label = local_assigns[:terminology_explained] ? "② 整う" : "② まとめる" %>
+    <% polish_label = trial_terminology_explained? ? "② 整う" : "② まとめる" %>
     <% { search: "① 探す", polish: polish_label, write: "③ 残す" }.each do |key, label| %>
-      <%= tag.li label, aria: { current: ("step" if step == key) } %>
+      <%= tag.li label, aria: { current: ("step" if step == key) },
+                 data: ({ trial_progress_polish: true } if key == :polish) %>
     <% end %>
     <% if step == :done %>
       <li aria-current="step">✓ 完了</li>

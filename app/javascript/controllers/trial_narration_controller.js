@@ -1,41 +1,94 @@
 import { Controller } from "@hotwired/stimulus"
+import { positionTrialViewport, trialRegionVisible, trialViewport } from "controllers/trial_viewport"
+
+const MANUAL_KEYS = ["Tab", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]
+const restoredPage = performance.getEntriesByType("navigation")[0]?.type === "back_forward" ? location.href : null
+let restoredUrl
+
+document.addEventListener("turbo:visit", ({ detail }) => {
+  restoredUrl = detail.action === "restore" ? detail.url : null
+})
 
 export default class extends Controller {
-  static targets = ["skip"]
-  static values = { key: String, duration: { type: Number, default: 720 } }
+  static targets = ["skip", "arrival", "next"]
+  static values = {
+    key: String,
+    duration: { type: Number, default: 720 },
+    preview: String,
+    previewEnd: String,
+    previewDelay: { type: Number, default: 0 },
+    nextDelay: { type: Number, default: 0 },
+    nextDuration: Number,
+    cue: String,
+    autoStart: Boolean
+  }
 
   connect() {
     this.motion = window.matchMedia("(prefers-reduced-motion: reduce)")
     this.storageKey = `trial-narration/${this.keyValue}`
     const lines = this.element.querySelectorAll("[data-trial-line]")
-    const firstLine = lines[0]
-    if (!firstLine || this.motion.matches || !window.IntersectionObserver || this.seen() || !this.storageIsWritable()) return
-
-    this.firstLine = firstLine
+    this.firstLine = lines[0]
     this.lastLine = lines[lines.length - 1]
+    this.cue = this.element.querySelector(this.hasCueValue ? this.cueValue : "[data-trial-narration-cue]")
+    if (!this.firstLine || this.motion.matches || this.restoring() || this.seen() || !this.storageIsWritable()) return
+    if (!this.autoStartValue && !window.IntersectionObserver) return
+
+    this.preview = this.hasPreviewValue ? document.querySelector(this.previewValue) : this.firstLine
+    if (!this.preview) return
+    this.previewEnd = this.hasPreviewEndValue ? document.querySelector(this.previewEndValue) || this.preview : this.preview
+
     this.events = new AbortController()
     const { signal } = this.events
-    this.observer = new IntersectionObserver(this.observe)
-    this.observer.observe(firstLine)
-    this.observer.observe(this.element)
-    this.element.addEventListener("click", this.handleClick, { signal })
     this.element.addEventListener("animationend", this.handleAnimationEnd, { signal })
-    document.addEventListener("turbo:before-cache", this.finish, { signal })
+    this.element.addEventListener("animationstart", this.handleAnimationStart, { signal })
+    this.element.addEventListener("click", this.handleClick, { signal })
+    this.element.addEventListener("focusin", this.handleFocus, { signal })
+    if (this.hasSkipTarget) {
+      this.skipTarget.addEventListener("click", this.skip, { signal })
+      this.skipTarget.hidden = false
+    }
+    for (const name of ["turbo:before-cache", "turbo:before-render"]) {
+      document.addEventListener(name, this.finish, { signal })
+    }
+    window.addEventListener("pagehide", this.finish, { signal })
     window.addEventListener("keydown", this.handleKey, { signal })
     this.motion.addEventListener?.("change", this.handleMotion, { signal })
-    if (this.hasSkipTarget) this.skipTarget.addEventListener("click", this.skip, { signal })
+    document.addEventListener("visibilitychange", this.handleVisibility, { signal })
+    if (this.hasArrivalTarget || this.hasNextTarget) {
+      for (const name of ["pointerdown", "touchstart", "wheel"]) {
+        window.addEventListener(name, this.handleManual, { passive: true, signal })
+      }
+    }
+
     this.element.dataset.trialNarrationState = "waiting"
+    if (this.autoStartValue) {
+      this.frame = requestAnimationFrame(() => this.begin())
+      return
+    }
+
+    // Check the visual viewport as well as the layout viewport used by IntersectionObserver.
+    this.observer = new IntersectionObserver(this.observe, { threshold: [0, .5, 1] })
+    this.observer.observe(this.preview)
+    window.visualViewport?.addEventListener("resize", this.observe, { signal })
+    window.visualViewport?.addEventListener("scroll", this.observe, { signal })
+    window.addEventListener("scroll", this.observe, { passive: true, signal })
   }
 
   disconnect() {
     this.finish()
   }
 
+  restoring() {
+    if (restoredUrl === location.href || restoredPage === location.href) return true
+
+    // The plant link deliberately lands on the already readable conclusion.
+    return this.element.closest("#trial-ending") && location.hash === "#trial-ending"
+  }
+
   seen() {
     try {
       return localStorage.getItem(this.storageKey) === "1"
     } catch {
-      // Leave text visible when browser storage is unavailable.
       return true
     }
   }
@@ -43,9 +96,8 @@ export default class extends Controller {
   remember() {
     try {
       localStorage.setItem(this.storageKey, "1")
-      return true
     } catch {
-      return false
+      // The text is already visible when storage becomes unavailable.
     }
   }
 
@@ -60,62 +112,158 @@ export default class extends Controller {
     }
   }
 
-  observe = (entries) => {
-    for (const entry of entries) {
-      if (entry.target === this.firstLine) this.inView = entry.isIntersecting
-      if (entry.target === this.element) this.sceneInView = entry.isIntersecting
-    }
-    clearTimeout(this.startTimer)
-    if (this.inView) {
-      // Give the search landing scroll time to settle before revealing the text.
-      this.startTimer = setTimeout(this.play, 120)
-    } else if (this.sceneInView && this.firstLine.getBoundingClientRect().bottom <= (window.visualViewport?.offsetTop || 0)) {
-      // A restored position or a quick scroll can land below the first line.
+  inView(target) {
+    const { top, bottom } = target.getBoundingClientRect()
+    const viewport = trialViewport(target)
+    return top < viewport.bottom && bottom > viewport.top
+  }
+
+  observe = () => {
+    if (this.started || !this.events || this.events.signal.aborted) return
+
+    clearTimeout(this.timer)
+    const viewport = trialViewport(this.preview)
+    if (!viewport.contracted && trialRegionVisible(this.preview, this.preview, viewport, 14)) {
+      this.timer = setTimeout(() => this.begin(), 150)
+    } else if (this.inView(this.element) && this.preview.getBoundingClientRect().bottom <= viewport.top) {
       this.skip()
     }
   }
 
-  play = () => {
-    if (!this.inView || this.motion.matches || this.seen() || !this.remember()) {
+  begin() {
+    if (this.started || this.events.signal.aborted) return
+    if (this.motion.matches || this.seen()) {
       this.finish()
       return
     }
 
-    this.observer.disconnect()
+    this.started = true
+    this.remember()
+    this.observer?.disconnect()
+    const reveal = () => {
+      if (!this.hasArrivalTarget) {
+        this.play("lead", this.durationValue)
+      } else {
+        this.moveTo(this.arrivalTarget, () => this.play("lead", this.durationValue))
+      }
+    }
+    const previewReady = () => { this.timer = setTimeout(reveal, this.previewDelayValue) }
+    if (this.hasPreviewValue) this.moveTo(this.preview, previewReady, { last: this.previewEnd, smooth: false })
+    else previewReady()
+  }
+
+  moveTo(target, callback, options) {
+    this.position?.abort()
+    this.position = new AbortController()
+    positionTrialViewport(target, { ...options, signal: this.position.signal }, visible => {
+      if (visible) callback()
+      else this.finish()
+    })
+  }
+
+  play(phase, duration) {
+    this.element.dataset.trialNarrationPhase = phase
     this.element.dataset.trialNarrationState = "playing"
-    if (this.hasSkipTarget) this.skipTarget.hidden = false
-    // Prefer the actual end of the last CSS animation. The timer also restores
-    // fully visible text if a browser does not emit that event.
-    this.endTimer = setTimeout(this.finish, this.durationValue + 120)
+    // The fallback allows text to appear when a browser suppresses CSS animation events.
+    this.fallbackAt = performance.now() + duration + 240
+    this.armFallback()
   }
 
-  handleAnimationEnd = (event) => {
-    if (event.target === this.lastLine && this.element.dataset.trialNarrationState === "playing") this.finish()
+  armFallback() {
+    this.timer = setTimeout(() => {
+      if (this.element.dataset.trialNarrationPhase === "lead" && this.hasNextTarget) this.advance()
+      else this.complete()
+    }, Math.max(0, this.fallbackAt - performance.now()))
   }
 
-  handleClick = (event) => {
+  advance() {
+    clearTimeout(this.timer)
+    this.element.dataset.trialNarrationPhase = "hold"
+    this.timer = setTimeout(() => {
+      this.moveTo(this.nextTarget, () => this.play("finale", this.nextDurationValue), {
+        center: this.nextTarget.hasAttribute("data-trial-narration-center")
+      })
+    }, this.nextDelayValue)
+  }
+
+  handleAnimationEnd = event => {
+    if (this.element.dataset.trialNarrationState !== "playing") return
+
+    const phase = this.element.dataset.trialNarrationPhase
+    if (event.target === this.cue && phase === "lead" && this.hasNextTarget) this.advance()
+    if (event.target === this.lastLine && (!this.hasNextTarget || phase === "finale")) this.complete()
+  }
+
+  handleAnimationStart = event => {
+    if (!(this.hasArrivalTarget || this.hasNextTarget) || !event.target.matches("[data-trial-line]")) return
+    if (trialRegionVisible(event.target) || this.following || this.element.dataset.trialNarrationPhase === "hold") return
+
+    // Give longer text on a narrow or enlarged display a chance to enter the
+    // visible area before consuming its animation.
+    const animations = this.element.getAnimations?.({ subtree: true })?.filter(animation => animation.playState === "running") || []
+    if (animations.length === 0) return
+
+    this.following = true
+    const started = performance.now()
+    clearTimeout(this.timer)
+    animations.forEach(animation => animation.pause())
+    this.moveTo(event.target, () => {
+      this.following = false
+      animations.forEach(animation => animation.play())
+      this.fallbackAt += performance.now() - started
+      this.armFallback()
+    })
+  }
+
+  handleClick = event => {
     if (!event.target.closest?.("a, button, input, summary, select, textarea, label")) this.skip()
   }
 
-  handleKey = (event) => {
-    if (event.key === "Escape" && (this.inView || this.sceneInView)) this.skip()
+  handleFocus = event => {
+    if (!this.onSkipButton(event) && (this.hasArrivalTarget || this.hasNextTarget)) this.skip()
+  }
+
+  onSkipButton(event) {
+    return this.hasSkipTarget && event.target instanceof Node && this.skipTarget.contains(event.target)
+  }
+
+  handleManual = event => {
+    if (event.target?.closest?.("[data-trial-guide-toggle]")) return
+    if (!this.onSkipButton(event)) this.skip()
+  }
+
+  handleKey = event => {
+    if (event.key === "Escape" && this.inView(this.element)) this.skip()
+    else if ((this.hasArrivalTarget || this.hasNextTarget) && MANUAL_KEYS.includes(event.key)) this.handleManual(event)
   }
 
   handleMotion = () => {
     if (this.motion.matches) this.skip()
   }
 
-  skip = () => {
+  handleVisibility = () => {
+    if (document.hidden) this.finish()
+  }
+
+  complete() {
     this.remember()
     this.finish()
   }
 
+  skip = () => {
+    this.complete()
+  }
+
   finish = () => {
-    clearTimeout(this.startTimer)
-    clearTimeout(this.endTimer)
+    clearTimeout(this.timer)
+    cancelAnimationFrame(this.frame)
     this.observer?.disconnect()
     this.events?.abort()
+    this.position?.abort()
     delete this.element.dataset.trialNarrationState
+    delete this.element.dataset.trialNarrationPhase
+    this.started = false
+    this.following = false
     if (this.hasSkipTarget) {
       if (document.activeElement === this.skipTarget && this.element.isConnected) this.element.focus({ preventScroll: true })
       this.skipTarget.hidden = true

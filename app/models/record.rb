@@ -55,6 +55,27 @@ class Record < ApplicationRecord
     where(KEYWORD_MATCH, pattern: Arel::Nodes::BindParam.new(attribute))
   end
 
+  # Resolve on every read. A later withdrawal must hide the source even from an old citation.
+  def self.citation_source(team_id, id, lock: false)
+    return unless id.to_s.match?(/\A[1-9]\d*\z/)
+
+    lock(lock).find_by(id: id, team_id: team_id, origin: "consultation", status: %w[open completed])
+  end
+
+  def quoted_record
+    Record.citation_source(team_id, quoted_record_id)
+  end
+
+  # An ungrouped citation can be the start of its own thread.
+  def consultation_thread_key
+    consultation_thread_id || id
+  end
+
+  def consultation_thread_members
+    visible = Record.where(team_id: team_id, origin: "consultation", status: %w[open completed])
+    visible.where(id: consultation_thread_key).or(visible.where(consultation_thread_id: consultation_thread_key))
+  end
+
   def consultation?
     origin == "consultation"
   end

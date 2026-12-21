@@ -120,11 +120,8 @@ module TrialConsultationFlow
 
   def remember_trial_practice_completion
     flash[:trial_practice_completed] = @record.id
-    remember_trial_rings_source
-  end
-
-  def remember_trial_rings_source
     if trial_rings_source_id
+      @team.remember_trial_terminology!
       session[:trial_practice_rings_record_id] = @record.id
     else
       session.delete(:trial_practice_rings_record_id)

@@ -16,12 +16,13 @@ ENDING = '[data-trial-narration-key-value^="ending/"]'
 KNOWLEDGE = '[data-trial-line="knowledge"]'
 CLOSING = '[data-trial-line="closing"]'
 STATE = "data-trial-narration-state"
+PHASE = "data-trial-narration-phase"
 
 
 def save_ring_practice(page):
     account = register(page)
     page.get_by_role("button", name="まずは体験してみる", exact=True).click()
-    expect(page).to_have_url(re.compile(r"/teams/\d+/records$"))
+    expect(page).to_have_url(re.compile(r"/teams/\d+/records$"), timeout=15_000)
     page.get_by_role("link", name="「リング」で探してみる", exact=True).click()
     expect(page.locator(".record-card")).to_have_count(2)
     panel = page.locator(".guided-trial-summary")
@@ -41,8 +42,25 @@ def save_ring_practice(page):
 
 
 def play(scene):
-    scene.locator("[data-trial-line]").first.scroll_into_view_if_needed()
+    scene.locator("[data-trial-line]").first.evaluate("line => line.scrollIntoView({ block: 'center', behavior: 'instant' })")
     expect(scene).to_have_attribute(STATE, "playing")
+
+
+def play_ending(page):
+    page.locator("#trial-found-record").scroll_into_view_if_needed()
+    scene = page.locator(ENDING)
+    expect(scene).to_have_attribute(STATE, "playing", timeout=8000)
+    return scene
+
+
+def visual_viewport_contains(locator):
+    return locator.evaluate("""line => {
+      const box = line.getBoundingClientRect();
+      const view = window.visualViewport;
+      const top = view?.offsetTop ?? 0;
+      const bottom = top + (view?.height ?? window.innerHeight);
+      return box.top >= top - 2 && box.bottom <= bottom + 2;
+    }""")
 
 
 def sample_ending(scene):
@@ -66,11 +84,11 @@ def sample_ending(scene):
             });
         }
 
-        const duringClosing = at(9100);
-        const earlier = at(4900);
-        const holdStart = at(7900);
-        const holdMiddle = at(8450);
-        const holdEnd = at(8999);
+        const duringClosing = at(7400);
+        const earlier = at(3200);
+        const holdStart = at(6200);
+        const holdMiddle = at(6750);
+        const holdEnd = at(7299);
         return { knowledgeTiming, closingTiming, closingScales, earlier, holdStart, holdMiddle, holdEnd, duringClosing,
                  knowledgeIndex: elements.indexOf(knowledge), closingIndex: elements.indexOf(closing) };
     }""", [KNOWLEDGE, CLOSING])
@@ -80,14 +98,14 @@ def check_pacing(scene):
     delays = scene.locator(".trial-epilogue-link [data-trial-line]").evaluate_all(
         "lines => lines.map(line => Math.round(line.getAnimations()[0].effect.getTiming().delay))"
     )
-    assert delays == [9850, 10450], delays
+    assert delays == [8150, 8750], delays
     samples = sample_ending(scene)
     knowledge = samples["knowledgeIndex"]
     closing = samples["closingIndex"]
     knowledge_timing = samples["knowledgeTiming"]
     closing_timing = samples["closingTiming"]
     knowledge_visible_at = knowledge_timing["delay"] + knowledge_timing["duration"]
-    assert knowledge_visible_at == 7900, knowledge_timing
+    assert knowledge_visible_at == 6200, knowledge_timing
     assert closing_timing["delay"] - knowledge_visible_at == 1100, closing_timing
     assert closing_timing["duration"] == 600, closing_timing
     assert [round(scale, 2) for scale in samples["closingScales"]] == [0.95, 1.02, 1]
@@ -107,19 +125,21 @@ def check_first_run(browser):
         account = save_ring_practice(page)
         saved_url = page.url
         handoff = page.locator(HANDOFF)
-        play(handoff)
+        expect(handoff).to_have_attribute(STATE, "playing", timeout=8000)
+        assert visual_viewport_contains(handoff.locator('[data-trial-line="handoff-book"]'))
         expect(handoff).to_contain_text(re.compile(r"さっきは、\s*ユイさんの記録が\s*あなたを助けました。"))
         expect(handoff).to_contain_text(re.compile(r"あなたの記録が\s*誰かを助ける番です。"))
         expect(handoff).to_contain_text("エレファントで腰が丸まるお客様、どう声かけよ？ ナレハブで探してみよ。")
         expect(handoff).to_contain_text(re.compile(r"数日後\s*ナオ（体験ストーリー）"))
         assert handoff.locator("[data-trial-line]").evaluate_all(
             "lines => lines.map(line => Math.round(line.getAnimations()[0].effect.getTiming().delay))"
-        ) == [320, 930, 1980, 3020, 3690, 4880, 5430]
+        ) == [0, 320, 930, 1980, 3020, 3690, 4880, 5430, 6050]
         expect(page.get_by_text("この練習の記録は、あなただけに見えます。", exact=True)).to_be_visible()
         expect(page.locator("#trial-found-record")).to_have_count(0)
 
         search = page.get_by_role("button", name="ナオさんになって記録を探す", exact=True)
-        expect(search).to_have_css("opacity", "1")
+        expect(search).to_be_hidden()
+        expect(handoff.locator('[data-trial-line="handoff-search"]')).to_have_css("opacity", "1", timeout=8500)
         submissions = []
 
         def is_search(request):
@@ -136,19 +156,28 @@ def check_first_run(browser):
         assert len(submissions) == 1
 
         ending = page.locator(ENDING)
-        play(ending)
+        expect(ending).to_have_attribute(STATE, "playing", timeout=8000)
+        expect(ending.locator('[data-trial-line="opening"]')).to_have_css("opacity", "0")
         expect(ending).to_contain_text(re.compile(r"ナオ（体験ストーリー）\s*最初と今でどう違うか、私も聞いてみよ。\s*ありがとう！"))
-        page.clock.run_for(5000)
+        expect(ending).to_have_attribute(PHASE, "finale", timeout=8000)
+        assert visual_viewport_contains(ending.locator('[data-trial-line="ending-book"]'))
         expect(ending).to_have_attribute(STATE, "playing")
         ratio = ending.locator(".guided-trial-finale-brand").evaluate("""brand =>
             parseFloat(getComputedStyle(brand).fontSize) / parseFloat(getComputedStyle(brand.parentElement).fontSize)
         """)
         assert abs(ratio - 1.24) < 0.01
         continuation = page.get_by_role("link", name="もう少し体験する", exact=True)
-        expect(continuation).to_have_accessible_description("ユイさんのうれしい話を見る（動画・30秒）")
-        original_y = continuation.bounding_box()["y"]
+        expect(continuation).to_be_hidden()
+        choices = ending.locator(".guided-trial-next-actions > a")
+        expect(choices).to_have_count(3)
+        assert choices.evaluate_all("links => links.map(link => link.getAttribute('aria-label') || link.textContent.trim())") == [
+            "もう少し体験する", "自分のチームを作る", "招待されたチームに参加する"
+        ]
+        original_y = choices.first.evaluate("link => link.getBoundingClientRect().y")
         check_pacing(ending)
-        assert abs(continuation.bounding_box()["y"] - original_y) < 1
+        assert abs(choices.first.evaluate("link => link.getBoundingClientRect().y") - original_y) < 1
+        page.keyboard.press("Escape")
+        expect(continuation).to_have_accessible_description("「整う」とユイさんの物語（動画・45秒）")
         assert media_requests == []
 
         results_url = page.url
@@ -194,6 +223,7 @@ def check_epilogue(browser, url, authenticated):
         page = context.new_page()
         media_requests = video_requests(page)
         page.goto(url)
+        page.keyboard.press("Tab")
         open_player(page, touch=True).get_by_role("button", name="スキップ", exact=True).tap()
         plant = page.locator('main.trial-epilogue[data-scene="plant"]')
         party = page.locator('main.trial-epilogue[data-scene="party"]')
@@ -215,10 +245,33 @@ def check_epilogue(browser, url, authenticated):
             page.reload()
             expect(count).to_have_text(total)
 
+        page.evaluate("""() => {
+          window.testPartyBeats = {};
+          const observer = new MutationObserver(changes => {
+            for (const { target } of changes) {
+              if (!target.matches('.trial-epilogue[data-scene="party"]')) continue;
+              const phase = target.dataset.trialNarrationPhase;
+              if (phase === "hold" || phase === "finale") {
+                window.testPartyBeats[phase] ??= performance.now();
+              }
+            }
+          });
+          observer.observe(document, {
+            subtree: true, attributes: true, attributeFilter: ["data-trial-narration-phase"],
+          });
+        }""")
         invitation.tap()
         play(party)
         expect(party).to_contain_text("ユイちゃんの分は先に確保しとくわ")
-        page.keyboard.press("Escape")
+        question = party.locator('[data-trial-line="question"]')
+        expect(question).to_have_css("opacity", "0")
+        expect(party).to_have_attribute(PHASE, "hold", timeout=9000)
+        expect(question).to_have_css("opacity", "0")
+        expect(party).to_have_attribute(PHASE, "finale", timeout=9000)
+        beats = page.evaluate("window.testPartyBeats")
+        assert beats["finale"] - beats["hold"] >= 1490, beats
+        assert visual_viewport_contains(question)
+        expect(question).to_have_css("opacity", "1")
         expect(party).not_to_have_attribute(STATE, re.compile(".+"))
         expect(party).to_contain_text("誰かの顔が浮かびましたか？")
         party.get_by_role("link", name="葉っぱの話へ戻る", exact=True).tap()
@@ -258,15 +311,35 @@ def check_other_motion_preferences(browser, url, authenticated):
                                  reduced_motion="no-preference") as context:
             page = context.new_page()
             page.goto(url)
-            ending = page.locator(ENDING)
-            play(ending)
+            ending = play_ending(page)
             if action == "escape":
                 page.keyboard.press("Escape")
             elif action == "tap":
-                ending.locator("[data-trial-line]").first.tap()
+                ending.locator('[data-trial-line="nao-speaker"]').tap()
             else:
                 ending.locator('[data-trial-narration-target="skip"]').tap()
             expect_ending_without_motion(page)
+
+
+def check_viewport_cancellation(browser, url, authenticated):
+    for width in (320, 440):
+        viewport = {"width": width, "height": 620}
+        with browser.new_context(viewport=viewport, storage_state=authenticated, has_touch=True,
+                                 reduced_motion="no-preference") as context:
+            page = context.new_page()
+            page.goto(url)
+            page.evaluate("document.documentElement.style.fontSize = '125%'")
+            play_ending(page)
+            page.keyboard.press("PageDown")
+            expect_ending_without_motion(page)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+
+    with browser.new_context(viewport=MOBILE, storage_state=authenticated) as context:
+        context.add_init_script("window.IntersectionObserver = undefined")
+        page = context.new_page()
+        page.goto(url)
+        expect_ending_without_motion(page)
+        expect(page.get_by_role("link", name="もう少し体験する", exact=True)).to_be_enabled()
 
 
 def check_read_only_storage(browser, url, authenticated):
@@ -284,6 +357,34 @@ def check_read_only_storage(browser, url, authenticated):
         page = context.new_page()
         page.goto(url)
         page.wait_for_function("window.testNarrationStorageWriteBlocked === true")
+        expect_ending_without_motion(page)
+        expect(page.get_by_role("link", name="もう少し体験する", exact=True)).to_be_enabled()
+
+
+def check_viewport_settling_and_revisit(browser, url, authenticated):
+    with browser.new_context(viewport=MOBILE, storage_state=authenticated,
+                             reduced_motion="no-preference") as context:
+        context.add_init_script("""
+          window.testContractedViewport = true;
+          const height = Object.getOwnPropertyDescriptor(VisualViewport.prototype, "height").get;
+          Object.defineProperty(visualViewport, "height", {
+            get() { return height.call(this) - (window.testContractedViewport ? 270 : 0); }
+          });
+        """)
+        page = context.new_page()
+        page.clock.install()
+        page.goto(url)
+        ending = page.locator(ENDING)
+        page.locator("#trial-found-record").scroll_into_view_if_needed()
+        page.clock.run_for(700)
+        expect(ending).to_have_attribute(STATE, "waiting")
+        expect(ending.locator('[data-trial-line="opening"]')).to_have_css("visibility", "hidden")
+        page.evaluate("""() => {
+          window.testContractedViewport = false;
+          visualViewport.dispatchEvent(new Event("resize"));
+        }""")
+        expect(ending).to_have_attribute(PHASE, "lead", timeout=8000)
+        page.reload()
         expect_ending_without_motion(page)
         expect(page.get_by_role("link", name="もう少し体験する", exact=True)).to_be_enabled()
 
@@ -319,7 +420,9 @@ if __name__ == "__main__":
         check_epilogue(browser, results_url, authenticated)
         check_no_automatic_search(browser, saved_url, authenticated)
         check_other_motion_preferences(browser, results_url, authenticated)
+        check_viewport_cancellation(browser, results_url, authenticated)
         check_read_only_storage(browser, results_url, authenticated)
+        check_viewport_settling_and_revisit(browser, results_url, authenticated)
         check_zoom(browser, results_url, authenticated)
         check_video_skip(browser, results_url, authenticated)
         check_video_failure(browser, results_url, authenticated)

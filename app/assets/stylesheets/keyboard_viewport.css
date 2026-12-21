@@ -2,7 +2,12 @@ body[data-controller~="keyboard-viewport"] {
   padding-block-end: var(--keyboard-bottom-space, 0px);
 }
 
-.trial-window[data-keyboard-dialog] {
+.record-addenda[open] > summary .record-comment-open,
+.record-addenda:not([open]) > summary .record-comment-close {
+  display: none;
+}
+
+:is(.trial-window, .consultation-reader)[data-keyboard-dialog] {
   position: fixed;
   inset-block: var(--keyboard-viewport-top) auto;
   margin-block: 0;

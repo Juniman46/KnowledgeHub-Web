@@ -1,9 +1,20 @@
 <%= tag.details class: "record-addenda", open: form.errors.any? do %>
-  <summary><%= studio_icon(:plus_circle) %><%= record.direct_share? ? "コメントする" : "自分の経験を追記する" %></summary>
-  <%= form_with model: form, scope: :addendum, url: team_record_addenda_path(record.team_id, record, record_list_options) do |f| %>
+  <% if record.direct_share? %>
+    <summary data-action="click->keyboard-viewport#revealComment">
+      <%= studio_icon(:plus_circle) %>
+      <span class="record-comment-open">コメントする</span>
+      <span class="record-comment-close">コメント欄を閉じる</span>
+    </summary>
+  <% else %>
+    <summary><%= studio_icon(:plus_circle) %>自分の経験を追記する</summary>
+  <% end %>
+  <%= form_with model: form, scope: :addendum, url: team_record_addenda_path(record.team_id, record, record_list_options),
+                data: (record.direct_share? ? { keyboard_paired: true } : {}) do |f| %>
     <%= f.hidden_field :submission_key, value: form.key_for_form %>
     <%= f.label :body, "#{record_addendum_label(record)}の本文" %>
-    <% if @team.trial? %>
+    <% if @team.trial? && record.direct_share? %>
+      <p id="addendum-hint">体験中のコメントは、あなただけに見えます。</p>
+    <% elsif @team.trial? %>
       <p id="addendum-hint">保存した<%= record_addendum_label(record) %>は、体験チームであなただけに表示されます。</p>
     <% elsif record.direct_share? %>
       <p id="addendum-hint">投稿すると、あなたの名前と日付がコメントと一緒にチームのメンバーに表示されます。</p>

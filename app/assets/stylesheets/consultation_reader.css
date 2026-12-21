@@ -1,0 +1,60 @@
+html:has(.consultation-reader[open]) { overflow: hidden; }
+
+.consultation-reader {
+  --reader-gap: clamp(.75rem, 4vw, 1.3rem);
+  width: min(calc(100% - 1rem), 36rem);
+  max-width: 100%;
+  max-height: 91vh;
+  max-height: 91dvh;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overscroll-behavior: contain;
+  scroll-padding-block: 6rem 1rem;
+  overflow-wrap: anywhere;
+}
+.consultation-reader::backdrop { background: rgb(13 38 23 / 55%); }
+.consultation-reader header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: .2rem var(--reader-gap) .65rem;
+  background: var(--sage);
+  border-bottom: 1px solid var(--line);
+}
+.consultation-reader header div { display: flex; justify-content: space-between; gap: .5rem; }
+.consultation-reader header button { font-weight: 700; font-size: .9rem; }
+.consultation-reader .reader-content { padding: var(--reader-gap); }
+.consultation-reader h2, .consultation-reader h3 { color: var(--pine); margin: 0; }
+.consultation-reader h2 { font-size: 1.22rem; }
+.consultation-reader h3 { font-size: 1rem; }
+.reader-group {
+  margin-block-start: 1rem;
+  padding: .9rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: .8rem;
+}
+.reader-entry + .reader-entry { margin-top: .9rem; padding-top: .55rem; border-top: 1px solid var(--line); }
+.reader-entry p { margin: .35rem 0 0; }
+.reader-entry .record-entry-meta { font-size: .9rem; color: var(--muted); }
+.reader-photo { margin-top: .5rem; max-height: 50vh; border-radius: .55rem; }
+.reader-entry .consultation-supplement { margin-top: .8rem; }
+.consultation-reader footer {
+  display: grid;
+  gap: .5rem;
+  background: var(--paper);
+  padding: .6rem var(--reader-gap) max(.8rem, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+.consultation-reader footer .composer-hint { font-size: .82rem; margin: .45rem 0 0; }
+.consultation-reader .studio-action { font-size: 1rem; min-height: 2.8rem; padding: .55rem .35rem; }
+@media (min-height: 38rem) {
+  .consultation-reader footer { position: sticky; bottom: 0; }
+}
+@media (max-width: 22rem) {
+  .consultation-reader header button { font-size: .85rem; }
+  .consultation-reader header button svg { display: none; }
+}

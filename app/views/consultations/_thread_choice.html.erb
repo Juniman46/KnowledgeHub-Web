@@ -1,0 +1,38 @@
+<% prior = source.consultation_thread_members.order(created_at: :desc, id: :desc).select(:title, :status).to_a %>
+<% if prior.any? %>
+  <% completed = prior.count(&:completed?) %>
+  <% ongoing = prior.length - completed %>
+  <section class="consultation-thread-choice" aria-label="一覧でのまとめ方">
+    <%= hidden_field_tag :group_with_source, "0", id: nil, form: "consultation-post" %>
+    <%= check_box_tag :group_with_source, "1", true, form: "consultation-post",
+                      aria: { describedby: "thread-choice-note" } %>
+    <%= label_tag :group_with_source, "この相談の続きとしてまとめる" %>
+    <p id="thread-choice-note" class="composer-hint">チェックを外すと、引用元のリンクを残して今回だけ別のカードにできます。</p>
+    <div aria-live="polite" aria-atomic="true">
+      <div class="consultation-list-preview thread-together">
+        <div><strong>投稿後の一覧</strong><small>1枚にまとめる</small></div>
+        <section>
+          <div><span>相談中</span><small>今回を含む <%= prior.size + 1 %>件</small></div>
+          <strong><%= @form.title %></strong>
+          <p>相談中 <%= ongoing + 1 %>件・完結 <%= completed %>件</p>
+        </section>
+        <small>最新の相談から、以前のやりとりも開けます。</small>
+      </div>
+      <div class="consultation-list-preview thread-separate">
+        <div><strong>投稿後の一覧</strong><small>今回だけ別に</small></div>
+        <section>
+          <div><span>相談中</span><small>今回の相談・引用あり</small></div>
+          <strong><%= @form.title %></strong>
+        </section>
+        <section>
+          <div><span class="<%= 'completed' if prior.first.completed? %>"><%= prior.first.completed? ? "完結済み" : "相談中" %></span>
+            <small>これまでの相談 <%= prior.size %>件</small></div>
+          <strong><%= prior.first.title %></strong>
+          <% if prior.size > 1 %>
+            <p>相談中 <%= ongoing %>件・完結 <%= completed %>件</p>
+          <% end %>
+        </section>
+      </div>
+    </div>
+  </section>
+<% end %>

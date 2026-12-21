@@ -1,0 +1,36 @@
+<dialog id="consultation-reader" class="consultation-reader" aria-labelledby="reader-title"
+        data-controller="consultation-reader" data-action="cancel->consultation-review#closeReader">
+  <header data-keyboard-sticky>
+    <div>
+      <button type="button" autofocus class="composer-link" data-action="consultation-review#closeReader">
+        <%= studio_icon(:arrow_left) %><span data-consultation-reader-target="back">似た相談に戻る</span>
+      </button>
+      <button type="button" class="composer-link" data-action="consultation-review#closeReader" data-next="draft">下書きに戻る</button>
+    </div>
+    <p class="consultation-draft-caption" data-consultation-reader-target="caption"></p>
+  </header>
+  <div class="reader-content">
+    <h2 id="reader-title" data-consultation-reader-target="title"></h2>
+    <p role="status" tabindex="-1" data-consultation-reader-target="notice"></p>
+    <div data-consultation-reader-target="entries"></div>
+    <p role="alert" tabindex="-1" hidden data-consultation-reader-target="error"></p>
+    <form hidden data-consultation-reader-target="form" data-action="submit->consultation-reader#sendReply" method="post">
+      <div class="composer-field">
+        <label for="reader-reply">返信の本文</label>
+        <textarea id="reader-reply" rows="3" required data-consultation-reader-target="body"></textarea>
+        <p class="composer-hint">この返信だけを投稿します。書きかけの相談は投稿されません。</p>
+      </div>
+      <button type="submit" class="studio-action">返信する</button>
+      <button type="button" class="composer-link" data-action="consultation-reader#cancelReply">記録に戻る</button>
+    </form>
+  </div>
+  <footer hidden data-consultation-reader-target="actions">
+    <button type="button" class="studio-action" data-action="consultation-review#closeReader" data-next="quote">この記録を引用して相談する</button>
+    <button type="button" class="composer-link" data-consultation-reader-target="reply"
+            data-action="consultation-reader#writeReply">この相談に返信する</button>
+    <div data-consultation-reader-target="resolve">
+      <button type="button" class="studio-action studio-action--outline" data-action="consultation-review#closeReader" data-next="resolve">この記録で解決した</button>
+      <%= render "consultations/match_resolution_hint" %>
+    </div>
+  </footer>
+</dialog>

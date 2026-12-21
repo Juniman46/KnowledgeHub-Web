@@ -14,6 +14,7 @@
   padding-block-start: 1.55rem;
   font-family: "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
 }
+.trial-epilogue[data-scene="party"] { padding-block-end: max(2rem, calc(50svh - 12rem)); }
 .trial-epilogue .trial-narration-skip { inset-block-start: -1.35rem; }
 .trial-epilogue h1 {
   margin: 0 0 .85rem;
@@ -36,12 +37,9 @@
 .trial-epilogue-body img { width: min(36%, 7.5rem); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: .6rem; }
 .trial-epilogue-body p { flex: 1 1 9rem; min-width: 0; }
 .trial-epilogue-comment { border-top: 1px solid var(--line); padding-top: .4rem; margin-top: .5rem; }
-.trial-epilogue-comment header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem; }
-.trial-epilogue-comment header .record-helpful { margin: 0; }
+.trial-epilogue-comment > p { margin-block-start: .2rem; }
 .trial-epilogue-comment strong { color: var(--pine); }
 .trial-epilogue .record-helpful { margin-top: .45rem; }
-.trial-epilogue .record-helpful button { padding-inline: .8rem; border-radius: 2rem; }
-.trial-epilogue .record-helpful button.record-reacted { background: var(--green); color: white; }
 .trial-epilogue .trial-epilogue-invite {
   margin-block: 1.2rem .65rem;
   text-align: center;
@@ -60,10 +58,10 @@
 .trial-epilogue-exits > .studio-action { background: transparent; color: var(--pine); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .guided-trial-ending[data-trial-narration-state="playing"] [data-trial-line="leaf"] {
-    animation: trial-leaf-arrival .90s 9.85s ease-out both;
+  .guided-trial-ending[data-trial-narration-phase="finale"] [data-trial-line="leaf"] {
+    animation: trial-leaf-arrival .90s 8.15s ease-out both;
   }
-  [data-trial-line="teaser"] { --trial-line-delay: 10.45s; }
+  [data-trial-line="teaser"] { --trial-line-delay: 8.75s; }
   .trial-epilogue [data-trial-line="scene-end"] { --trial-line-delay: .57s; }
   .trial-epilogue [data-trial-marker="scene"] { --trial-marker-delay: .94s; }
   .trial-epilogue[data-trial-narration-state="waiting"] .trial-epilogue-comment { visibility: hidden; }
@@ -76,9 +74,10 @@
   .trial-epilogue[data-scene="party"] [data-trial-line="reply"] { --trial-line-delay: 1.9s; }
   .trial-epilogue [data-trial-line="response"] { --trial-line-delay: 4.04s; }
   .trial-epilogue [data-trial-marker="party"] { --trial-marker-delay: 4.90s; }
-  .trial-epilogue [data-trial-line="book"] { --trial-line-delay: 5.81s; }
-  .trial-epilogue [data-trial-line="now"] { --trial-line-delay: 6.36s; }
-  .trial-epilogue [data-trial-line="question"] { --trial-line-delay: 7.05s; }
+  .trial-epilogue [data-trial-line="book"] { --trial-line-delay: 0s; }
+  .trial-epilogue [data-trial-line="now"] { --trial-line-delay: .60s; }
+  .trial-epilogue [data-trial-line="question"] { --trial-line-delay: 1.60s; }
+  .trial-epilogue [data-trial-line="party-action"] { --trial-line-delay: 2.22s; }
   .trial-epilogue .record-helpful button.record-reacted { animation: trial-like .32s ease-out; }
 }
 @keyframes trial-epilogue-comment {
@@ -86,9 +85,9 @@
   to { visibility: visible; opacity: 1; transform: none; }
 }
 @keyframes trial-leaf-arrival {
-  from { opacity: 0; transform: translate(12px, 6px) rotate(7deg); }
-  65% { opacity: 1; transform: rotate(-3deg); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; visibility: hidden; transform: translate(12px, 6px) rotate(7deg); }
+  65% { opacity: 1; visibility: visible; transform: rotate(-3deg); }
+  to { opacity: 1; visibility: visible; transform: none; }
 }
 @keyframes trial-like {
   45% { transform: scale(1.06); }

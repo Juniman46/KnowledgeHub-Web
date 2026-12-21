@@ -9,6 +9,9 @@
 <li class="record-card <%= "guided-trial-found-card" if found %>" id="<%= dom_id(record) %>" tabindex="-1">
   <div class="record-card-meta">
     <%= render "records/record_tags", record: record %>
+    <% if record.consultation? && @threads.source(record) %>
+      <span class="record-citation-label">引用あり</span>
+    <% end %>
     <span class="record-updated">
       <%= just_posted ? "投稿" : "更新" %> <%= record_time(just_posted ? posted_at : record.updated_at) %>
     </span>
@@ -41,6 +44,9 @@
       </div>
     <% end %>
   </div>
+  <% if record.consultation? && record.consultation_supplement.present? && record.original_entry %>
+    <%= render "consultations/supplement", record: record, original: record.original_entry %>
+  <% end %>
   <%= render "records/trial_ring_example", outcome: ring_outcome if ring_outcome %>
   <div class="record-footer">
     <% if record.completed? %>
@@ -69,23 +75,40 @@
   </div>
   <% if record.addenda.any? %>
     <% addenda_title = "#{record_addendum_label(record)}#{record.addenda.size}件" %>
-    <details class="record-addenda">
-      <summary>
+    <% open_comment = record.direct_share? && record.addenda.any? { |entry| entry.id.to_s == params[:open_comment] } %>
+    <%= tag.details class: "record-addenda", open: open_comment do %>
+      <%= tag.summary data: { action: ("click->record-comments#reveal" if record.direct_share?) } do %>
         <span class="record-addenda-show"><%= addenda_title %>を見る</span>
         <span class="record-addenda-hide"><%= addenda_title %>を閉じる</span>
-      </summary>
+      <% end %>
       <% displayed_addenda(record, record.addenda).each do |addendum| %>
-        <div class="record-addendum">
+        <%= tag.div class: ["record-addendum", ("record-comment-anchor" if record.direct_share?)],
+                    id: (dom_id(addendum, :comment) if record.direct_share?), tabindex: (-1 if record.direct_share?) do %>
           <p class="record-updated">
             <%= record_time addendum.published_at %>
             <%= addendum.author_signature %>
+            <% if record.direct_share? && addendum.public_correction_target? && addendum.latest_version&.correction_author_name? %>
+              <%= link_to "訂正済み", team_record_entry_correction_path(@team, record, addendum, record_list_options.merge(from: "list")),
+                          class: "record-correction-badge", aria: { label: "訂正済みのコメントの訂正履歴を見る" } %>
+            <% end %>
           </p>
           <p class="record-addendum-body"><%= addendum.latest_version&.body %></p>
           <% if record.completed? %>
             <%= render "records/helpful_reaction", record: record, entry: addendum, from_list: true %>
           <% end %>
-        </div>
+        <% end %>
       <% end %>
-    </details>
+    <% end %>
+  <% end %>
+  <% if record.consultation? %>
+    <% if record.completed? %>
+      <%= render "consultation_resolutions/count", count: @threads.solved_count(record) %>
+    <% end %>
+    <% if (history = @threads.history(record)).any? %>
+      <%= render "records/consultation_thread", record: record, history: history %>
+    <% end %>
+    <% if (source = @threads.source(record)) && !history.include?(source) %>
+      <%= link_to "引用元の記録を読む", team_record_path(@team, source, record_list_options), class: "record-citation-link" %>
+    <% end %>
   <% end %>
 </li>

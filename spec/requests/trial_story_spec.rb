@@ -24,7 +24,7 @@ RSpec.describe "体験で会話を読み、相談者として経験を残す", t
       arrangement = comparison.at_css(".guided-trial-arrangement")
       expect(arrangement["open"]).to be_nil
       expect(arrangement.at_css("h3").text).to eq("【結果】")
-      expect(arrangement.text).to include("整った記録に使われた言葉です")
+      expect(arrangement.text).to include("黄色い部分は、AIが記録をまとめるときに参考にしたところです。")
       expect(arrangement.at_css(".guided-trial-compare-actions a").text).to eq("元のやりとりと見比べる")
       expect(arrangement.at_css(".record-supplements")["open"]).to be_nil
     end
@@ -40,7 +40,7 @@ RSpec.describe "体験で会話を読み、相談者として経験を残す", t
       note = "体験用の保存済み要約です。入力内容は外部AIに送信しません。"
       expect(intro.css("[data-trial-line]").map(&:text)).to eq(copy)
       expect(summary.css(".guided-trial-example-note").map(&:text)).to eq([ note ])
-      expect(summary.at_css('[aria-current="step"]').text).to eq("② 整う")
+      expect(summary.at_css('[aria-current="step"]').text).to eq("② まとめる")
       definition = summary.at_css(".record-supplements").next_element
       expect(definition.text).to eq("これが、ナレハブの『整う』です。")
       expect(summary.text).not_to include("先ほどあなたが", "AIがお手伝いします")
@@ -75,7 +75,7 @@ RSpec.describe "体験で会話を読み、相談者として経験を残す", t
     expect(actions.text).to include("この投稿を訂正する", "やり取りの履歴", "自分の経験を追記する", "この相談を取り下げる")
 
     get team_record_path(trial, practice)
-    expect(response.body).not_to include("あなたの経験が、チームの知識になりました！")
+    expect(page.at_css(".guided-trial-saved-heading")).to be_nil
     expect(response.body).to include("あなたが残した結果")
     expect(page.at_css(".guided-trial-story-lines").text).to eq("さっきは、ユイさんの記録があなたを助けました。")
   end

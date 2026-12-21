@@ -22,9 +22,10 @@ export default class extends Controller {
     this.element.addEventListener("keydown", this.guardEnter, { capture: true, signal })
     this.element.addEventListener("pointerdown", this.beginTap, { passive: true, signal })
     this.element.addEventListener("click", this.endTap, { signal })
-    window.addEventListener("pointerup", this.endTap, { signal })
+    window.addEventListener("pointerup", this.waitForClick, { signal })
     window.addEventListener("pointercancel", this.endTap, { signal })
     this.element.addEventListener("wheel", this.pauseForReading, { passive: true, signal })
+    this.element.addEventListener("touchmove", this.manualScroll, { passive: true, signal })
     this.element.addEventListener("close", this.closedDialog, { capture: true, signal })
     this.element.addEventListener("toggle", this.schedule, { capture: true, signal })
     document.addEventListener("selectionchange", this.schedule, { signal })
@@ -73,18 +74,52 @@ export default class extends Controller {
 
   beginTap = (event) => {
     this.pauseForReading(event)
+    clearTimeout(this.tapTimer)
     this.actionTap = !!this.scrollRoot && !!event.target.closest("button, a[href], input[type=submit]")
+  }
+
+  waitForClick = () => {
+    if (this.actionTap) this.tapTimer = setTimeout(this.endTap, 250)
   }
 
   endTap = () => {
     if (!this.actionTap) return
 
+    clearTimeout(this.tapTimer)
     this.actionTap = false
     this.schedule()
   }
 
   pauseForReading = (event) => {
     this.reading = !this.isEditor(event.target)
+  }
+
+  manualScroll = () => { this.reading = true }
+
+  revealComment(event) {
+    const details = event.currentTarget.parentElement
+    if (details.open || event.defaultPrevented) return
+
+    cancelAnimationFrame(this.revealFrame)
+    this.revealFrame = requestAnimationFrame(() => {
+      if (!details.open || !details.isConnected) return
+
+      const form = details.querySelector("form")
+      const field = form?.querySelector("textarea")
+      const action = form?.querySelector("input[type=submit]")
+      if (!field || !action) return
+
+      const { offsetTop = 0, height = window.innerHeight } = this.viewport || {}
+      const top = offsetTop + space
+      const bottom = offsetTop + height - space
+      const fieldTop = field.getBoundingClientRect().top
+      const actionBottom = action.getBoundingClientRect().bottom
+      if (actionBottom - fieldTop > bottom - top || fieldTop < top) {
+        this.scroll(null, Math.floor(fieldTop - top))
+      } else if (actionBottom > bottom) {
+        this.scroll(null, Math.ceil(actionBottom - bottom))
+      }
+    })
   }
 
   closedDialog = (event) => {
@@ -102,6 +137,8 @@ export default class extends Controller {
 
   reset = () => {
     cancelAnimationFrame(this.frame)
+    cancelAnimationFrame(this.revealFrame)
+    clearTimeout(this.tapTimer)
     this.frame = null
     this.composing = null
     this.reading = false
@@ -121,7 +158,7 @@ export default class extends Controller {
   }
 
   keepEditorVisible() {
-    // Safari can resize during the tap. Keep the action's position until pointerup.
+    // Safari can resize during the tap. Keep the action's position through the click.
     if (this.actionTap) return
 
     const layoutHeight = document.documentElement.clientHeight
@@ -162,26 +199,27 @@ export default class extends Controller {
 
     const rect = field.getBoundingClientRect()
     const room = bottom - top
-    const target = rect.height > room && field.tagName === "TEXTAREA" ?
-      this.caretBounds(field, rect) : { top: rect.top, bottom: this.actionBottom(field, rect, room, scope) }
+    const action = this.actionBottom(field, scope)
+    const pairEditor = field.form?.hasAttribute("data-keyboard-paired")
+    const withAction = Math.max(rect.bottom, action)
+    const useCaret = field.tagName === "TEXTAREA" && (rect.height > room || (pairEditor && withAction - rect.top > room))
+    const target = useCaret ? this.caretBounds(field, rect) : { top: rect.top, bottom: rect.bottom }
+    if ((pairEditor || !useCaret) && action - target.top <= room) target.bottom = Math.max(target.bottom, action)
     if (target.bottom > bottom) this.scroll(dialog, Math.ceil(target.bottom - bottom))
     else if (target.top < top) this.scroll(dialog, Math.floor(target.top - top))
   }
 
-  actionBottom(field, rect, room, scope) {
-    if (!field.form || this.composing === field) return rect.bottom
+  actionBottom(field, scope) {
+    if (!field.form || (this.composing === field && !field.form.hasAttribute("data-keyboard-paired"))) return -Infinity
 
     const actions = Array.from(field.form.elements).filter((control) => control.type === "submit" &&
       scope.contains(control) && !control.matches(":disabled, [aria-disabled=true]") && this.isVisible(control))
-    if (actions.length !== 1) return rect.bottom
-
-    const bottom = actions[0].getBoundingClientRect().bottom
-    return bottom - rect.top <= room ? Math.max(rect.bottom, bottom) : rect.bottom
+    return actions.length === 1 ? actions[0].getBoundingClientRect().bottom : -Infinity
   }
 
   scroll(dialog, amount) {
     if (dialog) dialog.scrollTop += amount
-    else window.scrollBy(0, amount)
+    else window.scrollBy({ top: amount, behavior: "instant" })
   }
 
   caretBounds(field, rect) {

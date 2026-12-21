@@ -1,7 +1,7 @@
 <% form_body = capture do %>
   <% data = { turbo: false } %>
   <% if trial_practice? %>
-    <% data.merge!(controller: "trial-answer", trial_answer_key_value: "trial-answer/#{@membership.id}/#{@record.id}",
+    <% data.merge!(controller: "trial-answer", keyboard_paired: true, trial_answer_key_value: "trial-answer/#{@membership.id}/#{@record.id}",
                    trial_answer_example_value: TrialSamples.practice(:example_answer), trial_answer_restore_value: !flash[:alert]) %>
   <% end %>
   <%= form_with scope: :outcome, url: team_record_outcome_path(@team, @record, trial_outcome_options), data: data do |f| %>
@@ -15,16 +15,27 @@
         <p>体験で記録した結果は、あなただけに見えます。</p>
       </div>
       <div class="trial-answer-example">
-        <%= button_tag "入力例を使う", type: "button", class: "studio-action studio-action--outline",
-                       aria: { disabled: !@body.to_s.empty? }, data: { trial_answer_target: "button", action: "trial-answer#fill" } %>
+        <div class="trial-guide-slot" data-trial-guide-step="practice-example">
+          <%= render "shared/trial_guide_bubble", step: "practice-example", caption: "入力例も使えます" %>
+          <%= button_tag "入力例を使う", type: "button", class: "studio-action studio-action--outline",
+                         aria: { disabled: !@body.to_s.empty? },
+                         data: { trial_answer_target: "button", action: "trial-answer#fill", trial_guide_control: true } %>
+        </div>
         <p role="status" class="trial-answer-status" data-trial-answer-target="status"></p>
       </div>
     <% else %>
       <p id="outcome-hint" class="completion-tip">試したことと、その結果を一言で。<br>体験で記録した結果は、あなただけに見えます。</p>
     <% end %>
     <%= f.text_area :body, value: @body, rows: 5, required: true, aria: { describedby: ["outcome-hint", ("outcome-error" if flash[:alert])].compact.join(" ") },
-                    data: ({ trial_answer_target: "input", action: "input->trial-answer#remember" } if trial_practice?) %>
-    <%= f.submit "結果を記録して完結する", class: "studio-action", data: { trial_answer_target: ("submit" if trial_practice?) }.compact %>
+                    data: ({ trial_answer_target: "input", action: "input->trial-answer#remember compositionend->trial-answer#remember" } if trial_practice?) %>
+    <% if trial_practice? %>
+      <div class="trial-guide-slot" data-trial-guide-step="practice-save">
+        <%= render "shared/trial_guide_bubble", step: "practice-save", caption: "この内容で残そう" %>
+        <%= f.submit "結果を記録して完結する", class: "studio-action", data: { trial_answer_target: "submit", trial_guide_control: true } %>
+      </div>
+    <% else %>
+      <%= f.submit "結果を記録して完結する", class: "studio-action" %>
+    <% end %>
   <% end %>
 <% end %>
 <% if collapsible %>

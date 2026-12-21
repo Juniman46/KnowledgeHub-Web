@@ -43,6 +43,12 @@ module RecordsHelper
     safe_join([ before, tag.span(match, data: { trial_marker: scene }), after ])
   end
 
+  def trial_terminology_explained?
+    @team.trial_terminology_explained_at? || trial_rings_source_id.present? ||
+      (session[:trial_practice_rings_record_id].present? &&
+        session[:trial_practice_rings_record_id] == @team.trial_sample("elephant")&.id)
+  end
+
   def trial_ring_card_outcome(record)
     return unless record.trial_sample_id == "rings"
 

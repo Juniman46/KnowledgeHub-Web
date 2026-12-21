@@ -1,0 +1,42 @@
+<% if records.empty? %>
+  <p class="composer-hint">似た相談は見つかりませんでした。このまま投稿できます。</p>
+<% else %>
+  <aside class="consultation-matches">
+    <h2>似た相談が<%= records.size %>件見つかりました</h2>
+    <% if interactive %>
+      <p class="composer-hint">記録を読んでも、書きかけの相談はこの画面に残ります。</p>
+    <% end %>
+    <% records.each do |record| %>
+      <article data-match-id="<%= record.id %>">
+        <p class="match-meta"><strong><%= record.completed? ? "完結済み" : "相談中" %></strong>
+          <%= record.original_entry&.author_signature %> <%= record_time(record.original_entry.published_at) if record.original_entry %></p>
+        <h3><%= record.title %></h3>
+        <%= render "consultations/citation", record: record, question: @form.body, match: true, reader: interactive %>
+        <%= render "consultations/match_status", record: record %>
+        <% if interactive %>
+          <button type="button" class="studio-action" data-action="consultation-review#quote">この記録を引用して相談する</button>
+        <% else %>
+          <%= button_tag "この記録を引用する", name: "quote", value: record.id, form: "consultation-editor",
+                         class: "studio-action" %>
+        <% end %>
+        <% if record.completed? %>
+          <% if interactive %>
+            <button type="button" class="studio-action studio-action--outline" data-action="consultation-review#resolve">この記録で解決した</button>
+          <% else %>
+            <%= button_tag "この記録で解決した", name: "record_id", value: record.id, form: "consultation-editor",
+                           formaction: team_consultation_resolutions_path(@team), class: "studio-action studio-action--outline" %>
+          <% end %>
+          <%= render "consultations/match_resolution_hint" %>
+        <% elsif record.accepts_reply_from?(@membership) %>
+          <% if interactive %>
+            <button type="button" class="composer-link" data-action="consultation-review#read"
+                    data-reader-reply data-record-id="<%= record.id %>" data-reader-url="<%= reader_team_record_path(@team, record) %>">この相談に返信する</button>
+          <% else %>
+            <%= link_to "この相談に返信する（別タブ）", team_record_path(@team, record, anchor: "reply_body"),
+                        target: "_blank", rel: "noopener", class: "composer-link" %>
+          <% end %>
+        <% end %>
+      </article>
+    <% end %>
+  </aside>
+<% end %>

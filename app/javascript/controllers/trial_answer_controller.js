@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { trialViewport } from "controllers/trial_viewport"
 
 export default class extends Controller {
   static targets = ["input", "button", "status", "submit"]
@@ -12,6 +13,7 @@ export default class extends Controller {
 
     if (this.restoreValue) this.restoreDraft()
     this.syncButton()
+    this.publishGuideState()
   }
 
   restoreDraft() {
@@ -35,24 +37,31 @@ export default class extends Controller {
     this.store(this.inputTarget.value)
     this.statusTarget.textContent = "✓ 入力例を反映しました"
     this.revealResult()
+    this.publishGuideState("example-applied")
   }
 
-  remember() {
+  remember(event) {
     this.syncButton()
     this.statusTarget.textContent = ""
+    if (event.isComposing) return
+
     this.store(this.inputTarget.value)
+    this.publishGuideState()
   }
 
   syncButton() {
     this.buttonTarget.setAttribute("aria-disabled", String(this.inputTarget.value !== ""))
   }
 
+  publishGuideState(nonemptyState = "ready") {
+    const state = this.inputTarget.value.trim() ? nonemptyState : "empty"
+    if (this.element.dataset.trialAnswerState !== state) this.element.dataset.trialAnswerState = state
+  }
+
   revealResult() {
     if (document.activeElement === this.inputTarget) return
 
-    const { offsetTop = 0, height = window.innerHeight } = window.visualViewport || {}
-    const top = offsetTop + 12
-    const bottom = offsetTop + height - 12
+    const { top, bottom } = trialViewport(this.inputTarget)
     const roomBeforeInput = this.inputTarget.getBoundingClientRect().top - top
     const amountToSubmit = this.submitTarget.getBoundingClientRect().bottom - bottom
     const scroll = Math.min(roomBeforeInput, amountToSubmit)

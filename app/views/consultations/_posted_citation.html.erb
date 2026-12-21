@@ -1,0 +1,6 @@
+<%= render "consultations/supplement", record: record, original: original %>
+<% if (source = record.quoted_record) %>
+  <%= render "consultations/citation", record: source, question: original.displayed_version&.body %>
+<% else %>
+  <p>引用元の記録は現在表示できません。</p>
+<% end %>

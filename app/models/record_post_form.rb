@@ -17,20 +17,20 @@ class RecordPostForm
 
   private
 
-  def validate_for!(membership)
+  def validate_for!(membership, context: nil)
     raise ActiveRecord::RecordNotFound if membership.left_at?
 
     self.team_id = membership.team_id
-    raise ActiveModel::ValidationError, self unless valid?
+    raise ActiveModel::ValidationError, self unless valid?(context)
   end
 
   def available_category
     errors.add(:category_id, "を選んでください") unless category
   end
 
-  def create_record_with_original!(membership, origin:, status:)
-    record = membership.team.records.create!(title: title, origin: origin, status: status,
-                                             opened_by_membership: membership, submission_key: submission_key)
+  def create_record_with_original!(membership, **attributes)
+    record = membership.team.records.create!(title: title, opened_by_membership: membership,
+                                             submission_key: submission_key, **attributes)
     record.record_categories.create!(category: category, is_primary: true)
     entry = record.record_entries.create!(kind: "original", author_membership: membership,
                                           author_name: membership.user.display_name, published_at: Time.current)

@@ -1,0 +1,53 @@
+.record-citation-label, .consultation-thread {
+  background: var(--sage);
+  color: var(--pine);
+}
+.record-citation-label {
+  padding: .16rem .55rem;
+  border-radius: 2rem;
+  font-weight: 600;
+}
+.record-card .consultation-supplement,
+.record-card > .resolution-count { margin-top: .7rem; }
+.record-card .consultation-supplement p { white-space: pre-wrap; }
+.consultation-thread {
+  margin-top: .7rem;
+  padding: .8rem .85rem .15rem;
+  border-radius: .8rem;
+}
+.consultation-thread-count {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .2rem .5rem;
+  font-size: .95rem;
+}
+.consultation-thread-count span { font-size: .85rem; color: var(--muted); }
+.consultation-thread summary {
+  padding-block: .65rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+  font-weight: 700;
+}
+.consultation-thread details[open] .record-addenda-show { display: none; }
+.consultation-thread details[open] .record-addenda-hide { display: inline; }
+.consultation-thread ol { list-style: none; padding: 0; margin: 0; }
+.consultation-thread li {
+  padding-block: .7rem .4rem;
+  scroll-margin-block-start: 1rem;
+  border-top: 1px solid #b8cbaf;
+}
+.consultation-thread li:target { background: var(--paper); }
+.consultation-thread a, .record-citation-link {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  align-items: center;
+  padding-block: .5rem;
+  min-height: 2.75rem;
+  font-weight: 600;
+  color: var(--pine);
+}
+.consultation-thread a .studio-icon { flex: none; }
+.record-citation-link { margin-top: .5rem; border-top: 1px solid var(--line); }

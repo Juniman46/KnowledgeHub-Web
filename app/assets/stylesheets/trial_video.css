@@ -20,7 +20,7 @@ html:has(.trial-video-dialog[open]) { overflow: hidden; }
   overscroll-behavior: contain;
 }
 
-.trial-video-dialog::backdrop { background: rgb(17 37 31 / 80%); }
+:is(.trial-video-dialog, .trial-video-confirmation)::backdrop { background: rgb(17 37 31 / 80%); }
 
 .trial-video-header {
   display: flex;
@@ -34,25 +34,33 @@ html:has(.trial-video-dialog[open]) { overflow: hidden; }
 .trial-video-header h2 { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
 
 .trial-video-stage {
-  display: grid;
-  place-items: center;
-  height: clamp(7rem, calc(100dvh - 11rem - var(--trial-video-top) - var(--trial-video-bottom)), 40rem);
+  height: clamp(7rem, calc(100dvh - 12rem - var(--trial-video-top) - var(--trial-video-bottom)), 40rem);
   border-radius: .55rem;
-  background: #e7eee9;
+  background: #16251f;
 }
 
-.trial-video-stage video { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; opacity: 0; }
-.trial-video-stage video[data-ready] { opacity: 1; }
+.trial-video-stage video { display: block; width: 100%; height: 100%; object-fit: contain; }
 .trial-video-footer { margin-top: .5rem; }
-.trial-video-status { margin: 0 0 .5rem; font-size: .9rem; overflow-wrap: anywhere; }
+.trial-video-status {
+  margin: 0 0 .5rem;
+  border-radius: .5rem;
+  padding: .45rem .6rem;
+  font-size: .9rem;
+  line-height: 1.5;
+  text-align: center;
+  background: rgb(17 37 31 / 94%);
+  color: white;
+  overflow-wrap: anywhere;
+}
 .trial-video-status:empty { display: none; }
 
 .trial-video-controls { display: flex; flex-wrap: wrap; gap: .4rem; }
+.trial-video-dialog .trial-video-controls > [hidden],
 .trial-video-controls[hidden] { display: none; }
 .trial-video-controls + .trial-video-controls { margin-top: .4rem; }
 .trial-video-controls > * { flex: 1 1 auto; }
 
-.trial-video-dialog :is(button, a) {
+:is(.trial-video-dialog, .trial-video-confirmation) :is(button, a) {
   display: inline-grid;
   place-items: center;
   box-sizing: border-box;
@@ -73,4 +81,25 @@ html:has(.trial-video-dialog[open]) { overflow: hidden; }
 }
 
 .trial-video-dialog .trial-video-skip { color: white; background: #265f4e; }
-.trial-video-dialog :is(button, a):focus-visible { outline: 2px solid #265f4e; outline-offset: 2px; }
+:is(.trial-video-dialog, .trial-video-confirmation) :is(button, a):focus-visible { outline: 2px solid #265f4e; outline-offset: 2px; }
+
+.trial-video-confirmation {
+  box-sizing: border-box;
+  width: min(23rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1.25rem;
+  border: 1px solid #d4e3da;
+  border-radius: 1rem;
+  background: #f8fbf9;
+  color: #193830;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+
+.trial-video-confirmation h2 { margin: 0; font-size: 1.1rem; line-height: 1.5; text-wrap: balance; }
+.trial-video-confirmation p { margin: .75rem 0 1rem; line-height: 1.65; }
+.trial-video-confirmation button { width: 100%; }
+.trial-video-confirmation button[autofocus] { margin-bottom: .6rem; color: #fff; background: #265f4e; }
+.trial-video-confirmation-exits { margin-top: .6rem; }
+.trial-video-confirmation-exits button { width: auto; }

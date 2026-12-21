@@ -3,10 +3,14 @@
     <h2>仲間の<%= record_addendum_label(record) %></h2>
     <ol class="record-replies" role="list">
       <% displayed_addenda(record, entries).each do |entry| %>
-        <li>
+        <%= tag.li id: (dom_id(entry, :comment) if record.direct_share?), tabindex: (-1 if record.direct_share?),
+                   class: ("record-comment-anchor" if record.direct_share?) do %>
+          <% if flash[:comment_notice]&.first == entry.id %>
+            <p class="record-comment-notice" role="status" data-record-comment-notice><%= flash[:comment_notice].last %></p>
+          <% end %>
           <%= render "records/entry_body", entry: entry, body: entry.latest_version&.body %>
           <%= render "records/helpful_reaction", record: record, entry: entry %>
-        </li>
+        <% end %>
       <% end %>
     </ol>
   </section>

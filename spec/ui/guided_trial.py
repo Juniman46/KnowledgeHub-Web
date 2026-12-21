@@ -40,12 +40,19 @@ def check_result_search_navigation(page, keyword):
     expected_context = parse_qs(urlsplit(page.url).query)
     assert "find_record" in expected_context and "q" not in expected_context
 
+    page.evaluate("""() => {
+      document.documentElement.dataset.waitingForTrialSearch = "true";
+      document.addEventListener("turbo:load", () => {
+        delete document.documentElement.dataset.waitingForTrialSearch;
+      }, { once: true });
+    }""")
     with page.expect_response(
         lambda response: response.request.method == "POST" and urlsplit(response.url).path.endswith("/search_result")
     ) as result:
         page.get_by_role("button", name="検索", exact=True).click()
     assert result.value.status == 303
     assert parse_qs(urlsplit(result.value.headers["location"]).query) == expected_context
+    page.wait_for_function("!document.documentElement.hasAttribute('data-waiting-for-trial-search')")
 
     page.get_by_role("link", name="表題順", exact=True).click()
     expect(page.get_by_role("link", name="表題順", exact=True)).to_have_attribute("aria-current", "true")
@@ -106,15 +113,14 @@ def check_tidy_reactions(page):
 def check_ending_motion(page):
     ending = page.locator(".guided-trial-ending")
     closing = ending.locator('[data-trial-line="closing"]')
-    create = page.get_by_role("link", name="自分のチームを作る", exact=True)
-    ending.scroll_into_view_if_needed()
-    expect(ending).to_have_attribute("data-trial-narration-state", "playing")
+    create = ending.locator(".guided-trial-next-actions > .studio-action").filter(has_text="自分のチームを作る")
+    expect(ending).to_have_attribute("data-trial-narration-state", "playing", timeout=8000)
     assert closing.evaluate("line => Number(getComputedStyle(line).opacity)") < 1
-    action_y = create.bounding_box()["y"]
+    action_y = create.evaluate("link => link.getBoundingClientRect().y")
     page.keyboard.press("Escape")
     expect(ending).not_to_have_attribute("data-trial-narration-state", re.compile(".+"))
     assert closing.evaluate("line => Number(getComputedStyle(line).opacity)") == 1
-    assert abs(create.bounding_box()["y"] - action_y) < 1
+    assert abs(create.evaluate("link => link.getBoundingClientRect().y") - action_y) < 1
 
     page.reload()
     ending.scroll_into_view_if_needed()
@@ -268,7 +274,7 @@ def check_trial(browser):
         page = context.new_page()
         email, password = register(page)
         page.get_by_role("button", name="まずは体験してみる", exact=True).click()
-        expect(page).to_have_url(re.compile(r"/teams/\d+/records$"))
+        expect(page).to_have_url(re.compile(r"/teams/\d+/records$"), timeout=15_000)
         trial_url = page.url
         expect(page.locator(".guided-trial-intro").first).to_contain_text("投稿や返信は、あなただけに見えます。")
         for width in (320, 390, 430, 1200):
@@ -286,7 +292,7 @@ def check_trial(browser):
         page.goto(ORIGIN + "/account")
         page.get_by_role("button", name="ログアウト", exact=True).click()
         sign_in(page, email, password)
-        page.get_by_role("button", name="まずは体験してみる", exact=True).click()
+        page.get_by_role("button", name="体験チームに戻る", exact=True).click()
         expect(page).to_have_url(trial_url)
         expect(page.locator(CURRENT_STAGE)).to_have_text("✓ 完了")
         find(page, "腰の変化")

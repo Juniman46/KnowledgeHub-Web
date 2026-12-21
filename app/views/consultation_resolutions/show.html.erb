@@ -1,0 +1,48 @@
+<% content_for :title, "投稿せずに解決しました｜ナレハブ" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<% draft = @resolution.draft_payload %>
+<% original_title = draft.fetch("original_title", draft["title"]) %>
+<% outcome = @record.outcome_entry %>
+<main class="records-page consultation-resolution">
+  <h1 class="studio-heading"><%= studio_icon(:book_check) %>投稿せずに解決しました</h1>
+  <section class="record-section record-panel">
+    <h2><%= studio_icon(:users) %><%= @team.trial? ? "体験チームでの解決" : "チームに伝わるのは件数だけ" %></h2>
+    <p><strong><%= link_to @record.title, team_record_path(@team, @record) %></strong></p>
+    <%= render "consultation_resolutions/count", record: @record, including_current: true %>
+    <p>あなたの名前や相談文は公開されません。</p>
+    <% if outcome %>
+      <p><%= outcome.latest_version&.body.to_s.truncate(160) %></p>
+      <% unless @record.trial_sample_id == TrialSamples.practice(:id) && outcome.author_membership_id == @membership.id %>
+        <%= render "records/helpful_reaction", record: @record, entry: outcome %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section class="record-section">
+    <h2><%= studio_icon(:lock) %>あなただけの下書き</h2>
+    <%= record_time @resolution.created_at %>
+    <p>解決を取り消すと、書きかけの相談を再開できます。</p>
+    <% if draft["body"] != @resolution.original_body || draft["title"] != original_title %>
+      <details class="record-panel">
+        <summary>解決したときの相談を見る</summary>
+        <% if draft["title"].present? %><strong><%= draft["title"] %></strong><% end %>
+        <p class="resolution-text"><%= draft["body"] %></p>
+      </details>
+    <% end %>
+    <details class="record-panel">
+      <summary>入力した原文を見る</summary>
+      <% if original_title.present? %><strong><%= original_title %></strong><% end %>
+      <p class="resolution-text"><%= @resolution.original_body %></p>
+      <% if draft["consultation_supplement"].present? %>
+        <strong>今回の違い・補足</strong>
+        <p class="resolution-text"><%= draft["consultation_supplement"] %></p>
+      <% end %>
+    </details>
+    <% if @resolution.had_photo? %><p>写真は保存していません。相談を続ける場合は、もう一度選んでください。</p><% end %>
+  </section>
+
+  <%= button_to "解決を取り消して下書きに戻る", team_consultation_resolution_path(@team, @resolution),
+                method: :delete, form: { data: { turbo: false } }, class: "studio-action studio-action--outline" %>
+  <%= link_to "チームの記録に戻る", team_records_path(@team), class: "studio-action" %>
+  <%= link_to "投稿せずに解決した相談", team_consultation_resolutions_path(@team), class: "records-back" %>
+</main>

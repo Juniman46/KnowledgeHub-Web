@@ -1,4 +1,5 @@
 class RecordsController < TeamAccessController
+  include RecordEntryActions
   include TrialConsultationFlow
   include TrialEpilogue
 
@@ -11,6 +12,7 @@ class RecordsController < TeamAccessController
     @trial_search_hit = tutorial_result_in_list?(@records, trial_search_record) if trial_search_keyword
     remember_trial_practice_discovery(trial_search_record) if @trial_search_hit
     @team_has_records = team_has_records?
+    @threads = RecordListThreads.new(@team, @records)
     @list_summaries = RecordListSummary.for_records(@records)
     @helpful = HelpfulReactionSummary.new(@records.map(&:id), @membership)
   end
@@ -31,30 +33,7 @@ class RecordsController < TeamAccessController
     redirect_to team_records_path(@team, options), status: :see_other
   end
 
-  def create_reply
-    @reply_form = ReplyForm.new(entry_fields(:reply))
-    save_entry(@reply_form) { "返信を投稿しました。" }
-  end
-
-  def create_addendum
-    @addendum_form = AddendumForm.new(entry_fields(:addendum))
-    save_entry(@addendum_form) { @record.direct_share? ? "コメントを投稿しました。" : "経験を追記しました。" }
-  end
-
   private
-
-  def save_entry(form)
-    @record = @team.records.find(params[:record_id])
-    case form.save(@record, @membership)
-    when :closed
-      render :closed_reply, status: :conflict
-    when false
-      load_detail
-      render :show, status: :unprocessable_content
-    else
-      redirect_to team_record_path(@team, @record, record_list_options), status: :see_other, notice: yield
-    end
-  end
 
   def load_detail
     load_replies if @record.consultation?
@@ -73,11 +52,6 @@ class RecordsController < TeamAccessController
     @reply_form ||= ReplyForm.new(submission_key: SecureRandom.uuid) if @record.accepts_reply_from?(@membership)
   end
 
-  def entry_fields(scope)
-    fields = params[scope]
-    fields.is_a?(ActionController::Parameters) ? fields.permit(:body, :submission_key) : {}
-  end
-
   def team_has_records?
     return true if @records.present?
 
@@ -86,14 +60,23 @@ class RecordsController < TeamAccessController
   end
 
   def list_records
-    records = @team.records.matching_keyword(record_search_keyword).includes(
+    records = @team.records.matching_keyword(record_search_keyword)
+    records = records.where(id: RecordCategory.where(category_id: @category_id).select(:record_id)) if @category_id
+    ids = RecordListThreads.representative_ids(filter_record_kind(records), preferred_id: guided_record_id)
+    @team.records.where(id: ids).includes(
       :primary_category, :additional_categories, :photo,
       original_entry: %i[latest_version author_membership],
       outcome_entry: %i[latest_version author_membership],
       addenda: %i[latest_version author_membership]
     )
-    records = records.where(id: RecordCategory.where(category_id: @category_id).select(:record_id)) if @category_id
-    filter_record_kind(records)
+  end
+
+  # A later consultation in a sample's thread must not hide the tutorial step.
+  def guided_record_id
+    return unless @team.trial?
+    return trial_search_record.id if trial_search_keyword && trial_result_context?(trial_search_record)
+
+    @team.trial_sample("rings")&.id if record_search_keyword == "リング"
   end
 
   def filter_record_kind(records)

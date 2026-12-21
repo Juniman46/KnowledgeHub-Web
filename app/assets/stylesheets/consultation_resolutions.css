@@ -1,0 +1,46 @@
+.consultation-resolution time,
+.resolution-history-item + p,
+.resolution-count {
+  color: var(--muted);
+  font-size: .9rem;
+}
+.resolution-count strong { color: var(--pine); }
+.consultation-resolution summary {
+  padding-block: .6rem;
+  color: var(--pine);
+  font-weight: 700;
+}
+.consultation-resolution > .button_to { margin-top: .75rem; }
+.resolution-history-item {
+  display: grid;
+  gap: .25rem;
+  min-height: 2.75rem;
+}
+.resolution-text { white-space: pre-wrap; }
+.resolution-history-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2.75rem;
+  margin-bottom: 1rem;
+}
+
+.match-ongoing {
+  margin: 0;
+  padding: .7rem .8rem;
+  border-radius: .7rem;
+  background: #fff7de;
+  color: #624716;
+  font-size: .9rem;
+}
+.match-ongoing strong { display: block; margin-bottom: .15rem; }
+.consultation-reader .match-ongoing { margin-top: .85rem; }
+.consultation-matches article > .composer-link { text-align: center; }
+.consultation-matches .resolution-count { margin: 0; }
+.consultation-resolution .resolution-count {
+  padding: .75rem;
+  background: var(--sage);
+  border-radius: .7rem;
+}
+.consultation-resolution .resolution-count strong { font-size: 1.2rem; white-space: nowrap; }
+.consultation-resolution details + details, .consultation-resolution > .button_to + a { margin-top: .75rem; }

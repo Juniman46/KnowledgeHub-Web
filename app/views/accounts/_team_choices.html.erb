@@ -1,12 +1,19 @@
+<% returning_to_trial = @user.trial_team.present? %>
 <h2>どの方法で始めますか？</h2>
 <div class="first-team-options">
   <section class="first-team-option first-team-option--trial">
     <%= image_tag "first-team-studio.svg", alt: "", width: 56, height: 56 %>
     <div class="first-team-copy">
-      <h3>ひとりで試してみたい</h3>
-      <p><span>仲間のやりとりを、AIがまとめる。</span><span>あなたの一言が、次の人の答えに。</span></p>
+      <% if returning_to_trial %>
+        <h3>体験を続けたい</h3>
+        <p><span>試した記録やいいねを残したまま、</span><span>続きから体験できます。</span></p>
+      <% else %>
+        <h3>ひとりで試してみたい</h3>
+        <p><span>仲間のやりとりを、AIがまとめる。</span><span>あなたの一言が、次の人の答えに。</span></p>
+      <% end %>
     </div>
-    <%= button_to "まずは体験してみる", personal_trial_path, params: { user_id: @user.id }, class: "studio-action" %>
+    <%= button_to(returning_to_trial ? "体験チームに戻る" : "まずは体験してみる",
+                  personal_trial_path, params: { user_id: @user.id }, class: "studio-action") %>
     <small>あとからチームの作成・<span>参加もできます。</span></small>
   </section>
   <section class="first-team-option">

@@ -1,23 +1,31 @@
 <% count, reacted = @helpful.for_entry(entry) %>
 <% from_list = local_assigns[:from_list] %>
+<% shared = record.direct_share? %>
 <% reaction = record_reaction_label(record) %>
 <% context = if entry.kind == "addendum"
                "この#{record_addendum_label(record)}"
-             elsif record.direct_share?
+             elsif shared
                "この投稿"
              else
                "対応結果"
              end %>
 <% label = reacted ? "#{reaction}を取り消す" : reaction %>
 <% options = from_list ? record_list_options.merge(from: "list") : record_list_options %>
-<% options = { from: "trial_epilogue" } if local_assigns[:epilogue] %>
-<div class="record-helpful" id="<%= dom_id(entry, :helpful) %>">
-  <%= button_to from_list && reacted ? "取り消す" : label,
+<% epilogue = local_assigns[:epilogue] %>
+<% options = { from: "trial_epilogue" } if epilogue %>
+<% if shared %>
+  <% reaction_form = { data: { controller: "trial-reaction",
+                               action: "submit->trial-reaction#rememberFocus:capture turbo:submit-end->trial-reaction#restoreFocus" } } %>
+<% end %>
+<% button_label = (from_list || shared) && reacted ? "取り消す" : label %>
+<div class="<%= class_names("record-helpful", "record-helpful--shared": shared) %>" id="<%= dom_id(entry, :helpful) %>">
+  <%= button_to(button_label,
                 team_record_entry_helpful_reaction_path(@team, record, entry, options),
-                id: dom_id(entry, :helpful_button),
+                id: dom_id(entry, :helpful_button), form: reaction_form,
                 method: reacted ? :delete : :post, class: ("record-reacted" if reacted),
-                aria: { label: label, describedby: dom_id(entry, :helpful_count) } %>
-  <span class="record-helpful-count" id="<%= dom_id(entry, :helpful_count) %>">
+                aria: { label: label, describedby: dom_id(entry, :helpful_count) }) %>
+  <%= tag.span class: "record-helpful-count", id: dom_id(entry, :helpful_count),
+               aria: ({ live: "polite", atomic: "true" } if shared && !from_list) do %>
     <%= context %>への<%= reaction %> <span class="record-helpful-number"><%= count %>件</span>
-  </span>
+  <% end %>
 </div>

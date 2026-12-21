@@ -38,15 +38,20 @@ module ConsultationWithdrawal
     [ "withdraw-consultation", membership.id, updated_at.utc.iso8601(6), *Array(draft) ].join("-")
   end
 
+  def delete_private_drafts!
+    Draft.where(record: self).delete_all
+    ConsultationResolution.where(record: self).delete_all
+  end
+
   def clear_consultation!
     removed_blob = photo&.image&.blob
     photo&.destroy!
-    Draft.where(record: self).delete_all
+    delete_private_drafts!
     EntryVersion.where(entry_id: record_entries.select(:id)).delete_all
     record_entries.delete_all(:delete_all)
     record_categories.delete_all(:delete_all)
     # Keep the original submission key so a repeated post cannot recreate this consultation.
-    update!(title: "取り下げ済み", status: "withdrawn")
+    update!(title: "取り下げ済み", status: "withdrawn", quoted_record_id: nil, consultation_supplement: nil)
     removed_blob
   end
 end

@@ -1,0 +1,29 @@
+<% match = local_assigns.fetch(:match, false) %>
+<% summary = ConsultationMatch.summary(record, question: question) %>
+<%= content_tag(match ? :div : :details, class: "consultation-citation") do %>
+  <% unless match %>
+    <summary>引用元　<%= record.title %></summary>
+  <% end %>
+  <dl>
+    <% if summary[:symptom] %>
+      <dt>前回の症状</dt>
+      <dd><%= summary[:symptom] %></dd>
+    <% end %>
+    <% if summary[:result] %>
+      <dt>対応結果</dt>
+      <dd><%= summary[:result] %></dd>
+    <% end %>
+    <% if summary[:reference] %>
+      <dt>参考情報</dt>
+      <dd><%= summary[:reference] %></dd>
+    <% end %>
+  </dl>
+  <% if local_assigns[:reader] %>
+    <button type="button" class="composer-link consultation-read" data-action="consultation-review#read"
+            data-record-id="<%= record.id %>" data-reader-url="<%= reader_team_record_path(@team, record) %>">
+      <%= match ? "記録を読む" : "引用元の記録を読む" %><%= studio_icon(:chevron_right) %>
+    </button>
+  <% else %>
+    <%= link_to (match ? "記録を読む" : "引用元の記録を読む"), team_record_path(@team, record), target: "_blank", rel: "noopener" %>
+  <% end %>
+<% end %>

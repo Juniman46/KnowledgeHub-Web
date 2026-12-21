@@ -18,6 +18,8 @@
   padding: 2.75rem 1rem 1rem;
 }
 .guided-trial-practice-saved { padding-inline: 1rem; }
+.guided-trial-saved-heading { text-wrap: balance; }
+.guided-trial-saved-heading span:last-child { white-space: nowrap; }
 .guided-trial-nao {
   margin-block: .8rem;
 }
@@ -44,7 +46,7 @@
 }
 .guided-trial-handoff { margin-block: 1rem; }
 .guided-trial-story-lines > :is(span, strong) { display: block; }
-.guided-trial-handoff > .guided-trial-story-lines, .guided-trial-ending-card > p { text-align: center; }
+.guided-trial-handoff .guided-trial-story-lines, .guided-trial-handoff-emphasis, .guided-trial-ending-card p { text-align: center; }
 .guided-trial-handoff-emphasis { color: var(--pine); font-size: 1.15rem; line-height: 1.5; }
 .guided-trial-handoff-privacy { margin-block: .65rem 0; text-align: center; font-size: .9rem; color: var(--muted); }
 .guided-trial-scene-time {

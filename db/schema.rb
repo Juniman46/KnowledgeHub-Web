@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_222000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_050000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -62,6 +62,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_222000) do
     t.bigint "team_id"
     t.index ["name"], name: "index_categories_on_name", unique: true, where: "(team_id IS NULL)"
     t.index ["team_id", "name"], name: "index_categories_on_team_id_and_name", unique: true
+  end
+
+  create_table "consultation_resolutions", force: :cascade do |t|
+    t.bigint "record_id", null: false
+    t.bigint "owner_membership_id", null: false
+    t.string "submission_key", null: false
+    t.jsonb "draft_payload", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_membership_id"], name: "index_consultation_resolutions_on_owner_membership_id"
+    t.index ["record_id"], name: "index_consultation_resolutions_on_record_id"
+    t.index ["submission_key"], name: "index_consultation_resolutions_on_submission_key", unique: true
   end
 
   create_table "drafts", force: :cascade do |t|
@@ -209,7 +221,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_222000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "submission_key"
+    t.bigint "quoted_record_id"
+    t.text "consultation_supplement"
+    t.bigint "consultation_thread_id"
+    t.index ["consultation_thread_id"], name: "index_records_on_consultation_thread_id"
     t.index ["opened_by_membership_id"], name: "index_records_on_opened_by_membership_id"
+    t.index ["quoted_record_id"], name: "index_records_on_quoted_record_id"
     t.index ["submission_key"], name: "index_records_on_submission_key", unique: true
     t.index ["team_id"], name: "index_records_on_team_id"
   end
@@ -235,6 +252,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_222000) do
     t.datetime "updated_at", null: false
     t.bigint "trial_owner_id"
     t.datetime "trial_completed_at"
+    t.datetime "trial_terminology_explained_at"
     t.index ["trial_owner_id"], name: "index_teams_on_trial_owner_id", unique: true
   end
 
@@ -263,6 +281,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_222000) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "auth_tokens", "users", on_delete: :cascade
   add_foreign_key "categories", "teams"
+  add_foreign_key "consultation_resolutions", "memberships", column: "owner_membership_id", on_delete: :cascade
+  add_foreign_key "consultation_resolutions", "records", on_delete: :cascade
   add_foreign_key "drafts", "memberships", column: "owner_membership_id", on_delete: :cascade
   add_foreign_key "drafts", "records", on_delete: :cascade
   add_foreign_key "entry_versions", "memberships", column: "editor_membership_id"
@@ -284,6 +304,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_222000) do
   add_foreign_key "record_entries", "memberships", column: "author_membership_id"
   add_foreign_key "record_entries", "records"
   add_foreign_key "records", "memberships", column: "opened_by_membership_id"
+  add_foreign_key "records", "records", column: "consultation_thread_id", on_delete: :nullify
+  add_foreign_key "records", "records", column: "quoted_record_id", on_delete: :nullify
   add_foreign_key "records", "teams"
   add_foreign_key "team_invitations", "memberships", column: "issuer_id"
   add_foreign_key "team_invitations", "teams"

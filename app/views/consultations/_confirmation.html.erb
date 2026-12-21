@@ -8,7 +8,18 @@
       <img alt="投稿する相談写真のプレビュー" data-consultation-photo-target="image">
     </figure>
   <% end %>
+  <div data-consultation-photo-target="citation">
+    <%= render "consultations/confirmed_quote" unless photo %>
+  </div>
 </article>
+<% if photo %>
+  <details class="consultation-alternatives" data-consultation-review-target="alternatives" hidden>
+    <summary></summary>
+    <div data-consultation-photo-target="matches"></div>
+  </details>
+<% else %>
+  <%= @matches_panel %>
+<% end %>
 <p class="composer-notice">
   <% if @team.trial? %>
     <%= studio_icon(:shield) %>体験チームであなただけに表示されます。架空のメンバーから新しい返信は届きません。

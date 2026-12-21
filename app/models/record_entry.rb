@@ -13,6 +13,10 @@ class RecordEntry < ApplicationRecord
     kind == "outcome" && summary_evidence.present?
   end
 
+  def shared_comment?
+    kind == "addendum" && record.direct_share?
+  end
+
   def author_signature
     author_membership.left_at? ? "#{author_name}（退会）" : author_name
   end

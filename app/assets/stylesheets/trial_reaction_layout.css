@@ -1,0 +1,33 @@
+.record-helpful.record-helpful--shared {
+  justify-content: start;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.record-helpful--shared form {
+  flex: none;
+  inline-size: 6.25rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.record-helpful.record-helpful--shared button {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding-inline: 0.4rem;
+  border-color: var(--green);
+  border-radius: 2rem;
+  white-space: nowrap;
+}
+
+.record-helpful--shared .record-helpful-count {
+  flex: 0 1 10.5rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.record-helpful--shared button.record-reacted {
+  background: #e1ead2;
+  color: var(--pine);
+}

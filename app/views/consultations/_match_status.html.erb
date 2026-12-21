@@ -1,0 +1,8 @@
+<% if record.completed? %>
+  <%= render "consultation_resolutions/count", record: record %>
+<% else %>
+  <p class="match-ongoing">
+    <strong>この相談はまだ完結していません</strong>
+    「この記録で解決した」は、相談が完結すると使えます。
+  </p>
+<% end %>
