@@ -1,14 +1,19 @@
 import { Controller } from "@hotwired/stimulus"
 
+const FRAME_STALL_MS = 2500
+const FRAME_POLL_MS = 250
+const FRAME_END_TOLERANCE = 0.5
+
 export default class extends Controller {
-  static targets = ["dialog", "video", "status", "sound", "playback", "fallback"]
-  static values = { source: String }
+  static targets = ["dialog", "video", "status", "sound", "playback", "report", "fallback", "retry", "original", "confirmation"]
+  static values = { source: String, originalSource: String }
 
   connect() {
     this.events = new AbortController()
     const { signal } = this.events
     document.addEventListener("turbo:before-visit", this.reset, { signal })
     document.addEventListener("turbo:before-cache", this.reset, { signal })
+    document.addEventListener("visibilitychange", this.onVisibilityChange, { signal })
     window.addEventListener("pagehide", this.reset, { signal })
     window.addEventListener("pageshow", this.restore, { signal })
   }
@@ -39,8 +44,8 @@ export default class extends Controller {
     event.preventDefault()
     this.trigger = event.currentTarget
     this.active = true
-    this.videoTarget.muted = true
-    this.soundTarget.textContent = "音を出す"
+    this.usingOriginal = false
+    this.setMuted(true)
     this.videoTarget.src = this.sourceValue
     this.play()
   }
@@ -56,80 +61,244 @@ export default class extends Controller {
     if (!this.dialogTarget.open) this.reset()
   }
 
+  setMuted(muted) {
+    this.videoTarget.muted = muted
+    this.soundTarget.textContent = muted ? "音を出す" : "消音"
+  }
+
   toggleSound() {
-    const video = this.videoTarget
-    video.muted = !video.muted
-    this.soundTarget.textContent = video.muted ? "音を出す" : "消音"
+    if (!this.active || this.confirmationTarget.open || this.soundTarget.hidden) return
+    if (!this.videoTarget.muted) return this.setMuted(true)
+
+    // Keep the first tap silent and hold the current frame during the output check.
+    this.resumeAfterCheck = Boolean(this.attempt)
+    this.setPaused()
+    this.videoTarget.pause()
+    this.confirmationTarget.showModal()
+  }
+
+  cancelSound(event) {
+    event.preventDefault()
+    this.finishSoundCheck(false)
+  }
+
+  confirmSound() {
+    this.finishSoundCheck(true)
+  }
+
+  finishSoundCheck(allowSound) {
+    if (!this.active || !this.confirmationTarget.open || document.hidden) return
+
+    const resume = this.resumeAfterCheck
+    this.closeSoundCheck()
+    this.setMuted(!allowSound)
+    this.soundTarget.focus({ preventScroll: true })
+    if (resume) this.play("再開しています…")
+  }
+
+  closeSoundCheck() {
+    this.resumeAfterCheck = false
+    if (this.hasConfirmationTarget && this.confirmationTarget.open) this.confirmationTarget.close()
+  }
+
+  onVisibilityChange = () => {
+    if (!this.active || !document.hidden) return
+
+    this.setMuted(true)
+    this.closeSoundCheck()
+    if (this.attempt) this.setPaused()
+    this.videoTarget.pause()
   }
 
   togglePlayback() {
+    if (!this.active || this.confirmationTarget.open || this.playbackTarget.hidden) return
     if (this.attempt) {
       this.setPaused()
       this.videoTarget.pause()
     } else {
-      this.retry()
+      this.play("再開しています…")
     }
   }
 
   retry() {
-    if (!this.active) return
-    if (this.videoTarget.error) this.videoTarget.load()
-    this.play()
+    if (!this.active || this.fallbackTarget.hidden) return
+    this.reload(this.usingOriginal ? this.originalSourceValue : this.sourceValue)
   }
 
-  play() {
-    const attempt = Symbol()
+  useOriginal() {
+    if (!this.active || this.fallbackTarget.hidden || this.usingOriginal) return
+    this.usingOriginal = true
+    this.reload(this.originalSourceValue)
+  }
+
+  reload(source) {
+    const video = this.videoTarget
+    this.setMuted(true)
+    // Start with a fresh media load rather than seeking on stale metadata.
+    video.src = source
+    this.play()
+    this.playbackTarget.focus({ preventScroll: true })
+  }
+
+  play(message = "動画を読み込んでいます…") {
+    const video = this.videoTarget
+    const attempt = {
+      video,
+      frameAt: performance.now(),
+      clockAtFrame: video.currentTime,
+      frameTime: null,
+      frameCount: this.displayedFrameCount(video)
+    }
     this.attempt = attempt
-    this.fallbackTarget.hidden = true
-    this.playbackTarget.textContent = "一時停止"
-    this.waiting()
+    this.showFallback(false)
+    this.beginWait(message)
+    this.watchFrames(attempt)
 
     // Keep play in the trusted activation, including on iPhone Safari.
     try {
-      this.videoTarget.play()?.catch(() => {
-        if (this.attempt === attempt) this.failed()
+      video.play()?.catch(() => {
+        if (this.attempt === attempt) this.showPlayFailure()
       })
     } catch {
-      this.failed()
+      if (this.attempt === attempt) this.showPlayFailure()
+    }
+  }
+
+  watchFrames(attempt) {
+    const { video } = attempt
+    const hasFrameCallbacks = typeof video.requestVideoFrameCallback === "function"
+    if (hasFrameCallbacks) {
+      const presented = (_now, metadata) => {
+        if (this.attempt !== attempt) return
+        attempt.callback = video.requestVideoFrameCallback(presented)
+        this.framePresented(attempt, metadata.mediaTime)
+      }
+      attempt.callback = video.requestVideoFrameCallback(presented)
+    }
+    attempt.watchdog = setInterval(() => {
+      if (this.attempt !== attempt || document.hidden || video.paused || video.seeking) return
+      if (!hasFrameCallbacks) {
+        const count = this.displayedFrameCount(video)
+        if (count > attempt.frameCount) this.framePresented(attempt, video.currentTime)
+        attempt.frameCount = count
+      }
+      // Buffering can stop both tracks. A moving media clock without new video
+      // frames is a separate failure, including while playback is muted.
+      if (performance.now() - attempt.frameAt >= FRAME_STALL_MS &&
+          video.currentTime - attempt.clockAtFrame >= FRAME_END_TOLERANCE) this.reportFrameFailure()
+    }, FRAME_POLL_MS)
+  }
+
+  displayedFrameCount(video) {
+    const quality = video.getVideoPlaybackQuality?.()
+    return quality ? quality.totalVideoFrames - quality.droppedVideoFrames : 0
+  }
+
+  framePresented(attempt, mediaTime) {
+    const { video } = attempt
+    if (document.hidden || video.seeking || !Number.isFinite(mediaTime) ||
+        (attempt.frameTime !== null && mediaTime <= attempt.frameTime)) return
+
+    // This confirms a frame was submitted for display, not the final screen pixels.
+    attempt.frameAt = performance.now()
+    attempt.clockAtFrame = video.currentTime
+    attempt.frameTime = mediaTime
+    if (!video.paused && this.waitTimer != null) {
+      this.clearWait()
+      this.playbackTarget.textContent = "一時停止"
     }
   }
 
   waiting() {
     if (this.active && this.attempt && this.videoTarget.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) {
-      this.statusTarget.textContent = "動画を読み込み中です。スキップして投稿へ進めます。"
+      this.beginWait("動画を読み込んでいます…")
     }
   }
 
-  loaded() {
-    if (this.active) this.videoTarget.dataset.ready = "true"
+  beginWait(message) {
+    if (this.waitTimer != null) return
+    this.playbackTarget.textContent = "待機を中止"
+    this.statusTarget.textContent = message
+    const attempt = this.attempt
+    const timer = setTimeout(() => {
+      if (this.attempt === attempt && this.waitTimer === timer) {
+        this.showRetry("読み込みに時間がかかっています。")
+      }
+    }, 8000)
+    this.waitTimer = timer
   }
 
-  playing() {
-    if (!this.active || !this.attempt) return
-    this.loaded()
-    this.statusTarget.textContent = ""
+  clearWait() {
+    clearTimeout(this.waitTimer)
+    this.waitTimer = null
+    if (this.hasStatusTarget) this.statusTarget.textContent = ""
   }
 
   paused() {
     // A pause event queued before a new play click can arrive after playback resumes.
-    if (this.active && this.attempt && this.videoTarget.paused) this.setPaused()
+    if (this.active && this.attempt && this.videoTarget.paused && !this.videoTarget.ended) this.setPaused()
   }
 
   setPaused() {
-    this.attempt = null
-    this.statusTarget.textContent = ""
+    this.stopAttempt()
     this.playbackTarget.textContent = "再開"
   }
 
+  stopAttempt() {
+    const attempt = this.attempt
+    this.attempt = null
+    if (attempt) {
+      clearInterval(attempt.watchdog)
+      if (attempt.callback != null) attempt.video.cancelVideoFrameCallback?.(attempt.callback)
+    }
+    this.clearWait()
+  }
+
+  showFallback(visible) {
+    this.fallbackTarget.hidden = !visible
+    this.playbackTarget.hidden = visible
+    this.soundTarget.hidden = visible
+    this.reportTarget.hidden = visible
+    this.originalTarget.hidden = this.usingOriginal
+  }
+
   failed() {
-    if (!this.active) return
+    if (this.active && this.videoTarget.error) this.showPlayFailure()
+  }
+
+  showPlayFailure() {
+    this.showRetry("動画を再生できませんでした。")
+  }
+
+  reportFrameFailure() {
+    if (this.active && this.fallbackTarget.hidden) this.showRetry("映像の更新を確認できませんでした。")
+  }
+
+  showRetry(message) {
     this.setPaused()
-    this.statusTarget.textContent = "動画を再生できませんでした。もう一度再生するか、投稿へ進めます。"
-    this.fallbackTarget.hidden = false
+    this.setMuted(true)
+    this.videoTarget.pause()
+    this.closeSoundCheck()
+    this.statusTarget.textContent = message
+    const focus = document.activeElement
+    this.showFallback(true)
+    if (focus === this.playbackTarget || focus === this.soundTarget || focus === this.reportTarget) {
+      this.retryTarget.focus({ preventScroll: true })
+    }
   }
 
   ended() {
-    if (this.videoTarget.ended) this.finish()
+    const attempt = this.attempt
+    const video = this.videoTarget
+    if (!this.active || !attempt || document.hidden || !video.ended) return
+
+    if (attempt.frameTime === null || !Number.isFinite(video.duration) ||
+        video.duration - attempt.frameTime > FRAME_END_TOLERANCE ||
+        performance.now() - attempt.frameAt > FRAME_STALL_MS) {
+      this.reportFrameFailure()
+      return
+    }
+    this.finish()
   }
 
   finish(event) {
@@ -146,10 +315,10 @@ export default class extends Controller {
 
   reset = () => {
     this.active = false
-    this.attempt = null
+    this.stopAttempt()
     this.trigger = null
+    this.closeSoundCheck()
     if (this.hasVideoTarget) this.release(this.videoTarget)
-    if (this.hasStatusTarget) this.statusTarget.textContent = ""
     if (this.hasFallbackTarget) this.fallbackTarget.hidden = true
     if (this.hasDialogTarget && this.dialogTarget.open) this.dialogTarget.close()
   }
@@ -159,12 +328,12 @@ export default class extends Controller {
   }
 
   release(video) {
+    video.muted = true
     if (!video.hasAttribute("src")) return
 
     video.pause()
     video.removeAttribute("src")
     video.load()
-    delete video.dataset.ready
   }
 
   plainClick(event) {
