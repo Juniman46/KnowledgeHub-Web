@@ -78,8 +78,10 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
     end
 
     it "選んだ原文を新着返信の確認後に版と署名を保持して保存する" do
-      expect(button("整う")).to be_nil
+      expect(button("整う").ancestors("form")).to be_empty
+      expect(button("整う").key?("disabled")).to be(true)
       preview("選んだ原文を使う", body: "")
+      expect(button("整う")).to be_nil
       other = publish(colleague, "reply", "追加の返信です。")
       submit_button("選んだ原文で相談を完結する")
 
