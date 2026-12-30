@@ -81,7 +81,7 @@ RSpec.describe "体験チームの記録から検索・完結を試す", type: :
   it "JavaScriptなしでも結びから既存の観葉植物と忘年会の共有を順に読める" do
     discover_practice
     teaser = page.at_css("a.trial-epilogue-link")
-    expect(teaser.text).to include("ユイさんのうれしい話を見る（動画・30秒）")
+    expect(teaser.text).to include("「整う」とユイさんの物語（動画・45秒）")
     expect(teaser["href"]).to eq(team_record_path(trial, plant, trial_epilogue: 1))
     expect { get teaser["href"] }.not_to change(Record, :count)
     expect(page.at_css("main")["data-scene"]).to eq("plant")

@@ -145,7 +145,7 @@ def check_first_run(browser):
         """)
         assert abs(ratio - 1.24) < 0.01
         continuation = page.get_by_role("link", name="もう少し体験する", exact=True)
-        expect(continuation).to_have_accessible_description("ユイさんのうれしい話を見る（動画・30秒）")
+        expect(continuation).to_have_accessible_description("「整う」とユイさんの物語（動画・45秒）")
         original_y = continuation.bounding_box()["y"]
         check_pacing(ending)
         assert abs(continuation.bounding_box()["y"] - original_y) < 1
