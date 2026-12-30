@@ -30,6 +30,7 @@
       <%= render "reply_review" %>
       <%= link_to "内容を見直す", @proposal ? "#outcome-proposal" : "#outcome_body" %>
     <% end %>
+    <% polishing_available = (@proposal || @source_options.any?) && TextPolisher.available_for?(@membership, consultation: true) %>
     <%# Both preview buttons reuse the completion form with a different action. %>
     <%= form_with scope: :outcome, url: team_record_outcome_path(@team, @record, record_list_options),
                   authenticity_token: form_authenticity_token, data: { turbo: false, controller: "outcome" } do |f| %>
@@ -52,10 +53,10 @@
         <%= render "proposal", form: f %>
         <details class="completion-reselect">
           <summary><%= studio_icon(:arrow_left) %>発言を選び直す</summary>
-          <%= render "source_selection" %>
+          <%= render "source_selection", polishing_available: polishing_available %>
         </details>
       <% elsif @source_options.any? %>
-        <%= render "source_selection" %>
+        <%= render "source_selection", polishing_available: polishing_available %>
       <% end %>
       <% if @source_options.any? %>
         <% polished = @proposal && !@proposal.originals? %>
@@ -67,6 +68,9 @@
       <% else %>
         <%= render "manual", form: f %>
       <% end %>
+    <% end %>
+    <% if request.get? && !@team.trial? && @source_options.any? && !@proposal && !polishing_available %>
+      <%= render "records/text_polishing_unavailable" %>
     <% end %>
     <% if !@new_replies && @review_replies.any? %>
       <details class="completion-history">

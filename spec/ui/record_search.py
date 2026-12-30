@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from playwright.sync_api import expect, sync_playwright
 from consultation_question import check_consultation_question
-from consultation_updates import check_consultation_updates
+from consultation_updates import check_consultation_updates, check_unavailable_polishing
 
 TEAM = "キーワード検索のテスト用チーム"
 EQUIPMENT = "設備・備品"
@@ -188,8 +188,7 @@ def check_additional_category(page):
     body_field = page.get_by_label("共有内容", exact=True)
     title_field.fill(title)
     body_field.fill(body)
-    expect(page.get_by_role("button", name="整う", exact=True)).to_have_count(0)
-    expect(page.locator("#polish-hint")).to_have_count(0)
+    check_unavailable_polishing(page)
     expect(title_field).to_have_value(title)
     expect(body_field).to_have_value(body)
     expect(primary.locator("option:checked")).to_have_text(customer)

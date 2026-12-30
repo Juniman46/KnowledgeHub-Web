@@ -180,6 +180,18 @@ RSpec.describe "本人専用の体験チーム", type: :request do
     expect(other.memberships).to be_empty
   end
 
+  it "体験チームの直接共有と練習用の相談には通常チームの提供予定案内を出さない" do
+    trial = PersonalTrial.start!(owner)
+    sign_in(owner)
+    practice = trial.trial_sample("elephant")
+
+    [ share_team_records_path(trial), new_team_record_outcome_path(trial, practice) ].each do |path|
+      get path
+      expect(response).to have_http_status(:ok)
+      expect(response.body).not_to include("polish-unavailable-note")
+    end
+  end
+
   it "通常のAI送信先に体験チームから直接POSTしても送信処理に入らない" do
     trial = PersonalTrial.start!(owner)
     practice = trial.trial_sample("elephant")

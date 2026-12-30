@@ -17,6 +17,8 @@
       </ul>
     </div>
   <% end %>
+  <% polishing_available = TextPolisher.available_for?(@membership) %>
+  <% proposal_body = @proposal_body || @form.adopted_body %>
   <%# The same fields can be posted to the confirmation or polishing action. %>
   <%= form_with model: @form, scope: :direct_share, url: confirm_share_team_records_path(@team, record_list_options),
                 authenticity_token: form_authenticity_token,
@@ -39,8 +41,6 @@
                       placeholder: "みんなに伝えたいことを入力してください。" %>
     </div>
     <p class="composer-notice" id="share-hint"><%= studio_icon(:shield) %>個人情報やパスワードは入力しないでください。</p>
-    <% polishing_available = TextPolisher.available_for?(@membership) %>
-    <% proposal_body = @proposal_body || @form.adopted_body %>
     <%# Keep confirmation first so pressing Enter never sends the body to OpenAI. %>
     <div class="composer-forward">
       <%= f.submit(proposal_body.nil? ? "共有内容を確認" : "原文で共有内容を確認", class: "studio-action") %>
@@ -72,6 +72,9 @@
         <%= studio_icon(:sparkles) %>整う<%= studio_icon(:chevron_right) %>
       <% end %>
     <% end %>
+  <% end %>
+  <% if request.get? && !@team.trial? && !polishing_available && proposal_body.nil? %>
+    <%= render "records/text_polishing_unavailable" %>
   <% end %>
   <%= link_to "チームの記録に戻る", team_records_path(@team, record_list_options), class: "records-back" %>
 </main>

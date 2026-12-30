@@ -77,6 +77,20 @@ def review_notification(page, field, draft, notice, published_text):
     return latest
 
 
+def check_unavailable_polishing(page):
+    button = page.get_by_role("button", name="整う", exact=True)
+    expect(button).to_have_count(1)
+    expect(button).to_be_visible()
+    expect(button).to_be_disabled()
+    expect(button).to_have_attribute("type", "button")
+    expect(button).to_have_attribute("aria-describedby", "polish-unavailable-note")
+    expect(page.locator("form").get_by_role("button", name="整う", exact=True)).to_have_count(0)
+    expect(page.locator("#polish-hint")).to_have_count(0)
+    note = page.locator("#polish-unavailable-note")
+    expect(note).to_be_visible()
+    expect(note).to_have_text("AIによる文章整理機能は今後提供予定です。体験チームでは、原文と整理後の例を見比べられます。")
+
+
 def complete_with_manual_result_when_ai_is_disabled(page):
     result = page.get_by_label("対応結果", exact=True)
     page.get_by_text("手入力で記録する", exact=True).click()
@@ -86,8 +100,7 @@ def complete_with_manual_result_when_ai_is_disabled(page):
     expect(source).not_to_be_checked()
     source.check()
     expect(page.get_by_text("1件選択中", exact=True)).to_be_visible()
-    expect(page.get_by_role("button", name="整う", exact=True)).to_have_count(0)
-    expect(page.locator("#polish-hint")).to_have_count(0)
+    check_unavailable_polishing(page)
     page.get_by_role("button", name="選んだ原文を使う", exact=True).click()
     expect(page.get_by_role("heading", name="選んだ原文の確認", exact=True)).to_be_visible()
     expect(page.locator("textarea[name='outcome[proposed_texts][]']")).to_have_value(CORRECTED_ADVICE)
