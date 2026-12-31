@@ -65,6 +65,13 @@
 .completion-page :is(.completion-reselect, .completion-manual)[open] > summary { margin-bottom: .5rem; }
 .completion-reselect[open] > summary .studio-icon { transform: rotate(90deg); }
 
+/* Keep the selected originals readable while only the manual action is available. */
+.completion-page form:has(> .completion-manual[open] > .completion-manual-switch) .completion-adopt {
+  display: none;
+}
+.completion-manual[open] .completion-open-manual,
+.completion-manual:not([open]) .completion-return-to-originals { display: none; }
+
 /* Draft context and privacy. */
 .completion-context,
 .completion-card,

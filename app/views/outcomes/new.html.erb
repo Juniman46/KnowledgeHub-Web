@@ -62,7 +62,14 @@
         <% polished = @proposal && !@proposal.originals? %>
         <% show_manual = !polished && (@body.present? || @new_replies || (flash[:alert] && !@preview_requested && !@proposal)) %>
         <details class="completion-manual" <%= "open" if show_manual %>>
-          <summary><%= polished && @body.present? ? "手入力の下書きに戻る" : "手入力で記録する" %></summary>
+          <% if @proposal&.originals? && !@team.trial? %>
+            <summary class="completion-manual-switch">
+              <span class="completion-open-manual">手入力で記録する</span>
+              <span class="completion-return-to-originals">手入力を閉じて原文の確認に戻る</span>
+            </summary>
+          <% else %>
+            <summary><%= polished && @body.present? ? "手入力の下書きに戻る" : "手入力で記録する" %></summary>
+          <% end %>
           <%= render "manual", form: f %>
         </details>
       <% else %>

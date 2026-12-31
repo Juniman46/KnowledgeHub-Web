@@ -1,6 +1,7 @@
 """Check that another member's reply and completion preserve the editor and its selection."""
 
 import os
+import re
 import subprocess
 from uuid import uuid4
 
@@ -32,6 +33,7 @@ Team.transaction do
     team.memberships.create!(user: user, role: "member", joined_at: Time.current, welcome_seen_at: Time.current)
   end
   category = Category.find_or_create_by!(name: "設備・備品")
+  Category.find_or_create_by!(name: "お客様対応", team_id: nil)
   ConsultationForm.new(category_id: category.id, title: ENV.fetch("RECORD_TITLE"),
                        body: "備品の交換方法を知りたいです。\\n型番の場所も教えてください。",
                        submission_key: SecureRandom.uuid).save!(members.first)
@@ -91,6 +93,53 @@ def check_unavailable_polishing(page):
     expect(note).to_have_text("AIによる文章整理機能は今後提供予定です。体験チームでは、原文と整理後の例を見比べられます。")
 
 
+def check_completion_switch(page, result, source):
+    original = page.locator("textarea[name='outcome[proposed_texts][]']")
+    adopt = page.get_by_role("button", name="選んだ原文で相談を完結する", exact=True)
+    manual = page.get_by_role("button", name="手入力した対応結果で完結する", exact=True)
+    actions = page.get_by_role("button", name=re.compile("完結する$"))
+    toggle = page.locator(".completion-manual > summary")
+    page.locator(".completion-categories > summary").click()
+    category = page.get_by_role("checkbox", name="お客様対応", exact=True)
+    category.check()
+    form = page.locator("form[data-controller='outcome']")
+    form.evaluate("form => form.addEventListener('submit', () => { form.dataset.submitted = 'yes' })")
+
+    # The existing draft opens the manual editor on the initial preview.
+    expect(manual).to_be_visible()
+    expect(actions).to_have_count(1)
+    expect(original).not_to_be_editable()
+    result.press("Control+End")
+    result.press("Enter")
+    page.keyboard.insert_text("交換を依頼しました。")
+    draft = RESULT + "\n交換を依頼しました。"
+    expect(result).to_have_value(draft)
+
+    for width in (1280, 390):
+        page.set_viewport_size({"width": width, "height": 844})
+        expect(toggle.get_by_text("手入力を閉じて原文の確認に戻る", exact=True)).to_be_visible()
+        toggle.click()
+        expect(toggle.get_by_text("手入力で記録する", exact=True)).to_be_visible()
+        expect(adopt).to_be_visible()
+        expect(actions).to_have_count(1)
+        expect(result).to_be_hidden()
+        expect(original).to_be_visible()
+        assert page.locator(".completion-adopt").evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        category.press("Enter")
+        toggle.click()
+        expect(manual).to_be_visible()
+        expect(actions).to_have_count(1)
+        expect(original).to_be_visible()
+        expect(original).to_have_value(CORRECTED_ADVICE)
+        expect(result).to_have_value(draft)
+        expect(source).to_be_checked()
+        expect(category).to_be_checked()
+        assert page.locator(".completion-manual").evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+
+    assert form.get_attribute("data-submitted") is None
+    result.fill(RESULT)
+
+
 def complete_with_manual_result_when_ai_is_disabled(page):
     result = page.get_by_label("対応結果", exact=True)
     page.get_by_text("手入力で記録する", exact=True).click()
@@ -107,6 +156,7 @@ def complete_with_manual_result_when_ai_is_disabled(page):
     expect(result).to_have_value(RESULT)
     page.get_by_text("発言を選び直す", exact=True).click()
     expect(source).to_be_checked()
+    check_completion_switch(page, result, source)
     page.get_by_role("button", name="手入力した対応結果で完結する", exact=True).click()
     outcome = page.locator("section").filter(has=page.get_by_role("heading", name="対応結果", exact=True))
     expect(outcome).to_have_count(1)
