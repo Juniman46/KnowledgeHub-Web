@@ -16,6 +16,34 @@ RSpec.describe Record, type: :model do
     expect(replay).to eq(:already_completed)
   end
 
+  it "通常チームの完結では teams を更新しない" do
+    team = Team.create!(name: "設備係")
+    member = team.memberships.create!(user: create(:user), role: "member", joined_at: Time.current)
+    record = open_record(team, member)
+
+    expect(team_updates { complete(record, member) }).to be_empty
+    expect(team.reload.trial_completed_at).to be_nil
+  end
+
+  it "体験所有者の最初の完結時刻を保存し、後続の完結では teams を更新しない" do
+    user = create(:user, email_verified_at: Time.current)
+    team = Team.create!(name: "体験チーム", trial_owner: user)
+    member = team.memberships.create!(user:, role: "member", joined_at: Time.current)
+    fictional = team.memberships.create!(user: create(:user), role: "member", joined_at: Time.current)
+
+    post = open_record(team, fictional)
+    expect(team_updates { complete(post, fictional) }).to be_empty
+    expect(team.reload.trial_completed_at).to be_nil
+    first = open_record(team, member)
+    expect(team_updates { complete(first, member) }.size).to eq(1)
+    first_completion = first.reload.outcome_entry.published_at
+    expect(team.reload.trial_completed_at).to eq(first_completion)
+
+    second = open_record(team, member)
+    expect(team_updates { complete(second, member) }).to be_empty
+    expect(team.reload.trial_completed_at).to eq(first_completion)
+  end
+
   it "配置変更前の確認内容や掲載案を、再確認なしで別の本文として採用させない" do
     team = Team.create!(name: "設備係")
     owner = team.memberships.create!(user: create(:user), role: "member", joined_at: Time.current)
@@ -33,5 +61,20 @@ RSpec.describe Record, type: :model do
     review = TextPolisher::Review.new([]).sign(context)
     consultation = ConsultationPolishing.new(record, owner, [ memo.latest_version ], nil)
     expect { TextPolisher::Review.restore(review, consultation.context) }.to raise_error(TextPolisher::Review::Expired)
+  end
+
+  def team_updates(&)
+    queries = []
+    capture = ->(event) { queries << event.payload[:sql] if event.payload[:sql].start_with?('UPDATE "teams"') }
+    ActiveSupport::Notifications.subscribed(capture, "sql.active_record", &)
+    queries
+  end
+
+  def open_record(team, member)
+    team.records.create!(title: "確認用の相談", origin: "consultation", status: "open", opened_by_membership: member)
+  end
+
+  def complete(record, member)
+    expect(record.complete_consultation!(membership: member, body: "確認用の結果")).to eq(:completed)
   end
 end

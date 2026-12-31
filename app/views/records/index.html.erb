@@ -1,7 +1,21 @@
 <% content_for :title, "チームの記録｜ナレハブ" %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<% trial = @team.trial? %>
+<% keyword = record_search_keyword %>
+<% outcome_search = record_list_options[:find_record] && keyword %>
+<% trial_step = if trial
+                  practice = @team.trial_sample("elephant")
+                  ring_key = StudioSamples.key(@team, "rings")
+                  ring_found = keyword == "リング" && @records.any? { |record| record.submission_key == ring_key }
+                  if practice&.completed?
+                    trial_practice_discovered?(practice) ? :done : :write
+                  else
+                    ring_found ? :polish : :search
+                  end
+                end %>
+<% welcome = trial_step == :search && !keyword && !@category_id && !record_list_options[:kind] %>
 
-<main class="records-page records-index">
+<main class="records-page records-index <%= "guided-trial" if trial %>">
   <header class="records-header">
     <h1>チームの記録</h1>
     <nav class="records-sort" aria-label="記録の並び順">
@@ -13,56 +27,132 @@
     <p role="status"><%= flash[:notice] %></p>
   <% end %>
 
-  <nav class="records-categories" aria-label="記録のカテゴリ">
-    <%= link_to "すべて", team_records_path(@team, record_list_options.except(:category_id)),
-                class: "records-category", aria: { current: ("true" unless @category_id) } %>
-    <% list_categories.each do |category| %>
-      <%= link_to category.name, team_records_path(@team, record_list_options.merge(category_id: category.id)),
-                  class: "records-category", aria: { current: ("true" if @category_id == category.id) } %>
-    <% end %>
-  </nav>
+  <% if trial %>
+    <%= render "records/trial_progress", step: trial_step unless @trial_search_hit %>
+    <div <%= tag.attributes(data: { controller: "trial-narration", trial_narration_key_value: "welcome/#{@team.id}" }) if welcome %>>
+      <section class="guided-trial-intro guided-trial-list-intro">
+        <% if welcome %>
+          <h2 data-trial-line>体験チームへようこそ！</h2>
+          <p>ここは架空のピラティススタジオです。</p>
+        <% end %>
+        <div class="guided-trial-visibility">
+          <p>投稿や返信は、あなただけに見えます。</p>
+          <%= link_to "選択画面に戻る", account_path %>
+        </div>
+      </section>
+      <% if welcome %>
+        <section class="guided-trial-challenge" aria-labelledby="guided-trial-challenge-title">
+          <h2 id="guided-trial-challenge-title" data-trial-line="follow">もうすぐレッスン。<wbr>リングが7個必要です。</h2>
+          <p>仲間の記録を探してみましょう。</p>
+          <%= link_to "「リング」で探してみる", team_records_path(@team, q: "リング"),
+                      class: "studio-action", data: { record_search_trigger: true } %>
+        </section>
+      <% end %>
+    </div>
+    <h2 class="guided-trial-search-title">過去の記録を検索</h2>
+  <% else %>
+    <nav class="records-categories" aria-label="記録のカテゴリ">
+      <%= link_to "すべて", team_records_path(@team, record_list_options.except(:category_id)),
+                  class: "records-category", aria: { current: ("true" unless @category_id) } %>
+      <% list_categories.each do |category| %>
+        <%= link_to category.name, team_records_path(@team, record_list_options.merge(category_id: category.id)),
+                    class: "records-category", aria: { current: ("true" if @category_id == category.id) } %>
+      <% end %>
+    </nav>
+  <% end %>
 
-  <%= form_with url: team_records_path(@team), method: :get, class: "records-search", html: { role: "search" } do |f| %>
+  <%= form_with url: (outcome_search ? search_result_team_records_path(@team) : team_records_path(@team)),
+                method: (outcome_search ? :post : :get), class: "records-search", html: { role: "search" },
+                data: { record_search_path: team_records_path(@team) } do |f| %>
+    <% if outcome_search %>
+      <%= f.hidden_field :find_record, value: record_list_options[:find_record] %>
+      <%= f.hidden_field :outcome_version_id, value: trial_search_version.id %>
+      <%= f.hidden_field :search_format, value: "current" %>
+      <%= f.hidden_field :trial_result, value: "1" if record_list_options[:trial_result] %>
+    <% end %>
     <%= f.hidden_field :category_id, value: @category_id if @category_id %>
+    <%= f.hidden_field :kind, value: record_list_options[:kind] if record_list_options[:kind] %>
     <%= f.hidden_field :sort, value: record_list_options[:sort] if record_list_options[:sort] %>
     <div class="records-search-controls">
       <div class="records-search-field">
         <%= studio_icon(:search) %>
-        <%= f.search_field :q, value: record_list_options[:q], placeholder: "キーワードで検索",
+        <%= f.search_field :q, value: keyword, placeholder: "キーワードで検索",
                            aria: { label: "キーワード" }, enterkeyhint: "search" %>
       </div>
       <%= f.submit "検索", name: nil %>
     </div>
-    <% if record_list_options[:q] %>
-      <%= link_to "検索を解除", team_records_path(@team, record_list_options.except(:q)) %>
+    <% if keyword %>
+      <%= link_to "検索を解除", team_records_path(@team, trial ? {} : record_list_options.except(:q)) %>
     <% end %>
   <% end %>
 
-  <nav class="records-actions" aria-label="新しい記録">
-    <%= link_to safe_join([studio_icon(:message), "みんなに聞く", studio_icon(:chevron_right)]),
-                ask_team_records_path(@team, record_list_options), class: "studio-action" %>
-    <%= link_to safe_join([studio_icon(:send), "みんなに共有する", studio_icon(:chevron_right)]),
-                share_team_records_path(@team, record_list_options), class: "studio-action studio-action--outline" %>
-  </nav>
-
-  <% if @records.present? %>
-    <ul class="records-list" role="list">
-      <%= render partial: "record", collection: @records %>
-    </ul>
-  <% elsif record_list_options[:q] %>
-    <p role="status">「<%= record_list_options[:q] %>」に一致する記録はありません。</p>
-  <% elsif @category_id %>
-    <p>このカテゴリの記録はまだありません。</p>
-  <% else %>
-    <section class="trial-empty">
-      <%= image_tag "studio-reformer.jpg", alt: "" %>
-      <h2>チームの記録はまだありません。</h2>
-      <%= render "shared/trial_studio", origin: :team, empty: true %>
-    </section>
+  <% if trial %>
+    <nav class="guided-trial-search-examples" aria-label="検索例">
+      <% %w[リング エレファント リフォーマー].each do |example| %>
+        <% selected = keyword == example %>
+        <%= link_to example, team_records_path(@team, selected ? {} : { q: example }),
+                    aria: { current: ("true" if selected) }, data: { record_search_trigger: !selected } %>
+      <% end %>
+    </nav>
   <% end %>
 
-  <%= link_to "アカウントに戻る", account_path, class: "records-back" %>
-  <% if @team_has_records || @category_id || record_list_options[:q] %>
-    <%= render "shared/trial_studio", origin: :team %>
+  <%= render "records/record_post_actions", trial: trial, prompt_for_question: false unless trial && keyword %>
+
+  <% if trial %>
+    <nav class="records-categories" aria-label="記録の種類">
+      <% { nil => "すべて", "open" => "相談中", "completed" => "完結", "shared" => "共有" }.each do |kind, label| %>
+        <%= link_to label, team_records_path(@team, record_list_options.merge(kind: kind)), class: "records-category",
+                    aria: { current: ("true" if record_list_options[:kind] == kind) } %>
+      <% end %>
+    </nav>
+  <% end %>
+
+  <section class="records-search-results" aria-label="<%= keyword ? "記録の検索結果" : "記録一覧" %>">
+    <% if (trial || keyword) && !@trial_search_hit %>
+      <p class="records-result-count <%= "guided-trial-count" if trial %>" role="status" <%= tag.attributes(data: { record_search_landing: true }, tabindex: -1) if @records.present? %>><%= @records.size %>件</p>
+    <% end %>
+    <% if ring_found %>
+      <section class="guided-trial-discovery" data-controller="trial-narration" data-trial-narration-key-value="<%= "discovery/#{@team.id}" %>">
+        <h2 data-trial-line>仲間の経験が見つかりました！</h2>
+      </section>
+    <% end %>
+
+    <% if @records.present? %>
+      <ul class="records-list" role="list">
+        <% @records.each do |record| %>
+          <% if @trial_search_hit && record == @trial_search_record %>
+            <%= render "trial_found_record", record: record %>
+          <% else %>
+            <%= render "record", record: record %>
+          <% end %>
+        <% end %>
+      </ul>
+    <% elsif keyword %>
+      <p role="status" data-record-search-landing tabindex="-1">「<%= keyword %>」に一致する記録はありません。</p>
+      <p class="records-no-results-actions">
+        <%= link_to "検索語を変える", "#q" %>
+        <%= link_to "すべての記録を見る", team_records_path(@team) %>
+      </p>
+    <% elsif trial %>
+      <p>この種類の記録はまだありません。</p>
+      <%= link_to "すべての記録を見る", team_records_path(@team) %>
+    <% elsif @category_id %>
+      <p>このカテゴリの記録はまだありません。</p>
+    <% else %>
+      <section class="trial-empty">
+        <%= image_tag "studio-reformer.jpg", alt: "" %>
+        <h2>チームの記録はまだありません。</h2>
+        <%= render "shared/trial_studio", origin: :team, empty: true %>
+      </section>
+    <% end %>
+
+    <%= render "records/record_post_actions", trial: true, prompt_for_question: @records.empty? if trial && keyword %>
+  </section>
+
+  <% unless trial %>
+    <%= link_to "アカウントに戻る", account_path, class: "records-back" %>
+    <% if @team_has_records || @category_id || keyword %>
+      <%= render "shared/trial_studio", origin: :team %>
+    <% end %>
   <% end %>
 </main>

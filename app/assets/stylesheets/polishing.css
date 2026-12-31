@@ -39,6 +39,33 @@
   gap: .9em;
 }
 .studio-polish .icon-sparkles { fill: #fff397; stroke: none; font-size: 1.28em; }
+.polish-unavailable {
+  display: grid;
+  gap: .45rem;
+  margin-block: .875rem;
+}
+.polish-unavailable button:disabled {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5em;
+  min-height: 3.25rem;
+  padding: .7rem .9rem;
+  border: 1px solid #c9cecb;
+  border-radius: .65rem;
+  background: #ecefed;
+  color: #4b5550;
+  font-weight: 700;
+  appearance: none;
+  opacity: 1;
+}
+.polish-unavailable .icon-sparkles { fill: currentColor; stroke: none; }
+.polish-unavailable p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .9375rem;
+  line-height: 1.6;
+}
 @media (max-width: 24rem) {
   .polish-safety .icon-shield { display: none; }
   .polish-safety { font-size: clamp(.8125rem, 4vw, .875rem); }

@@ -67,6 +67,8 @@ RSpec.describe "既存チームへの招待", type: :request do
     it "参加待ちの本人が確認後に限り、招待先の一般メンバーとして歓迎画面に進める" do
       sign_in(guest)
       follow_redirect!
+      expect(response.body).to include("ナレハブへようこそ！")
+      get account_path(code: 1)
       expect(response.body).to include("チームへの参加待ち")
       open_invitation
       expect(response.body).to include(team.name, guest.display_name)

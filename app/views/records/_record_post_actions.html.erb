@@ -1,0 +1,16 @@
+<nav class="<%= trial ? "guided-trial-post-actions" : "records-actions" %>" aria-label="新しい記録">
+  <% if trial %>
+    <span><%= prompt_for_question ? "見つからなければ" : "新しい記録を残す" %></span>
+    <%= link_to "みんなに聞く", ask_team_records_path(@team, record_list_options) %>
+    <%= link_to "みんなに共有する", share_team_records_path(@team, record_list_options) %>
+  <% else %>
+    <div>
+      <%= link_to safe_join([studio_icon(:message), "みんなに聞く", studio_icon(:chevron_right)]),
+                  ask_team_records_path(@team, record_list_options), class: "studio-action" %>
+    </div>
+    <div>
+      <%= link_to safe_join([studio_icon(:send), "みんなに共有する", studio_icon(:chevron_right)]),
+                  share_team_records_path(@team, record_list_options), class: "studio-action studio-action--outline" %>
+    </div>
+  <% end %>
+</nav>

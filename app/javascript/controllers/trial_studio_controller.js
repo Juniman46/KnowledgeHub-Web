@@ -93,7 +93,6 @@ export default class extends Controller {
   search(event) {
     if (event.isComposing || event.keyCode === 229) return
     event.preventDefault()
-    this.find("input").blur()
     this.filter()
   }
 
@@ -103,7 +102,9 @@ export default class extends Controller {
     this.filter()
   }
 
-  filter() {
+  filter(event) {
+    if (event?.isComposing) return
+
     const normalize = value => value.normalize("NFKC").toLowerCase()
     const category = this.find('[data-category][aria-pressed="true"]').dataset.category
     const term = normalize(this.find("input").value.trim())

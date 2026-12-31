@@ -7,7 +7,7 @@ class AuthToken < ApplicationRecord
 
   # Call while holding the user's row lock, so only the newest link is usable.
   def self.issue!(user, purpose)
-    return if user.email.end_with?("@studio-sample.invalid")
+    return if user.studio_sample?
 
     raw_token = SecureRandom.urlsafe_base64(32)
     user.auth_tokens.active.where(purpose:).update_all(used_at: Time.current)

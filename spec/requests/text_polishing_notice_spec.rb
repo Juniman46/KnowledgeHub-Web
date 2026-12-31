@@ -33,6 +33,14 @@ RSpec.describe "「整う」の送信前の案内", type: :request do
     expect(page.at_css("button[name='outcome[use_sources]']").text.strip).to eq("選んだ原文を使う")
   end
 
+  it "選べる発言がない相談では手入力だけを案内する" do
+    get new_team_record_outcome_path(team, record)
+
+    expect(response).to have_http_status(:ok)
+    expect(page.at_css("textarea[name='outcome[body]']")).to be_present
+    expect(page.css(".polish-unavailable, #polish-hint")).to be_empty
+  end
+
   context "外部送信を有効にした開発環境の案内" do
     before do
       allow(Rails.env).to receive(:development?).and_return(true)
@@ -89,9 +97,26 @@ RSpec.describe "「整う」の送信前の案内", type: :request do
     expect(response).to have_http_status(:ok)
     expect(page.css("#polish-hint, button[aria-describedby='polish-hint']")).to be_empty
     expect(page.text).not_to include("このチームでは「整う」を利用できません")
+    expect_inert_button
+    expect_unavailable_note
+  end
+
+  def expect_inert_button
+    buttons = page.css(".polish-unavailable button")
+    expect(buttons.size).to eq(1)
+    button = buttons.first
+    expect(button.ancestors("form")).to be_empty
+    expect(button.keys & %w[form formaction name value data-action onclick]).to be_empty
+  end
+
+  def expect_unavailable_note
+    selector = "button[type='button'][disabled][aria-describedby='polish-unavailable-note']"
+    expect(page.css(selector).map { |button| button.text.strip }).to eq([ "整う" ])
+    expect(page.css("#polish-unavailable-note").map(&:text)).to eq([ "AIによる文章整理機能は今後提供予定です。体験チームでは、原文と整理後の例を見比べられます。" ])
   end
 
   def expect_active_notice
+    expect(page.css(".polish-unavailable, #polish-unavailable-note")).to be_empty
     expect(notice.join).to include(
       "写真・表題・表示名は別途添付しません。本文の氏名・連絡先も送信対象です",
       "卒制デモでは架空の情報だけを使い、個人情報・機密情報・実際のお客様情報は入力・選択しない"

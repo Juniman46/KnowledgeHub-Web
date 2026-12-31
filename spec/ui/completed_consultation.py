@@ -29,7 +29,7 @@ def check_completed_consultation(page, reply):
     actions = page.locator(".outcome-actions")
     actions.get_by_role("button", name="助かった", exact=True).click()
     expect(actions.get_by_role("button", name="助かったを取り消す", exact=True)).to_be_visible()
-    expect(actions.locator(".record-helpful-count")).to_have_text("1件")
+    expect(actions.locator(".record-helpful-count")).to_have_text("対応結果への助かった 1件")
     actions.locator("summary").click()
     editor = actions.get_by_label("追記の本文", exact=True)
     expect(editor).to_be_visible()

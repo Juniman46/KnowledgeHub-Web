@@ -141,6 +141,7 @@ def check_large_screens(browser, email, password, code):
             context.route("**/*", only_rails)
             page = context.new_page()
             sign_in(page, email, password)
+            page.get_by_role("link", name="既存のチームに参加する").click()
             expect(page.locator("[data-invitation-recipient-target=code]")).to_have_text(code)
             copy = page.get_by_role("button", name="IDをコピー", exact=True)
             line = page.get_by_role("button", name="LINEで送る", exact=True)
@@ -160,7 +161,7 @@ def check_large_screens(browser, email, password, code):
             copy.click()
             expect(page.get_by_text("招待用IDをコピーしました。", exact=False)).to_be_visible()
             assert page.evaluate("window.copied") == code
-            expect(page).to_have_url(ORIGIN + "/account")
+            expect(page).to_have_url(ORIGIN + "/account?code=1")
             assert not external
         finally:
             context.close()
@@ -176,6 +177,7 @@ def check_personal_invitations(browser):
                           else route.fulfill(status=204))
         guest, host = [context.new_page() for context in contexts]
         sign_in(guest, guest_email, password)
+        guest.get_by_role("link", name="既存のチームに参加する").click()
         expect(guest.get_by_role("heading", name="チームへの参加待ち")).to_be_visible()
         code = guest.locator("[data-invitation-recipient-target=code]").inner_text().strip()
         assert re.fullmatch(r"KH(?:-[A-Z2-9]{4}){3}", code)

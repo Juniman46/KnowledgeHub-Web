@@ -49,7 +49,10 @@ class Record < ApplicationRecord
   def self.matching_keyword(keyword)
     return all if keyword.blank?
 
-    where(KEYWORD_MATCH, pattern: "%#{sanitize_sql_like(keyword)}%")
+    pattern = "%#{sanitize_sql_like(keyword)}%"
+    # Give the bind the same name as the filtered search parameter for SQL logging.
+    attribute = ActiveRecord::Relation::QueryAttribute.new("q", pattern, type_for_attribute("title"))
+    where(KEYWORD_MATCH, pattern: Arel::Nodes::BindParam.new(attribute))
   end
 
   def consultation?
@@ -61,7 +64,11 @@ class Record < ApplicationRecord
   end
 
   def studio_sample?
-    submission_key.to_s.start_with?("studio-sample:v1:#{team_id}:")
+    submission_key.to_s.start_with?(StudioSamples.key_prefix(team_id))
+  end
+
+  def trial_sample_id
+    submission_key.delete_prefix(StudioSamples.key_prefix(team_id)) if studio_sample? && team.trial?
   end
 
   def completed?

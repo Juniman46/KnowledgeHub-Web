@@ -1,0 +1,20 @@
+body[data-controller~="keyboard-viewport"] {
+  padding-block-end: var(--keyboard-bottom-space, 0px);
+}
+
+.trial-window[data-keyboard-dialog] {
+  position: fixed;
+  inset-block: var(--keyboard-viewport-top) auto;
+  margin-block: 0;
+  max-block-size: var(--keyboard-viewport-height);
+}
+
+.keyboard-caret-measure {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  box-sizing: border-box;
+  visibility: hidden;
+  overflow-wrap: break-word;
+  pointer-events: none;
+}

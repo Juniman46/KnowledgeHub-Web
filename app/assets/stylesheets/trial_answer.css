@@ -1,0 +1,25 @@
+.trial-answer-scene {
+  margin-block: .65rem 1rem;
+}
+
+.trial-answer-scene blockquote {
+  margin: .4rem 0;
+  border-inline-start: .2rem solid #759d75;
+  padding: .4rem .75rem;
+  color: var(--pine);
+  font-weight: 700;
+}
+
+.completion-page .completion-tip.trial-answer-hint {
+  display: block;
+}
+
+.trial-answer-example button[aria-disabled="true"] {
+  cursor: default;
+  opacity: .55;
+}
+
+.trial-answer-status:not(:empty) {
+  margin-block-start: .4rem;
+  color: var(--pine);
+}

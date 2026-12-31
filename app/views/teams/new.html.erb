@@ -1,0 +1,24 @@
+<% content_for :title, "新しくチームを作る｜ナレハブ" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<% content_for :head, tag.meta(name: "referrer", content: response.headers["Referrer-Policy"]) %>
+
+<main class="signup-page personal-invites">
+  <h1>新しくチームを作る</h1>
+  <p>作成すると、あなたが最初の代表者になります。仲間はあとから招待できます。</p>
+  <%= form_with model: @new_team, url: teams_path do |form| %>
+    <%= hidden_field_tag :user_id, current_user.id %>
+    <% if @new_team.errors.any? %>
+      <ul class="first-team-errors" role="alert" id="team-errors">
+        <% @new_team.errors.each do |error| %>
+          <li><%= error.attribute == :name && error.type == :blank ? "チーム名を入力してください。" : error.message %></li>
+        <% end %>
+      </ul>
+    <% end %>
+    <div class="first-team-field">
+      <%= form.label :name, "チーム名" %>
+      <%= form.text_field :name, value: @submitted_name, required: true, aria: (@new_team.errors.any? ? { describedby: "team-errors", invalid: true } : {}) %>
+    </div>
+    <%= form.submit "チームを作る", class: "studio-action", data: { turbo_submits_with: "作成中…" } %>
+  <% end %>
+  <p><%= link_to "選択画面に戻る", account_path %></p>
+</main>

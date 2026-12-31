@@ -6,7 +6,7 @@
   <% else %>
     <%= link_to brand, @team ? team_records_path(@team) : root_path, class: "studio-logo" %>
     <% if @team %>
-      <span class="studio-team"><%= @team.name %></span>
+      <span class="studio-team <%= "guided-trial-badge" if @team.trial? %>"><%= @team.trial? ? "体験中" : @team.name %></span>
       <%= link_to studio_icon(:user), account_path, aria: { label: "アカウント" }, class: "studio-account" %>
     <% end %>
   <% end %>

@@ -53,7 +53,7 @@
     <% end %>
   </div>
   <dialog class="trial-window" aria-label="お試しスタジオ" data-trial-studio-target="dialog">
-    <div class="trial-bar">
+    <div class="trial-bar" data-keyboard-sticky>
       <button type="button" data-action="trial-studio#close"><%= back_label %></button>
       <% if origin == :welcome %>
         <button type="submit" form="trial-team-welcome">チームの記録を見る</button>

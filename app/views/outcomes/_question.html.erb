@@ -1,7 +1,7 @@
 <section class="completion-question" data-controller="consultation-question">
   <header>
     <h2>相談の原文</h2>
-    <span class="completion-caption"><%= speaker %> · 第<%= version_no %>版</span>
+    <span class="completion-caption"><%= speaker %><% if version_no %> · 第<%= version_no %>版<% end %></span>
     <button type="button" hidden aria-expanded="false" aria-controls="outcome-question-body"
             data-consultation-question-target="toggle" data-action="consultation-question#toggle">
       全文を読む

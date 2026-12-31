@@ -1,11 +1,14 @@
 class OutcomesController < TeamAccessController
   include PolishingReview
   include OutcomeRecovery
+  include TrialConsultationFlow
 
   before_action :require_welcome_seen, :load_record
+  before_action :require_polishable_team, only: :resolve
   before_action :read_input, only: %i[preview resolve create]
   before_action :prepare_selection, only: %i[preview resolve]
   rescue_from OutcomeSource::InvalidSelection, with: :invalid_sources
+  rescue_from ActiveRecord::RecordInvalid, with: :trial_save_error
   rescue_from TextPolisher::Error, OutcomeProposal::Incomplete do |error|
     render_preview_error(error.message)
   end
@@ -19,6 +22,7 @@ class OutcomesController < TeamAccessController
 
   def preview
     return present_originals if @fields[:use_sources] == "1"
+    return head :not_found if @team.trial?
 
     source = polishing
     @review = source.review
@@ -38,7 +42,7 @@ class OutcomesController < TeamAccessController
   def create
     @proposal = OutcomeProposal.restore(@record, @membership, @fields) if @fields[:adopt] == "1"
     result = complete_outcome
-    return redirect_to_record if %i[completed already_completed].include?(result)
+    return redirect_to_record(result) if %i[completed already_completed].include?(result)
 
     render_error(result)
   end
@@ -85,9 +89,9 @@ class OutcomesController < TeamAccessController
     render :new
   end
 
-  def redirect_to_record
-    redirect_to team_record_path(@team, @record, record_list_options),
-                status: :see_other, notice: "対応結果を記録し、相談を完結しました。"
+  def redirect_to_record(result)
+    redirect_to team_record_path(@team, @record, trial_outcome_options),
+                status: :see_other, notice: trial_completion_notice(result)
   end
 
   def load_record
@@ -117,11 +121,5 @@ class OutcomesController < TeamAccessController
     @record.complete_consultation!(membership: @membership, body: @body,
                                    additional_category_ids: @additional_category_ids,
                                    reply_review: @reply_review, proposal: @proposal)
-  end
-
-  def load_review(refresh_marker: false)
-    @review_replies = @record.replies.preload(:latest_version, :author_membership).load
-    @source_options = OutcomeSource.options(@record)
-    @reply_review = OutcomeReplyReview.issue(@record, @membership, @review_replies) if refresh_marker
   end
 end

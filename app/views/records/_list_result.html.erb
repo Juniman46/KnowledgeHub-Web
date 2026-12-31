@@ -1,4 +1,4 @@
-<% keyword = record_list_options[:q] %>
+<% keyword = record_search_keyword %>
 <p class="record-summary"><% if result&.heading %><strong class="outcome-summary-heading"><%= result.heading %></strong><% end %><%= record_list_text(result&.body || body, keyword) %></p>
 <% if result&.supplements.present? %>
   <% matched = keyword.present? && result.supplements.any? { |note| note.downcase.include?(keyword.downcase) } %>

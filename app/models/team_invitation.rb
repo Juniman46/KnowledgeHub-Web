@@ -5,7 +5,8 @@ class TeamInvitation < ApplicationRecord
   belongs_to :issuer, class_name: "Membership"
 
   scope :available, lambda {
-    joins(:issuer).merge(Membership.active.where(role: "representative"))
+    joins(:issuer).merge(Membership.active.where(role: "representative", user_id: User.human.select(:id)))
+                  .where(team_id: Team.normal.select(:id))
                   .where("memberships.team_id = team_invitations.team_id")
                   .where(accepted_at: nil, revoked_at: nil)
                   .where("expires_at > ?", Time.current)
@@ -29,7 +30,8 @@ class TeamInvitation < ApplicationRecord
   end
 
   def self.lock_representative(actor, team_id)
-    Membership.active.lock.find_by(id: actor.id, team_id:, user_id: actor.user_id, role: "representative")
+    Membership.active.where(team_id: Team.normal.select(:id), user_id: User.human.select(:id))
+              .lock.find_by(id: actor.id, team_id:, user_id: actor.user_id, role: "representative")
   end
 
   def revoke!(actor)
@@ -57,7 +59,7 @@ class TeamInvitation < ApplicationRecord
 
   def eligible?(user)
     # Serialize different invitations for the same user and recheck permissions after waiting for locks.
-    return false unless user&.lock!&.email_verified_at?
+    return false unless user&.lock!&.email_verified_at? && !user.studio_sample?
 
     issuer.lock!
     available?

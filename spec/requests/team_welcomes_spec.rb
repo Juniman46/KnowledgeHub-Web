@@ -10,7 +10,7 @@ RSpec.describe "初回のチーム参加", type: :request do
   it "参加待ちから歓迎を経て記録一覧に進み、再ログイン後は一覧を直接開ける" do
     record = create_record_before_joining
     sign_in
-    expect(page_text("h1")).to eq("チームへの参加待ち")
+    expect_join_choices
     expect(response.body).not_to include(team.name, record.title)
 
     membership = add_member(team)
@@ -135,6 +135,12 @@ RSpec.describe "初回のチーム参加", type: :request do
     author = add_member(team, user: create(:user), joined_at: 2.weeks.ago)
     team.records.create!(opened_by_membership: author, title: "交換窓口を確認した", origin: "consultation", status: "open",
                          created_at: 1.week.ago)
+  end
+
+  def expect_join_choices
+    expect(page_text("h1")).to eq("ナレハブへようこそ！")
+    get account_path(code: 1)
+    expect(page_text("h1")).to eq("チームへの参加待ち")
   end
 
   def sign_in

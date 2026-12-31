@@ -10,6 +10,22 @@ module OutcomeRecovery
 
   private
 
+  def load_review(refresh_marker: false)
+    @review_replies = @record.replies.preload(:latest_version, :author_membership).load
+    @source_options = OutcomeSource.options(@record)
+    @reply_review = OutcomeReplyReview.issue(@record, @membership, @review_replies) if refresh_marker
+  end
+
+  def trial_save_error(error)
+    raise error unless @team.trial? && action_name == "create"
+
+    @record.reload
+    @conflict = !@record.open_consultation_by?(@membership)
+    load_review(refresh_marker: true) unless @conflict
+    flash.now[:alert] = "対応結果を保存できませんでした。入力内容を確認して、もう一度お試しください。"
+    render :new, status: :unprocessable_content
+  end
+
   def invalid_sources
     keep_edited_copy
     render_preview_error("選んだ発言が変更されたか、掲載案と選択が一致しません。使う文章を選び直してください。")

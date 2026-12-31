@@ -10,7 +10,7 @@ class InvitationCode < ApplicationRecord
     kind = kind.to_s
     lifetime = LIFETIMES.fetch(kind)
     user.with_lock do
-      next unless user.email_verified_at?
+      next unless user.email_verified_at? && !user.studio_sample?
 
       existing = find_by(user:, kind:)
       next existing if !regenerate && existing&.fresh?
@@ -34,7 +34,7 @@ class InvitationCode < ApplicationRecord
     return unless normalized
 
     code = active.find_by(token_digest: Digest::SHA256.hexdigest(normalized))
-    code if code&.fresh? && code.user.email_verified_at?
+    code if code&.fresh? && code.user.email_verified_at? && !code.user.studio_sample?
   end
 
   def self.preview(raw, issuer)

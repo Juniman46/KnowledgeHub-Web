@@ -48,8 +48,10 @@ RSpec.describe "スタジオのサンプル記録", type: :request do
     list_records
     expect(page.css(".record-status").map { |e| e.text.strip }.tally).to eq("共有" => 3, "相談中" => 3, "完結済み" => 2)
     expect(page.css(".record-card-meta").map(&:text)).to all(include("サンプル"))
-    totals = page.css(".record-helpful-total").map(&:text)
-    expect(totals).to eq([ "いいね 合計6件", "いいね 合計4件", "助かった 合計6件", "助かった 合計3件", "いいね 合計6件" ])
+    totals = page.css(".record-helpful-total").map { |total| total.text.strip }
+    expected = [ "「いいね」合計 6件（コメント分を含む）", "「いいね」合計 4件（コメント分を含む）", "「助かった」合計 6件（追記分を含む）",
+                 "「助かった」合計 3件（追記分を含む）", "「いいね」合計 6件（コメント分を含む）" ]
+    expect(totals).to eq(expected)
     expect(page.text).to include("誰や〜！笑", "青いテープ", "番号札")
     expect(page.text).not_to include("フットワーク")
   end

@@ -76,14 +76,14 @@ RSpec.describe "個人アカウントでのログイン", type: :request do
     expect(other_device.response.body).to include(yui.display_name)
   end
 
-  it "有効な所属がなくなった利用者には参加待ちを表示し、退会したチーム名は表示しない" do
+  it "有効な所属がなくなった利用者には開始方法の選択を表示し、退会したチーム名は表示しない" do
     former_team = Team.create!(name: "退会済みスタジオ")
     former_team.memberships.create!(user: yui, role: "member", joined_at: 1.week.ago, left_at: 1.day.ago)
 
     post session_path, params: { email: yui.email, password: password }
     follow_redirect!
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include(yui.display_name, "チームへの参加待ち")
+    expect(response.body).to include(yui.display_name, "ナレハブへようこそ！")
     expect(response.body).not_to include(former_team.name)
   end
 

@@ -19,7 +19,13 @@
       <p>編集控えは変更前の原文に対応しています。</p>
     <% end %>
   <% end %>
-  <p class="composer-notice"><%= studio_icon(:users) %><%= @team.name %>のメンバー全員に共有されます。</p>
+  <p class="composer-notice">
+    <% if @team.trial? %>
+      <%= studio_icon(:shield) %>体験チームであなただけに表示されます。
+    <% else %>
+      <%= studio_icon(:users) %><%= @team.name %>のメンバー全員に共有されます。
+    <% end %>
+  </p>
   <%= form_with url: publish_share_team_records_path(@team, record_list_options) do |f| %>
     <%= f.hidden_field :confirmation, value: @confirmation %>
     <div class="composer-publish">

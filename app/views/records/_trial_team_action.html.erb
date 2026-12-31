@@ -1,0 +1,5 @@
+<% if @membership.user.can_start_team? %>
+  <%= link_to "自分のチームを作る", new_team_path, class: "studio-action" %>
+<% else %>
+  <%= link_to "アカウントでチームを確認する", account_path, class: "studio-action" %>
+<% end %>
