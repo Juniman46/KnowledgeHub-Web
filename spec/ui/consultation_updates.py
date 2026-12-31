@@ -103,7 +103,31 @@ def check_completion_switch(page, result, source):
     category = page.get_by_role("checkbox", name="お客様対応", exact=True)
     category.check()
     form = page.locator("form[data-controller='outcome']")
-    form.evaluate("form => form.addEventListener('submit', () => { form.dataset.submitted = 'yes' })")
+    initial_url = page.url
+    posts = []
+
+    def track_post(request):
+        if request.method == "POST":
+            posts.append(request.method)
+
+    page.on("request", track_post)
+    form.evaluate("""form => {
+        form.dataset.submitted = "no"
+        form.addEventListener("submit", () => { form.dataset.submitted = "yes" })
+    }""")
+
+    def expect_no_submission():
+        assert not posts, "Unexpected POST from the completion form"
+        assert page.url == initial_url, "Unexpected navigation from the completion form"
+        assert form.get_attribute("data-submitted") == "no", "Completion form submitted or replaced"
+
+    def check_checkbox_enter():
+        for checkbox in (category, source):
+            checkbox.focus()
+            expect(checkbox).to_be_focused()
+            checkbox.press("Enter")
+            expect_no_submission()
+            expect(checkbox).to_be_checked()
 
     # The existing draft opens the manual editor on the initial preview.
     expect(manual).to_be_visible()
@@ -114,6 +138,7 @@ def check_completion_switch(page, result, source):
     page.keyboard.insert_text("交換を依頼しました。")
     draft = RESULT + "\n交換を依頼しました。"
     expect(result).to_have_value(draft)
+    expect_no_submission()
 
     for width in (1280, 390):
         page.set_viewport_size({"width": width, "height": 844})
@@ -125,7 +150,8 @@ def check_completion_switch(page, result, source):
         expect(result).to_be_hidden()
         expect(original).to_be_visible()
         assert page.locator(".completion-adopt").evaluate("el => el.scrollWidth <= el.clientWidth + 1")
-        category.press("Enter")
+        expect_no_submission()
+        check_checkbox_enter()
         toggle.click()
         expect(manual).to_be_visible()
         expect(actions).to_have_count(1)
@@ -135,8 +161,25 @@ def check_completion_switch(page, result, source):
         expect(source).to_be_checked()
         expect(category).to_be_checked()
         assert page.locator(".completion-manual").evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        expect_no_submission()
+        check_checkbox_enter()
 
-    assert form.get_attribute("data-submitted") is None
+    category.press("Space")
+    expect(category).not_to_be_checked()
+    category.press("Space")
+    expect(category).to_be_checked()
+    expect_no_submission()
+
+    toggle.press("Enter")
+    expect(adopt).to_be_visible()
+    expect(actions).to_have_count(1)
+    expect_no_submission()
+    toggle.press("Space")
+    expect(manual).to_be_visible()
+    expect(actions).to_have_count(1)
+    expect(result).to_have_value(draft)
+    expect_no_submission()
+    page.remove_listener("request", track_post)
     result.fill(RESULT)
 
 

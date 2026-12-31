@@ -33,9 +33,11 @@
     <% polishing_available = (@proposal || @source_options.any?) && TextPolisher.available_for?(@membership, consultation: true) %>
     <%# Both preview buttons reuse the completion form with a different action. %>
     <%= form_with scope: :outcome, url: team_record_outcome_path(@team, @record, record_list_options),
-                  authenticity_token: form_authenticity_token, data: { turbo: false, controller: "outcome" } do |f| %>
+                  authenticity_token: form_authenticity_token,
+                  data: { turbo: false, controller: "outcome",
+                          action: ("keydown->outcome#preventCheckboxSubmit" unless @team.trial?) } do |f| %>
       <%= f.hidden_field :reply_review, value: @reply_review %>
-      <%# Never send selected text to the AI or adopt a proposal on implicit Enter. %>
+      <%# Keep the disabled default submitter for browsers that honor it on implicit Enter. %>
       <% if @source_options.any? %><button type="submit" hidden disabled></button><% end %>
       <%= render "records/consultation_updates", replies: @review_replies %>
       <% primary = @record.primary_category.presence_in(list_categories) %>

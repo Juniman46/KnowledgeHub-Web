@@ -7,6 +7,13 @@ export default class extends Controller {
     this.count()
   }
 
+  preventCheckboxSubmit(event) {
+    // Enter on a checkbox can activate even a hidden proposal button.
+    if (event.key === "Enter" && event.target.matches('input[type="checkbox"]')) {
+      event.preventDefault()
+    }
+  }
+
   count() {
     if (!this.hasCountTarget) return
 
