@@ -32,6 +32,7 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
 
   it "新着返信の確認後も手入力欄に切り替わらず、AI要約の版と署名をそのまま保存する" do
     preview("整う")
+    expect(page.at_css(".completion-manual-switch")).to be_nil
     other = publish(colleague, "reply", "新しい返信です。")
     submit_button("掲載案を採用して相談を完結する")
 
@@ -77,15 +78,28 @@ RSpec.describe "掲載する対応結果を再確認して相談を完結する"
       expect(adapter).not_to have_received(:call)
     end
 
+    it "手入力の下書きを残して原文に戻っても、選んだ原文だけを保存する" do
+      preview("選んだ原文を使う")
+      expect(page.at_css("details.completion-manual[open] > .completion-manual-switch").text)
+        .to include("手入力を閉じて原文の確認に戻る")
+      expect_no_saved_outcome
+      submit_button("選んだ原文で相談を完結する")
+
+      expect_saved(originals, originals: true)
+      expect(adapter).not_to have_received(:call)
+    end
+
     it "選んだ原文を新着返信の確認後に版と署名を保持して保存する" do
       expect(button("整う").ancestors("form")).to be_empty
       expect(button("整う").key?("disabled")).to be(true)
       preview("選んだ原文を使う", body: "")
+      expect(page.at_css("details.completion-manual:not([open]) > .completion-manual-switch")).to be_present
       expect(button("整う")).to be_nil
       other = publish(colleague, "reply", "追加の返信です。")
       submit_button("選んだ原文で相談を完結する")
 
       expect_reply_review(other, draft: "")
+      expect(page.at_css("details.completion-manual[open] > .completion-manual-switch")).to be_present
       expect(values("outcome[proposed_texts][]")).to eq(originals)
       expect(button("このまま完結する")).to be_nil
       submit_button("選んだ原文でこのまま完結する")
